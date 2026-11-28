@@ -276,3 +276,11 @@ body.pagina{background:var(--notte)}
 
 .anteprime img:nth-child(3){transform:rotate(-2deg) translateY(4px)}.anteprime img:nth-child(4){transform:rotate(5deg) translateY(12px)}
 @media(min-width:900px){.scarica{grid-template-columns:repeat(4,minmax(0,240px))}}
+
+/* pagine delle guide (/regole, /posizioni, /vetri, /pala) */
+.guida-top{padding-top:calc(120px + env(safe-area-inset-top))}
+.guida{display:grid;grid-template-columns:1.2fr .8fr;gap:56px;align-items:center}
+.guida-img img{border-radius:14px;border:1px solid rgba(244,247,255,.2);box-shadow:0 30px 70px rgba(0,0,0,.5);transform:rotate(2deg);transition:transform .3s}
+.guida-img:hover img{transform:rotate(0) scale(1.02)}
+.guida-altre{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:end}
+@media(max-width:860px){.guida,.guida-altre{grid-template-columns:1fr;gap:34px}.guida-img{max-width:340px}}
