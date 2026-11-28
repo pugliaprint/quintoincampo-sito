@@ -2,11 +2,11 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Quinto in Campo · Il padel spiegato con gli schemi</title>
-<meta name="description" content="Gli errori che fanno perdere il punto al circolo, spiegati in 15 secondi con il campo animato. Scarica gratis le regole del padel in una pagina e la mappa delle posizioni.">
-<meta property="og:title" content="Quinto in Campo · Il padel spiegato con gli schemi">
-<meta property="og:description" content="Regole del padel in una pagina e mappa delle posizioni in campo: gratis.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quinto in Campo · Il padel visto da fuori</title>
+<meta name="description" content="Il servizio rimbalza nel quadrato e poi tocca la grata: buono o fallo? Il padel spiegato con il campo 3D, un errore al giorno. Scarica gratis le regole in una pagina e la mappa delle posizioni.">
+<meta property="og:title" content="Buono o fallo? · Quinto in Campo">
+<meta property="og:description" content="Il padel visto da fuori: scorri e guarda il punto in moviola.">
 <meta property="og:image" content="https://quintoincampo.it/img/regali-regole.jpg">
 <meta property="og:url" content="https://quintoincampo.it/">
 <meta property="og:type" content="website">
@@ -14,152 +14,207 @@
 <link rel="icon" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="preload" href="font/bc-900i.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="stile.css">
+<link rel="stylesheet" href="diretta.css?v=3">
 </head>
-<body>
+<body class="home">
 
-<header class="top">
-  <div class="wrap">
-    <a class="marchio" href="./"><img src="img/logo.png" alt="">Quinto <b>in</b> Campo</a>
-    <nav class="menu">
-      <a href="#errori">Gli errori</a>
-      <a href="#pale">Che pala</a>
-      <a href="collabora.html">Collabora</a>
-      <a class="cta-menu" href="#regali">Guide gratis</a>
-    </nav>
+<canvas id="tre" aria-hidden="true"></canvas>
+<div id="etichette" aria-hidden="true"></div>
+<div class="grana" aria-hidden="true"></div>
+
+<!-- grafica da diretta TV -->
+<div class="hud" aria-hidden="true">
+  <a class="bug" href="#inizio" tabindex="-1">
+    <img src="img/logo.png" alt="">
+    <span class="bug-nome">Quinto<b>in</b>Campo</span>
+    <span class="live"><i></i>LIVE</span>
+    <span class="tc" id="timecode">00:00:00</span>
+  </a>
+  <div class="tabellino">
+    <span class="tb-et">Follower IG</span><strong data-n="follower_ig">1.020</strong>
+    <span class="tb-et">Viste 30 gg</span><strong data-n="views_30" data-k>424K</strong>
   </div>
-</header>
+  <div class="cornice"><i></i><i></i><i></i><i></i><span class="rec"><b></b>MOVIOLA · 0.25×</span></div>
+  <div id="conto"></div>
+  <div class="timbro fallo">FALLO</div>
+  <div class="timbro buono">BUONO</div>
+</div>
+
+<nav class="menu" aria-label="Sezioni">
+  <a href="#quiz">Buono o fallo?</a>
+  <a href="#tabellone">Numeri</a>
+  <a href="#regali" class="menu-cta">Guide gratis</a>
+  <a href="collabora.html">Collabora</a>
+</nav>
 
 <main>
-  <section class="hero campo-bg righe">
-    <div class="wrap">
-      <span class="etichetta"><span>Il padel spiegato con gli schemi</span></span>
-      <h1 class="t t-xl">Ti spieghiamo<br>il punto che<br><span class="giallo">hai appena perso</span></h1>
-      <p class="sub">Quinto in Campo è chi guarda la partita da fuori e vede tutto. Ogni giorno un reel di 15 secondi, con voce e campo animato, su un errore che al circolo fanno tutti: posizioni, servizio, vetri, regole.</p>
-      <div class="bottoni">
-        <a class="btn" href="#regali">Scarica le 2 guide gratis</a>
-        <a class="btn vuoto" data-ig target="_blank" rel="noopener">Seguici su Instagram</a>
-        <a class="btn vuoto" data-tt target="_blank" rel="noopener">TikTok</a>
+  <!-- 1 · copertina -->
+  <section class="tappa apertura" id="inizio" data-t="0 0.42" style="--h:130vh">
+    <div class="card libera">
+      <p class="occhiello"><span>Il padel spiegato con gli schemi</span></p>
+      <h1 class="mega">Tu giochi.<br><em>Noi vediamo</em><br>tutto.</h1>
+      <p class="lead">Il quinto in campo è chi guarda la partita da fuori. Ogni giorno, in 15 secondi, ti mostriamo il punto che hai appena perso e perché.</p>
+      <p class="scorri"><span></span>Scorri: si serve</p>
+    </div>
+  </section>
+
+  <!-- 2 · il servizio -->
+  <section class="tappa" data-t="0.42 5.2" style="--h:170vh">
+    <div class="terzo">
+      <span class="terzo-tag">Servizio</span>
+      <p class="terzo-tit">Rimbalza nel quadrato.<br>Poi tocca la grata.</p>
+      <p class="terzo-sub">Guarda dove va la palla. Il punto è tutto lì.</p>
+    </div>
+  </section>
+
+  <!-- 3 · la domanda -->
+  <section class="tappa" id="quiz" data-t="5.2 9.28" style="--h:190vh">
+    <div class="card domanda">
+      <p class="occhiello"><span>Hai tre secondi</span></p>
+      <h2 class="mega">Buono<br>o <em>fallo?</em></h2>
+      <div class="scelte" role="group" aria-label="La tua risposta">
+        <button type="button" data-scelta="buono">Buono</button>
+        <button type="button" data-scelta="fallo">Fallo</button>
+      </div>
+      <p class="esito-quiz" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <!-- 4 · moviola -->
+  <section class="tappa" data-t="9.3 17.34" style="--h:280vh">
+    <div class="terzo alto">
+      <span class="terzo-tag rosso">Moviola</span>
+      <p class="terzo-tit">Prima la terra, dentro il quadrato.<br>Poi la grata, prima del secondo rimbalzo.</p>
+      <p class="terzo-sub" data-risposta></p>
+    </div>
+  </section>
+
+  <!-- 5 · il vetro -->
+  <section class="tappa" data-t="17.36 20.85" style="--h:190vh">
+    <div class="terzo">
+      <span class="terzo-tag verde">E se tocca il vetro?</span>
+      <p class="terzo-tit">Stesso servizio, ma dopo il rimbalzo prende il vetro laterale.</p>
+      <p class="terzo-sub">Si gioca.</p>
+    </div>
+  </section>
+
+  <!-- 6 · la regola -->
+  <section class="tappa" data-t="20.85 24.19" style="--h:170vh">
+    <div class="card regola">
+      <p class="occhiello"><span>La regola in una riga</span></p>
+      <p class="regola-tit"><b class="verde">Vetro buono,</b> <b class="rosso">grata fallo.</b><br>Ma solo sul servizio.</p>
+      <p class="lead">Nello scambio, dopo il rimbalzo, anche la grata è buona. Questo reel l'hanno visto <strong data-n="top.0.views">163.386</strong> persone: mandalo a chi ti dice sempre «era buona».</p>
+      <div class="bottoni"><a class="btn" data-ig target="_blank" rel="noopener">Guarda i reel su Instagram</a><a class="btn vuoto" data-tt target="_blank" rel="noopener">TikTok</a></div>
+    </div>
+  </section>
+
+  <!-- 7 · il tabellone -->
+  <section class="tappa" id="tabellone" data-t="24.2 27.6" style="--h:230vh">
+    <div class="tabellone">
+      <p class="occhiello"><span>Il tabellone</span> <small data-agg>aggiornato il 28/11</small></p>
+      <h2 class="mega piccolo">Zero euro di pubblicità.<br><em>Solo condivisioni.</em></h2>
+      <div class="punteggi">
+        <div class="pt"><b data-n="views_30" data-k>424K</b><span>visualizzazioni su Instagram negli ultimi 30 giorni</span></div>
+        <div class="pt"><b data-n="follower_ig">1.020</b><span>follower Instagram, profilo nato il 26 ottobre 2026</span></div>
+        <div class="pt"><b data-n="condivisioni_30" data-piu>2.356</b><span>condivisioni in 30 giorni: i reel girano nei gruppi dei circoli</span></div>
+      </div>
+      <ol class="classifica" data-top>
+        <li><b>163K</b><span>Il servizio rimbalza e tocca la grata: buono o fuori?</span></li>
+        <li><b>65K</b><span>Servi forte e ti fanno il punto in risposta</span></li>
+        <li><b>42K</b><span>La palla passa in mezzo e vi guardate</span></li>
+        <li><b>34K</b><span>Il compagno serve e tu resti a fondo</span></li>
+        <li><b>23K</b><span>Tiri sempre lungo linea, come a tennis</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 8 · i regali -->
+  <section class="tappa" id="regali" data-t="27.6 30.6" style="--h:170vh">
+    <div class="card regali">
+      <p class="occhiello"><span>Gratis, in PDF</span></p>
+      <h2 class="mega piccolo">Le regole in una pagina.<br><em>Le posizioni in una mappa.</em></h2>
+      <p class="lead">Servizio, punteggio, vetri, quando perdi il punto. E dove stare in attacco, in difesa, al servizio e sui pallonetti. Lasciaci l'email e te le mandiamo.</p>
+      <form class="iscrizione" novalidate>
+        <div class="riga">
+          <input type="email" name="EMAIL" placeholder="La tua email" autocomplete="email" required aria-label="Email">
+          <button class="btn" type="submit">Mandamele</button>
+        </div>
+        <input class="nascosto" type="text" name="email_address_check" value="" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <label class="consenso"><input type="checkbox" name="OPT_IN" value="1">
+          <span>Voglio ricevere le guide e, ogni tanto, consigli e offerte di Quinto in Campo. Mi cancello quando voglio. <a href="privacy.html">Privacy</a></span></label>
+        <p class="esito" role="status" aria-live="polite"></p>
+      </form>
+      <div class="anteprime" aria-hidden="true">
+        <img src="img/regali-regole.jpg" alt="" width="720" height="900" loading="lazy">
+        <img src="img/regali-posizioni.jpg" alt="" width="720" height="900" loading="lazy">
       </div>
     </div>
   </section>
 
-  <section id="errori">
-    <div class="wrap">
-      <div class="testa">
-        <span class="etichetta"><span>Un esempio</span></span>
-        <h2 class="t t-l">Tiri sempre lungo linea,<br><span class="giallo">come a tennis</span></h2>
-        <p class="sub">Uno dei nostri reel più visti. Lo schema in due righe:</p>
-      </div>
-      <div class="schema">
-        <div class="box no">
-          <h3>Cosa fai</h3>
-          <p>Cerchi il lungo linea a ogni palla. Hai meno campo davanti, la rete sui lati è più alta e se l'avversario la prende apri un buco al tuo compagno.</p>
-        </div>
-        <div class="box si">
-          <h3>Cosa vede il quinto in campo</h3>
-          <p>In diagonale hai più campo, la rete al centro è più bassa e resti in coppia con il compagno. Il lungo linea si tiene per quando l'avversario è davvero fuori posizione.</p>
-        </div>
-      </div>
-
-      <div class="testa" style="margin-top:72px">
-        <h2 class="t t-m">I reel che avete condiviso di più</h2>
-      </div>
-      <ul class="reel-lista">
-        <li><span class="v">163K</span><span class="p">Instagram</span><span>Il servizio rimbalza e tocca la grata: buono o fuori?</span></li>
-        <li><span class="v">65K</span><span class="p">Instagram</span><span>Servi forte e ti fanno il punto in risposta</span></li>
-        <li><span class="v">42K</span><span class="p">Instagram</span><span>La palla passa in mezzo e vi guardate</span></li>
-        <li><span class="v">34K</span><span class="p">Instagram</span><span>Il compagno serve e tu resti a fondo</span></li>
-        <li><span class="v">23K</span><span class="p">Instagram</span><span>Tiri sempre lungo linea, come a tennis</span></li>
-      </ul>
-      <p class="nota">Visualizzazioni al 28 novembre 2026. Tutto organico: zero euro di pubblicità.</p>
-    </div>
-  </section>
-
-  <section id="regali" class="campo-bg">
-    <div class="wrap regali">
-      <div>
-        <span class="etichetta"><span>Gratis</span></span>
-        <h2 class="t t-l" style="margin:14px 0">Le regole in una pagina.<br><span class="giallo">Le posizioni in una mappa.</span></h2>
-        <p class="sub">Due guide in PDF da tenere sul telefono: servizio, punteggio, vetri e quando perdi il punto; dove stare in attacco, in difesa, al servizio e sui pallonetti. Lasciaci l'email e te le mandiamo subito.</p>
-        <form class="iscrizione" novalidate>
-          <div class="riga">
-            <input type="email" name="EMAIL" placeholder="La tua email" autocomplete="email" required aria-label="Email">
-            <button class="btn" type="submit">Mandamele</button>
-          </div>
-          <input class="nascosto" type="text" name="email_address_check" value="" tabindex="-1" autocomplete="off" aria-hidden="true">
-          <label class="consenso"><input type="checkbox" name="OPT_IN" value="1">
-            <span>Voglio ricevere le guide e, ogni tanto, i consigli e le offerte di Quinto in Campo. Mi cancello quando voglio con un clic. <a href="privacy.html">Privacy</a></span></label>
-          <p class="esito" role="status" aria-live="polite"></p>
-        </form>
-      </div>
-      <div class="copertine">
-        <img src="img/regali-regole.jpg" alt="Anteprima della guida: le regole del padel in una pagina" width="720" height="900" loading="lazy">
-        <img src="img/regali-posizioni.jpg" alt="Anteprima della guida: la mappa delle posizioni in campo" width="720" height="900" loading="lazy">
-      </div>
-    </div>
-  </section>
-
-  <section id="pale">
-    <div class="wrap">
-      <div class="testa">
-        <span class="etichetta"><span>Attrezzatura</span></span>
-        <h2 class="t t-l">Che pala fa per te?<br><span class="giallo">Guarda la forma</span></h2>
-        <p class="sub">Prima del marchio e del prezzo conta la forma: decide dove sta il peso e quanto è grande il punto dolce. La pala del campione, a chi gioca la domenica, fa sbagliare di più.</p>
-      </div>
-      <div class="griglia g3">
-        <div class="box pala">
-          <svg viewBox="0 0 86 110" aria-hidden="true"><ellipse cx="43" cy="38" rx="34" ry="34" fill="none" stroke="#DFFF4F" stroke-width="4"/><rect x="38" y="72" width="10" height="34" rx="4" fill="#DFFF4F"/></svg>
-          <h3>Rotonda</h3>
-          <p class="chi">Per chi inizia o gioca in difesa</p>
-          <div class="barra"><span>Controllo</span><i style="--v:90%"></i></div>
-          <div class="barra"><span>Potenza</span><i style="--v:45%"></i></div>
-          <ul><li>Peso vicino al manico: più facile da muovere</li><li>Punto dolce grande, al centro: perdona i colpi presi male</li></ul>
-        </div>
-        <div class="box pala">
-          <svg viewBox="0 0 86 110" aria-hidden="true"><path d="M43 4 C70 4 78 30 74 48 C70 64 56 72 43 72 C30 72 16 64 12 48 C8 30 16 4 43 4Z" fill="none" stroke="#DFFF4F" stroke-width="4"/><rect x="38" y="72" width="10" height="34" rx="4" fill="#DFFF4F"/></svg>
-          <h3>Goccia</h3>
-          <p class="chi">Per chi gioca da qualche anno</p>
-          <div class="barra"><span>Controllo</span><i style="--v:68%"></i></div>
-          <div class="barra"><span>Potenza</span><i style="--v:68%"></i></div>
-          <ul><li>Peso a metà: la via di mezzo</li><li>Punto dolce medio, un po' più in alto</li></ul>
-        </div>
-        <div class="box pala">
-          <svg viewBox="0 0 86 110" aria-hidden="true"><path d="M43 4 L76 30 L66 60 L43 72 L20 60 L10 30 Z" fill="none" stroke="#DFFF4F" stroke-width="4" stroke-linejoin="round"/><rect x="38" y="72" width="10" height="34" rx="4" fill="#DFFF4F"/></svg>
-          <h3>Diamante</h3>
-          <p class="chi">Per chi attacca e chiude con lo smash</p>
-          <div class="barra"><span>Controllo</span><i style="--v:42%"></i></div>
-          <div class="barra"><span>Potenza</span><i style="--v:92%"></i></div>
-          <ul><li>Peso in testa: colpi più pesanti, ma braccio e gomito lavorano di più</li><li>Punto dolce piccolo, in alto: se lo manchi, la palla muore</li></ul>
-        </div>
-      </div>
-      <p class="nota">Stai per comprare una pala e hai un dubbio? Scrivici su <a data-ig target="_blank" rel="noopener">Instagram</a>: ti diciamo per chi è.</p>
-    </div>
-  </section>
-
-  <section class="campo-bg righe">
-    <div class="wrap">
-      <span class="etichetta"><span>Per marchi, negozi e circoli</span></span>
-      <h2 class="t t-l" style="margin:14px 0">Parla a chi gioca davvero,<br><span class="giallo">mentre impara</span></h2>
-      <p class="sub">Un reel con voce sul vostro prodotto o sul vostro campo, spiegato con il nostro formato. Numeri, pacchetti e come lavoriamo in una pagina.</p>
-      <div class="bottoni"><a class="btn" href="collabora.html">Vedi come collaborare</a></div>
+  <!-- 9 · fine diretta -->
+  <section class="tappa chiusura" data-t="30.6 34" style="--h:120vh">
+    <div class="card libera">
+      <p class="occhiello"><span>Fine primo tempo</span></p>
+      <h2 class="mega piccolo">Domani alle 19<br><em>c'è un altro punto.</em></h2>
+      <div class="bottoni"><a class="btn" data-ig target="_blank" rel="noopener">Seguici su Instagram</a><a class="btn vuoto" data-tt target="_blank" rel="noopener">TikTok</a></div>
     </div>
   </section>
 </main>
 
-<footer>
+<!-- sotto la diretta: pagine "a bordo campo" -->
+<section class="bordocampo" id="pale">
   <div class="wrap">
-    <span>© <span id="anno">2026</span> Quinto in Campo · Il padel spiegato con gli schemi</span>
-    <nav>
-      <a data-ig target="_blank" rel="noopener">Instagram</a>
-      <a data-tt target="_blank" rel="noopener">TikTok</a>
-      <a href="collabora.html">Collabora</a>
-      <a href="privacy.html">Privacy</a>
-    </nav>
+    <p class="occhiello"><span>Attrezzatura</span></p>
+    <h2 class="mega piccolo">Che pala fa per te?<br><em>Guarda la forma.</em></h2>
+    <p class="lead">Prima del marchio e del prezzo conta la forma: decide dove sta il peso e quanto è grande il punto dolce. La pala del campione, a chi gioca la domenica, fa sbagliare di più.</p>
+    <div class="pale">
+      <article class="pala">
+        <svg viewBox="0 0 100 150" aria-hidden="true"><ellipse cx="50" cy="52" rx="40" ry="44" class="piatto"/><circle cx="50" cy="52" r="20" class="dolce"/><rect x="44" y="94" width="12" height="50" rx="5" class="manico"/></svg>
+        <h3>Rotonda</h3><p class="chi">Per chi inizia o gioca in difesa</p>
+        <dl><dt>Controllo</dt><dd style="--v:.9"></dd><dt>Potenza</dt><dd style="--v:.45"></dd></dl>
+        <p>Peso vicino al manico, punto dolce grande al centro: perdona i colpi presi male.</p>
+      </article>
+      <article class="pala">
+        <svg viewBox="0 0 100 150" aria-hidden="true"><path d="M50 6 C82 6 92 36 88 58 C84 80 66 94 50 94 C34 94 16 80 12 58 C8 36 18 6 50 6Z" class="piatto"/><circle cx="50" cy="44" r="16" class="dolce"/><rect x="44" y="94" width="12" height="50" rx="5" class="manico"/></svg>
+        <h3>Goccia</h3><p class="chi">Per chi gioca da qualche anno</p>
+        <dl><dt>Controllo</dt><dd style="--v:.68"></dd><dt>Potenza</dt><dd style="--v:.68"></dd></dl>
+        <p>Peso a metà, punto dolce medio un po' più in alto: la via di mezzo.</p>
+      </article>
+      <article class="pala">
+        <svg viewBox="0 0 100 150" aria-hidden="true"><path d="M50 6 L90 36 L80 74 L50 94 L20 74 L10 36 Z" class="piatto"/><circle cx="50" cy="34" r="11" class="dolce"/><rect x="44" y="94" width="12" height="50" rx="5" class="manico"/></svg>
+        <h3>Diamante</h3><p class="chi">Per chi attacca e chiude con lo smash</p>
+        <dl><dt>Controllo</dt><dd style="--v:.42"></dd><dt>Potenza</dt><dd style="--v:.92"></dd></dl>
+        <p>Peso in testa, punto dolce piccolo e in alto: colpi pesanti, ma braccio e gomito lavorano di più.</p>
+      </article>
+    </div>
+    <p class="nota">Il cerchio giallo è il punto dolce. Stai per comprare una pala e hai un dubbio? Scrivici su <a data-ig target="_blank" rel="noopener">Instagram</a>.</p>
+  </div>
+</section>
+
+<section class="bordocampo marchi">
+  <div class="wrap marchi-in">
+    <div>
+      <p class="occhiello"><span>Per marchi, negozi e circoli</span></p>
+      <h2 class="mega piccolo">Il vostro prodotto<br><em>dentro lo schema.</em></h2>
+    </div>
+    <div>
+      <p class="lead">Un reel con voce su una pala, un borsone o il vostro circolo, spiegato con il nostro campo. Numeri dal vivo, pacchetti e come lavoriamo in una pagina.</p>
+      <div class="bottoni"><a class="btn" href="collabora.html">Come collaborare</a></div>
+    </div>
+  </div>
+</section>
+
+<footer class="piede">
+  <div class="wrap">
+    <span>© <span id="anno">2026</span> Quinto in Campo · Il padel visto da fuori</span>
+    <nav><a data-ig target="_blank" rel="noopener">Instagram</a><a data-tt target="_blank" rel="noopener">TikTok</a><a href="collabora.html">Collabora</a><a href="privacy.html">Privacy</a></nav>
   </div>
 </footer>
 
-<script src="config.js"></script>
-<script src="sito.js"></script>
+<script src="config.js?v=3"></script>
+<script src="sito.js?v=3"></script>
+<script src="js/three.min.js" defer></script>
+<script src="js/campo.js?v=3" defer></script>
+<script src="js/scena.js?v=3" defer></script>
 </body>
 </html>
