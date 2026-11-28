@@ -186,7 +186,7 @@ input[type=email]:focus{outline:none;border-color:var(--palla)}
 .esito.ok{color:var(--verde)}.esito.ko{color:var(--rosso)}
 .nascosto{position:absolute!important;left:-9999px!important}
 .anteprime{display:flex;gap:12px;margin-top:24px}
-.anteprime img{width:130px;border-radius:8px;border:1px solid rgba(244,247,255,.2);transform:rotate(-3deg);box-shadow:0 14px 30px rgba(0,0,0,.4)}
+.anteprime img{width:104px;border-radius:8px;border:1px solid rgba(244,247,255,.2);transform:rotate(-3deg);box-shadow:0 14px 30px rgba(0,0,0,.4)}
 .anteprime img+img{transform:rotate(4deg) translateY(10px)}
 @media(max-width:899px){.anteprime{display:none}}
 
@@ -273,3 +273,6 @@ body.pagina{background:var(--notte)}
 .pk-o{display:block;font:700 12px/1 var(--testo);letter-spacing:.12em;color:var(--grigio);margin:9px 0 6px}
 .pk-btn{margin-top:12px;align-self:flex-start;font-size:16px;padding:12px 16px 10px}
 .pacchetto .btn.pk-btn{border-color:var(--navy);background:var(--navy);color:var(--palla)}
+
+.anteprime img:nth-child(3){transform:rotate(-2deg) translateY(4px)}.anteprime img:nth-child(4){transform:rotate(5deg) translateY(12px)}
+@media(min-width:900px){.scarica{grid-template-columns:repeat(4,minmax(0,240px))}}
