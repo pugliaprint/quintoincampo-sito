@@ -90,7 +90,7 @@
     btn.disabled = true; btn.textContent = "Invio…";
     var dati = new FormData(form); dati.set("locale", "it"); dati.set("html_type", "simple"); dati.delete("OPT_IN");
     fetch(C.BREVO_FORM_URL, { method: "POST", body: dati, mode: "no-cors" })
-      .then(function () { esito.innerHTML = "Fatto! Ti abbiamo scritto: <b>clicca il link di conferma</b> e scarichi subito le due guide. Non la trovi? Guarda in Spam o Promozioni."; esito.classList.add("ok"); form.reset(); })
+      .then(function () { esito.innerHTML = "Fatto! Ti abbiamo scritto: <b>clicca il link di conferma</b> e scarichi subito tutte e 4 le guide. Non la trovi? Guarda in Spam o Promozioni."; esito.classList.add("ok"); form.reset(); })
       .catch(function () { esito.textContent = "Qualcosa non è andato. Riprova tra poco."; esito.classList.add("ko"); })
       .finally(function () { btn.disabled = false; btn.textContent = "Mandamele"; });
   });
