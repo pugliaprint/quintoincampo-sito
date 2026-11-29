@@ -3,6 +3,38 @@
 (function () {
   var C = window.QIC || {};
 
+  // ---- visite, provenienza e clic sui PDF
+  if (C.UMAMI_WEBSITE_ID && ["quintoincampo.it", "www.quintoincampo.it"].includes(location.hostname)) {
+    window.qicDatiStatistiche = function (_tipo, dati) {
+      var pagina = new URL(dati.url, location.origin);
+      var utm = new URLSearchParams();
+      ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"].forEach(function (nome) {
+        var valore = pagina.searchParams.get(nome);
+        if (/^[a-z0-9_-]{1,80}$/i.test(valore || "")) utm.set(nome, valore);
+      });
+      var campagna = utm.toString();
+      dati.url = pagina.pathname + (campagna ? "?" + campagna : "");
+      var provenienza = dati.referrer ? new URL(dati.referrer).origin : "";
+      dati.referrer = provenienza === "null" ? "" : provenienza;
+      return dati;
+    };
+
+    document.addEventListener("click", function (e) {
+      var link = e.target.closest("a[download]");
+      if (!link || !window.umami) return;
+      var url = new URL(link.href);
+      var guida = /^\/file\/([a-z0-9-]+)\.pdf$/.exec(url.pathname);
+      if (url.origin === location.origin && guida) window.umami.track("scarica-" + guida[1]);
+    });
+
+    var umamiScript = document.createElement("script");
+    umamiScript.src = "https://cloud.umami.is/script.js";
+    umamiScript.dataset.websiteId = C.UMAMI_WEBSITE_ID;
+    umamiScript.dataset.beforeSend = "qicDatiStatistiche";
+    umamiScript.dataset.doNotTrack = "true";
+    document.head.append(umamiScript);
+  }
+
   document.querySelectorAll("[data-ig]").forEach(function (a) { a.href = C.INSTAGRAM; });
   document.querySelectorAll("[data-tt]").forEach(function (a) { a.href = C.TIKTOK; });
   document.querySelectorAll("[data-mail]").forEach(function (a) {
