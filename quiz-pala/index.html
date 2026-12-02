@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Che pala fa per te? Il quiz in 5 domande · Quinto in Campo</title>
+<meta name="description" content="Rispondi a 5 domande e scopri la forma di pala da padel adatta al tuo livello: rotonda, a goccia o a diamante.">
+<link rel="canonical" href="https://quintoincampo.it/quiz-pala/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Che pala fa per te? Il quiz in 5 domande">
+<meta property="og:description" content="Rispondi a 5 domande e scopri la forma di pala da padel adatta al tuo livello: rotonda, a goccia o a diamante.">
+<meta property="og:image" content="https://quintoincampo.it/img/regali-pala.jpg">
+<meta property="og:url" content="https://quintoincampo.it/quiz-pala/">
+<meta name="theme-color" content="#0B1838">
+<link rel="icon" href="../img/favicon.png">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="stylesheet" href="../diretta.css?v=9">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "Che pala fa per te? Il quiz in 5 domande", "description": "Rispondi a 5 domande e scopri la forma di pala da padel adatta al tuo livello: rotonda, a goccia o a diamante.", "url": "https://quintoincampo.it/quiz-pala/", "inLanguage": "it"}</script>
+</head>
+<body class="pagina">
+<div class="grana" aria-hidden="true"></div>
+<a class="bug" href="../" style="position:fixed;z-index:6"><img src="../img/logo.png" alt=""><span class="bug-nome">Quinto<b>in</b>Campo</span></a>
+<nav class="menu" aria-label="Sezioni"><a href="../guide/">Guide</a><a href="../quiz-pala/">Quiz pala</a><a href="../#regali" class="menu-cta">PDF gratis</a></nav>
+<main>
+  <section class="bordocampo guida-top">
+    <div class="wrap testo">
+      <p class="occhiello"><span>Quiz · 30 secondi</span></p>
+      <h1 class="mega piccolo">Che pala<br><em>fa per te?</em></h1>
+      <p class="lead">Prima del marchio e del prezzo conta la forma. Rispondi a 5 domande e ti diciamo forma, peso, bilanciamento e gomma adatti a come giochi.</p>
+      <div class="qz">
+        <div class="qz-barra" id="qz-barra" aria-hidden="true"><i></i></div>
+        <fieldset class="qz-dom" data-i="0"><legend><small>Domanda 1 di 5</small>Da quanto giochi a padel?</legend><div class="qz-opz"><button type="button" data-p='{"rotonda": 2}' data-f="nuovo">Meno di un anno</button><button type="button" data-p='{"rotonda": 1, "goccia": 1}' data-f="">Da 1 a 3 anni</button><button type="button" data-p='{"goccia": 1, "diamante": 1}' data-f="">Da più di 3 anni</button></div></fieldset><fieldset class="qz-dom" data-i="1" hidden><legend><small>Domanda 2 di 5</small>Quante volte giochi a settimana?</legend><div class="qz-opz"><button type="button" data-p='{"rotonda": 1}' data-f="">Una o meno</button><button type="button" data-p='{"goccia": 1}' data-f="">Due</button><button type="button" data-p='{"diamante": 1, "goccia": 0.5}' data-f="">Tre o più</button></div></fieldset><fieldset class="qz-dom" data-i="2" hidden><legend><small>Domanda 3 di 5</small>Come giochi di solito?</legend><div class="qz-opz"><button type="button" data-p='{"rotonda": 1, "goccia": 1}' data-f="">Difendo e tengo la palla in gioco</button><button type="button" data-p='{"goccia": 2}' data-f="">Un po&#x27; di tutto</button><button type="button" data-p='{"diamante": 2}' data-f="">Attacco e chiudo a rete</button></div></fieldset><fieldset class="qz-dom" data-i="3" hidden><legend><small>Domanda 4 di 5</small>In che lato giochi?</legend><div class="qz-opz"><button type="button" data-p='{"rotonda": 1, "goccia": 1}' data-f="">Destra</button><button type="button" data-p='{"diamante": 1, "goccia": 1}' data-f="">Sinistra</button><button type="button" data-p='{"goccia": 1}' data-f="">Non ho un lato fisso</button></div></fieldset><fieldset class="qz-dom" data-i="4" hidden><legend><small>Domanda 5 di 5</small>Hai gomito o spalla delicati?</legend><div class="qz-opz"><button type="button" data-p='{}' data-f="fragile">Sì, ogni tanto mi fanno male</button><button type="button" data-p='{}' data-f="">No</button></div></fieldset>
+      </div>
+      <div class="qz-esito" id="qz-esito" hidden>
+        <p class="occhiello"><span>La tua pala</span></p>
+        <div class="qz-ris">
+          <svg viewBox="0 0 100 150" aria-hidden="true" id="qz-svg" class="qz-pala"></svg>
+          <div>
+            <h2 class="mega piccolo" id="qz-forma"></h2>
+            <p class="lead" id="qz-perche"></p>
+            <dl class="qz-dati"><dt>Peso</dt><dd id="qz-peso"></dd><dt>Bilanciamento</dt><dd id="qz-bil"></dd><dt>Gomma</dt><dd id="qz-gom"></dd></dl>
+          </div>
+        </div>
+        <div class="bottoni"><a class="btn" href="../file/che-pala-fa-per-te.pdf" download>Scarica la guida completa</a><a class="btn vuoto" id="qz-wa" target="_blank" rel="noopener">Mandalo al compagno</a><button class="btn vuoto" type="button" id="qz-rifai">Rifai il quiz</button></div>
+        <p class="nota">Il quiz dà un'indicazione generale: prima di comprare, se puoi, prova la pala in campo. Hai un dubbio su un modello? Scrivici su <a data-ig target="_blank" rel="noopener">Instagram</a>.</p>
+      </div>
+    </div>
+  </section>
+  <section class="bordocampo campo-blu">
+    <div class="wrap guida-altre">
+      <div>
+        <p class="occhiello"><span>Le guide gratis</span></p>
+        <h2 class="mega piccolo">Regole, posizioni,<br><em>vetri e pala.</em></h2>
+      </div>
+      <div>
+        <p class="lead">Lasciaci l'email e ti mandiamo tutte e 4 le guide in PDF.</p>
+        <form class="iscrizione" novalidate>
+          <div class="riga">
+            <input type="email" name="EMAIL" placeholder="La tua email" autocomplete="email" required aria-label="Email">
+            <button class="btn" type="submit">Mandamele</button>
+          </div>
+          <input class="nascosto" type="text" name="email_address_check" value="" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <label class="consenso"><input type="checkbox" name="OPT_IN" value="1">
+            <span>Voglio ricevere le guide e, ogni tanto, consigli e offerte di Quinto in Campo. Mi cancello quando voglio. <a href="../privacy.html">Privacy</a></span></label>
+          <p class="esito" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </div>
+  </section>
+  <section class="bordocampo">
+    <div class="wrap">
+      <p class="lead">Ogni giorno un errore del circolo spiegato in 15 secondi, con il campo 3D. Seguici su <a data-ig target="_blank" rel="noopener">Instagram</a> e <a data-tt target="_blank" rel="noopener">TikTok</a>, o leggi le altre <a href="../guide/">guide</a>.</p>
+    </div>
+  </section>
+</main>
+<footer class="piede">
+  <div class="wrap"><span>© <span id="anno">2026</span> Quinto in Campo</span><nav><a href="../">Home</a><a href="../guide/">Guide</a><a href="../quiz-pala/">Quiz pala</a><a href="../collabora.html">Collabora</a><a href="../privacy.html">Privacy</a></nav></div>
+</footer>
+<script src="../config.js?v=10"></script>
+<script src="../sito.js?v=10"></script>
+<script>
+(function () {
+  var SVG = {"rotonda": "<ellipse cx=\"50\" cy=\"52\" rx=\"40\" ry=\"44\" class=\"piatto\"/><circle cx=\"50\" cy=\"52\" r=\"20\" class=\"dolce\"/>", "goccia": "<path d=\"M50 6 C82 6 92 36 88 58 C84 80 66 94 50 94 C34 94 16 80 12 58 C8 36 18 6 50 6Z\" class=\"piatto\"/><circle cx=\"50\" cy=\"44\" r=\"16\" class=\"dolce\"/>", "diamante": "<path d=\"M50 6 L90 36 L80 74 L50 94 L20 74 L10 36 Z\" class=\"piatto\"/><circle cx=\"50\" cy=\"34\" r=\"11\" class=\"dolce\"/>"}, R = {"rotonda": ["Rotonda", "Controllo e punto dolce grande: perdona i colpi presi male e ti fa sbagliare meno.", "Basso, verso il manico", "Morbida"], "goccia": ["A goccia", "La via di mezzo tra controllo e potenza: va bene per quasi tutto, dalla difesa alla rete.", "Medio", "Media"], "diamante": ["A diamante", "Potenza in testa e punto dolce piccolo e alto: colpi pesanti, ma se lo manchi la palla muore.", "Alto, verso la testa", "Dura"]}, p = {rotonda: 0, goccia: 0, diamante: 0}, flag = {};
+  var dom = document.querySelectorAll(".qz-dom"), esito = document.getElementById("qz-esito"), barra = document.getElementById("qz-barra");
+  dom.forEach(function (fs, i) {
+    fs.querySelectorAll("button").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var d = JSON.parse(b.dataset.p); for (var k in d) p[k] += d[k]; if (b.dataset.f) flag[b.dataset.f] = 1;
+        fs.hidden = true; barra.style.setProperty("--v", (i + 1) / dom.length);
+        if (dom[i + 1]) { dom[i + 1].hidden = false; dom[i + 1].querySelector("button").focus(); } else fine();
+      });
+    });
+  });
+  function fine() {
+    var f = ["goccia", "rotonda", "diamante"].sort(function (a, b) { return p[b] - p[a]; })[0];
+    if (flag.fragile && f === "diamante") f = "goccia";
+    var r = R[f], peso = flag.nuovo || flag.fragile || f === "rotonda" ? "340-360 grammi" : "355-375 grammi";
+    var bil = flag.fragile ? "Basso, verso il manico" : r[2], gom = flag.fragile ? "Morbida" : r[3];
+    document.getElementById("qz-forma").textContent = r[0];
+    document.getElementById("qz-perche").textContent = r[1] + (flag.fragile ? " Con gomito o spalla delicati scegli una pala leggera, con poco peso in testa." : "");
+    document.getElementById("qz-svg").innerHTML = SVG[f] + '<rect x="44" y="94" width="12" height="50" rx="5" class="manico"/>';
+    document.getElementById("qz-peso").textContent = peso; document.getElementById("qz-bil").textContent = bil; document.getElementById("qz-gom").textContent = gom;
+    var testo = "Ho fatto il quiz di Quinto in Campo: la pala che fa per me è " + r[0].toLowerCase() + ". E la tua? " + location.href.split("?")[0];
+    document.getElementById("qz-wa").href = "https://wa.me/?text=" + encodeURIComponent(testo);
+    esito.hidden = false; esito.scrollIntoView({behavior: "smooth", block: "start"});
+    if (window.umami) window.umami.track("quiz-pala-" + f);
+  }
+  document.getElementById("qz-rifai").addEventListener("click", function () {
+    p = {rotonda: 0, goccia: 0, diamante: 0}; flag = {}; esito.hidden = true; barra.style.setProperty("--v", 0);
+    dom.forEach(function (fs, i) { fs.hidden = i > 0; }); dom[0].querySelector("button").focus();
+  });
+})();
+</script>
+</body>
+</html>
