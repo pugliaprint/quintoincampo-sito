@@ -209,6 +209,7 @@
       if (v === "p" && arg) return await vPartita(arg.toUpperCase());
       if (v === "g" && arg) return await vInvitoGiro(arg.toUpperCase());
       if (v === "a" && arg) return await vInvitoAmico(arg.toUpperCase());
+      if (v === "guida") return vGuida(arg);
       if (!IO) return vAccedi();
       if (!IO.profilo) return vProfiloNuovo();
       assicuraPonte();
@@ -225,6 +226,7 @@
       if (v === "pagelle") return await vPagelle();
       if (v === "admin") return await vAdmin();
       if (v === "numeri") return await vNumeri();
+      if (v === "h2h" && arg) return await vTestaATesta(arg);
       if (v === "giro" && arg) return await vGiro(arg);
       if (v === "impostazioni") return vImpostazioni();
       return await vHome();
@@ -251,7 +253,8 @@
         <button class="btn" type="submit">Entra</button>
         <p class="nota">Non arriva? Guarda nella posta indesiderata. <a href="#" id="altra">Cambia email</a></p>
       </form>
-      <p class="nota">Entrando accetti l'<a href="https://quintoincampo.it/privacy.html" target="_blank" rel="noopener">informativa privacy</a>.</p>`;
+      <p class="nota">Entrando accetti l'<a href="https://quintoincampo.it/privacy.html" target="_blank" rel="noopener">informativa privacy</a>.</p>
+      <p class="g-link"><a href="#/guida">📖 Come funziona Tabellino</a></p>`;
     let email = "";
     googleAttivo().then((ok) => { if (ok && $("#google-box")) $("#google-box").hidden = false; });
     $("#google").onclick = async () => {
@@ -361,6 +364,7 @@
       ${attesa.length ? `<h2>In attesa degli altri</h2><div class="lista">${attesa.map(voce).join("")}</div><p class="nota">Basta che confermi un avversario. Dopo 48 ore la partita conta lo stesso.</p>` : ""}
       <h2>Le tue partite</h2>
       ${partite.length ? `<div class="lista">${partite.filter((p) => !daFare.includes(p) && !attesa.includes(p)).map(voce).join("")}</div>` : `<div class="scheda"><p>Non hai ancora partite. Segna la prima: ci vogliono 30 secondi, e gli amici che non sono iscritti li aggiungi solo col nome.</p></div>`}
+      <p class="g-link"><a href="#/guida">📖 Come funziona Tabellino: livello, XP, carte e pagelle</a></p>
       <div class="fisso"><a class="btn" href="#/nuova">+ Nuova partita</a></div>`;
     if ($("#push-si")) {
       $("#push-si").onclick = async () => { if (await attivaPush()) $("#chiedi-push").remove(); };
@@ -609,7 +613,7 @@
       ${T.speciale && T.motivo ? `<div class="carta-motivo">${esc(T.motivo)}</div>` : ""}
       <div class="carta-rar">${T.nome}</div>
     </div></div></div>
-    <p class="nota carta-spiega">${a.skill ? `Skill: le pagelle anonime degli altri giocatori (servono almeno 3 persone).${stime ? " * = stima dal questionario, da confermare." : ""} ` : ""}${T.speciale ? "Carta speciale: dura finché ne hai i requisiti." : `Bronzo sotto 65, argento da 65, oro da 75.`}</p>`;
+    <p class="nota carta-spiega">${a.skill ? `Skill: le pagelle anonime degli altri giocatori (servono almeno 2 persone).${stime ? " * = stima dal questionario, da confermare." : ""} ` : ""}${T.speciale ? "Carta speciale: dura finché ne hai i requisiti." : `Bronzo sotto 65, argento da 65, oro da 75.`}</p>`;
   }
   function grafLivello(a) {
     const pp = a.partite.filter((x) => x.livello != null);
@@ -686,7 +690,7 @@
     vista.innerHTML = `
       ${cartaHTML(a)}
       ${tastiCondividi(mio ? `La mia carta su Tabellino: ${voto}. E la tua quanto vale? Aggiungimi qui 👉` : `La carta di ${gi.nome} su Tabellino: ${voto} 👉`, invito, true)}
-      ${mio ? gradoHTML(a.xp) : ""}
+      ${mio ? gradoHTML(a.xp) : `<a class="wr-invito" href="#/h2h/${gi.id}"><span>⚔️</span><div><b>Testa a testa</b><small>Tutte le partite tra te e ${esc(gi.nome)}: contro e insieme</small></div><i>›</i></a>`}
       <div class="numeri">
         <div><b>${s.partite}</b><span>Partite</span></div><div><b>${s.vinte}</b><span>Vinte</span></div><div><b>${pct(s.vinte, s.partite)}%</b><span>Vittorie</span></div>
         <div><b>${s.set_vinti}-${s.set_persi}</b><span>Set</span></div><div><b>${s.game_vinti}-${s.game_persi}</b><span>Game</span></div><div><b>${s.partite ? s.serie.n : 0}</b><span>${{ vittorie: "Vittorie di fila", pareggi: "Pareggi di fila" }[s.serie.tipo] || "Sconfitte di fila"}</span></div>
@@ -1029,6 +1033,98 @@
     }));
   }
 
+  // ---------- testa a testa ----------
+  async function vTestaATesta(id) {
+    const t = await rpc("testa_a_testa", { p_a: id, p_b: null });
+    const c = t.contro, ins = t.insieme, io = t.b, lui = t.a;
+    const tot = c.vinte_b + c.vinte_a || 1;
+    const chi = c.vinte_b > c.vinte_a ? "Comandi tu" : c.vinte_b < c.vinte_a ? `Comanda ${esc(lui.nome.split(" ")[0])}` : c.partite ? "Perfetta parità" : "Ancora nessuno scontro";
+    const testo = c.partite ? `Testa a testa su Tabellino: io ${c.vinte_b} - ${c.vinte_a} ${lui.nome}${c.pari ? ` (${c.pari} pari)` : ""}. La rivincita quando? 👉` : `Io e ${lui.nome} non ci siamo mai sfidati su Tabellino. Quando? 👉`;
+    vista.innerHTML = `<p class="occhiello">Testa a testa</p>
+      <div class="h2h-testa">
+        <div>${avatar(io.nome, io.foto, "grande")}<b>Tu</b><small>livello ${io.livello}</small></div>
+        <div class="h2h-ris"><b>${c.vinte_b}<i>-</i>${c.vinte_a}</b><small>${chi}</small></div>
+        <div><a href="#/profilo/${lui.id}">${avatar(lui.nome, lui.foto, "grande")}</a><b>${esc(lui.nome)}</b><small>livello ${lui.livello}</small></div>
+      </div>
+      ${c.partite ? `<div class="pron-barra"><i style="width:${Math.round((c.vinte_b / tot) * 100)}%"><b>${c.vinte_b}</b></i><i style="width:${Math.round((c.vinte_a / tot) * 100)}%"><b>${c.vinte_a}</b></i></div>
+      <div class="numeri">
+        <div><b>${c.partite}</b><span>Sfide</span></div><div><b>${c.set_b}-${c.set_a}</b><span>Set</span></div><div><b>${c.game_b}-${c.game_a}</b><span>Game</span></div>
+      </div>
+      ${c.pari ? `<p class="nota">${c.pari} ${c.pari === 1 ? "partita finita" : "partite finite"} in parità.</p>` : ""}
+      <h2>Le ultime sfide</h2>
+      <div class="lista">${c.ultime.map((u) => `<a class="voce" href="#/p/${u.codice}"><span class="h2h-esito f-${u.esito}">${{ V: "V", P: "P", N: "=" }[u.esito]}</span><span class="nome"><b>${dataIt(u.data)}</b><small>${esc(u.punteggio || "")}</small></span></a>`).join("")}</div>`
+      : `<div class="scheda"><p>Non vi siete ancora mai affrontati. Segna la prossima sfida e il testa a testa parte da qui.</p></div>`}
+      <div class="scheda"><h2>Insieme in coppia</h2>${ins.partite ? `<p><b>${ins.vinte}</b> vinte e <b>${ins.perse}</b> perse su ${ins.partite} ${ins.partite === 1 ? "partita" : "partite"} giocate in coppia.</p>` : `<p class="nota">Non avete ancora giocato in coppia.</p>`}</div>
+      ${tastiCondividi(testo, linkAmico(await rpc("mio_codice_amico")), false, "Lancia la sfida")}
+      <a class="btn" href="#/nuova">+ Segna una sfida</a>`;
+  }
+
+  // ---------- guida dell'app ----------
+  function vGuida(sez) {
+    const tab = (righe) => `<table class="g-tab">${righe.map((r) => `<tr>${r.map((x) => `<td>${x}</td>`).join("")}</tr>`).join("")}</table>`;
+    const SEZ = [
+      ["partite", "🎾", "Segnare una partita", `
+        <p>Tocca <b>+ Nuova partita</b>, scegli i 4 giocatori e scrivi il punteggio set per set. Chi non usa ancora l'app lo aggiungi con il nome: è un <b>ospite</b>.</p>
+        <p>Poi mandi il link agli altri. <b>Basta che un avversario confermi</b> e la partita conta. Se nessuno risponde entro <b>48 ore</b> conta lo stesso.</p>
+        <p>Se il punteggio è sbagliato, chi gioca può toccare <b>«C'è un errore»</b>: chi l'ha creata la elimina e la rifà giusta.</p>
+        <p>Un ospite che si iscrive tocca «Sono io» sulla partita e tutte le sue partite passano sul suo profilo.</p>`],
+      ["livello", "📈", "Il livello", `
+        <p>È il numero che dice <b>quanto sei forte</b>. Si parte da 1000, oppure dal livello che esce dal <b>questionario iniziale</b> (o da Playtomic / classifica FITP). Poi lo decidono solo le partite.</p>
+        ${tab([["<b>Fascia</b>", "<b>Livello</b>"], ["Principiante", "sotto 900"], ["Intermedio", "900 – 1099"], ["Buono", "1100 – 1249"], ["Avanzato", "1250 – 1399"], ["Fortissimo", "1400 e oltre"]])}
+        <p><b>Come si muove:</b></p>
+        <ul><li>vinci: sale, perdi: scende. Battere chi è più forte di te vale di più;</li>
+        <li>conta anche il margine: un 6-1 6-0 sposta più di un 7-6 7-6;</li>
+        <li>le prime <b>5 partite</b> sono di calibrazione: il livello si muove tanto, poi si stabilizza;</li>
+        <li>il «± N» è quanto siamo ancora incerti: scende giocando, risale se stai fermo a lungo;</li>
+        <li>contro la stessa coppia, dalla 3ª partita in 30 giorni i punti valgono via via meno;</li>
+        <li>le partite con ospiti contano la metà.</li></ul>`],
+      ["carta", "🃏", "La carta e il voto", `
+        <p>La carta giocatore traduce il livello in un <b>voto da 40 a 99</b>, come nelle figurine dei videogiochi di calcio. Livello 1000 ≈ voto 62, 1200 ≈ 77, 1400 ≈ 92.</p>
+        ${tab([["<b>Carta</b>", "<b>Voto</b>"], ["🥉 Bronzo", "sotto 65"], ["🥈 Argento", "65 – 74"], ["🥇 Oro", "75 e oltre"]])}
+        <p><b>Carte speciali</b>, quando te le guadagni:</p>
+        <ul><li><b>In forma</b>: le ultime 5 partite tutte vinte;</li>
+        <li><b>Top del giro</b>: primo nella classifica del mese scorso in un tuo giro (vale per tutto il mese);</li>
+        <li><b>Rimonta</b>: l'ultima partita, negli ultimi 7 giorni, vinta dopo aver perso il primo set.</li></ul>
+        <p>Il voto <b>non</b> è la media delle skill: viene dal livello, cioè dai risultati. Le skill dicono <i>come</i> giochi.</p>`],
+      ["pagelle", "📝", "Skill e pagelle", `
+        <p>Dopo una partita puoi dare le <b>pagelle</b> agli altri giocatori iscritti: un voto da 1 a 5 su sei skill.</p>
+        ${tab([["RET", "gioco a rete, volée"], ["FON", "gioco da fondo"], ["SMA", "smash e colpi sopra la testa"], ["DIF", "difesa e vetri"], ["TAT", "tattica e posizione"], ["TEN", "tenuta mentale"]])}
+        <p>I voti sono <b>anonimi</b>: nessuno vede chi li ha dati, nemmeno chi li riceve. Sulla carta compare solo la media, quando hanno votato <b>almeno 2 persone</b>.</p>
+        <p>Finché non ci sono abbastanza voti, la skill è una <b>stima dal questionario</b> e ha l'asterisco *.</p>`],
+      ["xp", "⭐", "XP e gradi", `
+        <p><b>Livello e XP sono due cose diverse.</b> Il livello dice quanto sei forte e sale o scende con i risultati. Gli <b>XP</b> dicono quanto partecipi: <b>salgono e basta</b>, anche quando perdi.</p>
+        ${tab([["<b>Cosa fai</b>", "<b>XP</b>"], ["Partita giocata", "+10"], ["Partita vinta", "+15"], ["Colpaccio (vinci da sfavorito)", "+10 in più"], ["Pagella data", "+3"], ["Obiettivo della settimana", "+30 / +50"], ["Settimana perfetta (3 obiettivi su 3)", "+50 in più"], ["Amico invitato che gioca la prima partita", "+25 a testa"], ["Risultato condiviso su Instagram o TikTok", "+1 per social"]])}
+        <p>Con gli XP sali di <b>grado</b>:</p>
+        ${tab([["Esordiente", "0 XP"], ["Habitué", "150 XP"], ["Agonista", "400 XP"], ["Veterano", "900 XP"], ["Maestro", "1800 XP"], ["Leggenda", "3500 XP"]])}
+        <p>Il grado compare in home, nel profilo e sulla carta.</p>`],
+      ["obiettivi", "🎯", "Obiettivi della settimana", `
+        <p>Ogni lunedì hai <b>3 obiettivi</b> nuovi, fino a domenica. Uno è sempre «Gioca 2 partite», gli altri due cambiano: vinci una partita, gioca con un compagno nuovo, vinci un set al tie-break, rimonta dopo il primo set perso…</p>
+        <p>Ogni obiettivo dà XP. Completali tutti e 3 ed è <b>settimana perfetta</b>: +50 XP e un'immagine da condividere. La 🔥 conta le settimane di fila in cui hai giocato.</p>`],
+      ["traguardi", "🏆", "Traguardi", `
+        <p>Sono i trofei che restano nel profilo per sempre:</p>
+        <ul>${BADGE.map(([, ico, tit, desc]) => `<li>${ico} <b>${tit}</b>: ${esc(desc.charAt(0).toLowerCase() + desc.slice(1))}</li>`).join("")}</ul>`],
+      ["pronostico", "🔮", "Pronostico e colpaccio", `
+        <p>Su ogni partita Tabellino mostra il <b>pronostico</b>: le possibilità di vittoria delle due coppie, calcolate dai livelli di prima della partita.</p>
+        <p>Se vince la coppia che aveva <b>meno del 40%</b> è un <b>💥 colpaccio</b>: +10 XP e l'immagine da condividere dice «Colpaccio». Sotto il 35% sblocchi anche il traguardo ⚡ Impresa.</p>`],
+      ["sfide", "⚔️", "Testa a testa, giri e amici", `
+        <p><b>Testa a testa</b>: dal profilo di un amico vedi tutte le vostre sfide, i set e i game, e come andate quando giocate in coppia.</p>
+        <p><b>Giri</b>: il gruppo con cui giochi di solito. Ogni giro ha la sua classifica del mese, ordinata per vittorie.</p>
+        <p><b>Amici</b>: chi incontri in partita entra da solo in rubrica. Con il tuo link inviti gli altri: se è nuovo, alla sua prima partita prendete 25 XP a testa.</p>`],
+      ["altro", "🎁", "Wrapped, notifiche e consigli", `
+        <p><b>Wrapped del mese</b>: nei primi giorni di ogni mese trovi il riassunto del mese prima (partite, compagno del mese, bestia nera) da condividere.</p>
+        <p><b>Notifiche</b>: se metti Tabellino sulla schermata Home e le attivi, ti avvisiamo quando qualcuno segna una partita con te o la conferma.</p>
+        <p><b>Il consiglio di Quinto in Campo</b>: in base alla tua skill più bassa ti suggeriamo il video giusto per migliorare.</p>`],
+      ["privacy", "🔒", "Segnalazioni e privacy", `
+        <p>Nome offensivo, foto non adatta o partita inventata? Usa <b>⚑ Segnala</b> sul profilo o sulla partita: arriva solo a noi.</p>
+        <p>Dalle Impostazioni puoi <b>scaricare i tuoi dati</b> o <b>cancellare l'account</b> in ogni momento. Tutto il resto è nell'<a href="https://quintoincampo.it/privacy.html" target="_blank" rel="noopener">informativa privacy</a>.</p>`],
+    ];
+    vista.innerHTML = `<p class="occhiello">Guida</p><h1>Come funziona<br><em>Tabellino.</em></h1>
+      <p class="sotto">Tutto quello che c'è nell'app, spiegato semplice. Tocca un argomento per aprirlo.</p>
+      ${SEZ.map(([k, ico, tit, testo]) => `<details class="g-sez" id="g-${k}"${sez === k ? " open" : ""}><summary><span>${ico}</span>${tit}</summary><div class="g-corpo">${testo}</div></details>`).join("")}
+      <a class="btn vuoto" href="#/">${IO && IO.profilo ? "Torna alle partite" : "Inizia a usare Tabellino"}</a>`;
+    if (sez && $("#g-" + sez)) $("#g-" + sez).scrollIntoView({ block: "start" });
+  }
+
   // ---------- pannello numeri (solo amministratore) ----------
   async function vNumeri() {
     const n = await rpc("numeri_app");
@@ -1097,7 +1193,7 @@
     const mostra = () => {
       if (i >= lista.length) {
         vista.innerHTML = `<p class="occhiello">Pagelle</p><h1>Fatto,<br><em>grazie!</em></h1>
-          <p class="sotto">I voti restano anonimi: nessuno saprà chi li ha dati. Le skill compaiono sulle carte quando almeno 3 persone hanno votato.</p>
+          <p class="sotto">I voti restano anonimi: nessuno saprà chi li ha dati. Le skill compaiono sulle carte quando almeno 2 persone hanno votato.</p>
           <a class="btn" href="#/">Torna alle partite</a>`;
         return;
       }
@@ -1288,6 +1384,7 @@
       <div class="scheda">
         <p class="nota">Sei entrato come ${esc(IO.user.email)}</p>
         <button class="btn vuoto" id="esporta">Scarica i miei dati</button>
+        <a class="btn vuoto" href="#/guida">📖 Come funziona Tabellino</a>
         <button class="btn vuoto" id="esci">Esci</button>
         <button class="btn rosso" id="cancella">Cancella il mio account</button>
         <a class="btn vuoto" id="admin-link" href="#/admin" hidden>Segnalazioni (amministratore)</a>
