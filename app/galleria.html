@@ -19,7 +19,7 @@
 <h1>Galleria <em>immagini</em></h1>
 <p class="sotto">Tutte le immagini che Tabellino crea per le storie, con dati di esempio. Tocca un'immagine per aprirla grande.</p>
 <div id="g"></div>
-<script src="card.js?v=13"></script>
+<script src="card.js?v=14"></script>
 <script>
 (async function () {
   try { await Promise.all([document.fonts.load('900 italic 100px "Barlow Condensed"'), document.fonts.load('800 italic 40px "Barlow Condensed"')]); } catch (e) {}
@@ -44,7 +44,10 @@
     const a = { giocatore: { nome: "Marco Rossi", livello: liv, partite_livello: 8, lato: "destra" }, attributi: att, skill: sk([82, 71, 66, 77, 74, 85], fonte || "voti"), speciale: sp };
     return disegnaCarta(a, { logo, ovr: OVR(liv), tema: temaCarta(OVR(liv), sp) });
   };
+  const cartaCalib = (() => { const a = { giocatore: { nome: "Marco Rossi", livello: 1034, partite_livello: 2, lato: "destra" }, attributi: att, skill: sk([62, 62, 54, 68, 74, 62], "questionario"), speciale: null };
+    return disegnaCarta(a, { logo, ovr: OVR(1034), calib: true, tema: temaCarta(OVR(1034), null, true) }); })();
   sezione("Carta giocatore", [
+    [cartaCalib, "In calibrazione (prime 5 partite)"],
     [carta(900), "Bronzo (voto sotto 65)"], [carta(1034, null, "questionario"), "Argento, skill ancora stimate"], [carta(1200), "Oro (voto da 75)"],
     [carta(1034, { tipo: "in_forma", sotto: "5 vittorie di fila" }), "Speciale: In forma"],
     [carta(1034, { tipo: "top_giro", sotto: "Primo a novembre · Giovedì sera" }), "Speciale: Top del giro"],

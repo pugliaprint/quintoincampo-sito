@@ -158,11 +158,14 @@
     oro:      { nome: "ORO", c: ["#b0821f", "#f8dd7e", "#c6982c"], bordo: "#fff3b8", testo: "#2a1a00", acc: "#2a1a00", sotto: "rgba(42,26,0,.74)", luce: "rgba(255,252,220,.32)" },
     in_forma: { nome: "IN FORMA", c: ["#04170e", "#0d6b43", "#021209"], bordo: "#3BE08F", testo: "#F4F7FF", acc: "#DFFF4F", sotto: "rgba(244,247,255,.72)", luce: "rgba(59,224,143,.16)" },
     top_giro: { nome: "TOP DEL GIRO", c: ["#14062e", "#5320a0", "#0a0219"], bordo: "#f4d36b", testo: "#F4F7FF", acc: "#f4d36b", sotto: "rgba(244,247,255,.72)", luce: "rgba(244,211,107,.16)" },
+    calib:    { nome: "IN CALIBRAZIONE", c: ["#0e1a3a", "#2e4275", "#0b1530"], bordo: "#9FB0D9", testo: "#F4F7FF", acc: "#DFFF4F", sotto: "rgba(244,247,255,.72)", luce: "rgba(159,176,217,.18)" },
     rimonta:  { nome: "RIMONTA", c: ["#2c0905", "#b2391c", "#1c0503"], bordo: "#FF9A4D", testo: "#F4F7FF", acc: "#FFD24D", sotto: "rgba(244,247,255,.74)", luce: "rgba(255,154,77,.16)" },
   };
   // ovr = voto 40-99; speciale = { tipo, sotto } da analisi()
-  window.temaCarta = function (ovr, speciale) {
+  // calib = prime 5 partite: carta neutra, voto e colore si scoprono dopo
+  window.temaCarta = function (ovr, speciale, calib) {
     if (speciale && TEMI[speciale.tipo]) return Object.assign({ chiave: speciale.tipo, speciale: true, motivo: speciale.sotto }, TEMI[speciale.tipo]);
+    if (calib) return Object.assign({ chiave: "calib", speciale: false }, TEMI.calib);
     const k = ovr >= 75 ? "oro" : ovr >= 65 ? "argento" : "bronzo";
     return Object.assign({ chiave: k, speciale: false }, TEMI[k]);
   };
@@ -234,6 +237,7 @@
       scrivi(g, String(vo.v), x, y, 900, 110, vo.v >= 80 ? T.acc : T.testo);
       scrivi(g, vo.et + (vo.stima ? "*" : ""), x + 132, y - 18, 800, 40, T.sotto, "left", (cw - 200) / 2 - 150, 24);
     });
+    if (opt.calib && !T.speciale) scrivi(g, `VOTO E COLORE (BRONZO, ARGENTO O ORO) DOPO 5 PARTITE · ORA ${a.giocatore.partite_livello}/5`, W / 2, 1662, 800, 28, PALLA, "center", W - 160);
     if (voci.some((vo) => vo.stima)) scrivi(g, "* STIMA DAL QUESTIONARIO, DA CONFERMARE CON LE PAGELLE", W / 2, 1700, 800, 26, GRIGIO, "center", W - 160);
     invito(g, "E LA TUA CARTA QUANTO VALE?");
     return cv;

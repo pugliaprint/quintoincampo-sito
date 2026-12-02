@@ -600,7 +600,7 @@
     return d;
   }
   function cartaHTML(a) {
-    const g = a.giocatore, calib = g.partite_livello < 5, T = window.temaCarta(OVR(g.livello), a.speciale);
+    const g = a.giocatore, calib = g.partite_livello < 5, T = window.temaCarta(OVR(g.livello), a.speciale, calib);
     const voci = window.vociCarta(a);
     const attr = voci.map((x) => `<div class="${x.v >= 80 ? "top" : ""}${x.stima ? " stima" : ""}"><b>${x.v}</b><span>${x.et}${x.stima ? "*" : ""}</span></div>`).join("");
     const stime = voci.some((x) => x.stima);
@@ -613,7 +613,7 @@
       ${T.speciale && T.motivo ? `<div class="carta-motivo">${esc(T.motivo)}</div>` : ""}
       <div class="carta-rar">${T.nome}</div>
     </div></div></div>
-    <p class="nota carta-spiega">${a.skill ? `Skill: le pagelle anonime degli altri giocatori (servono almeno 2 persone).${stime ? " * = stima dal questionario, da confermare." : ""} ` : ""}${T.speciale ? "Carta speciale: dura finché ne hai i requisiti." : `Bronzo sotto 65, argento da 65, oro da 75.`}</p>`;
+    <p class="nota carta-spiega">${a.skill ? `Skill: le pagelle anonime degli altri giocatori (servono almeno 2 persone).${stime ? " * = stima dal questionario, da confermare." : ""} ` : ""}${T.speciale ? "Carta speciale: dura finché ne hai i requisiti." : calib ? `<br><b>Carta in calibrazione:</b> il voto e il colore (bronzo, argento o oro) si scoprono dopo 5 partite, quando il livello è affidabile. ${5 - g.partite_livello === 1 ? "Manca 1 partita" : `Mancano ${5 - g.partite_livello} partite`}.` : `Bronzo sotto 65, argento da 65, oro da 75.`}</p>`;
   }
   function grafLivello(a) {
     const pp = a.partite.filter((x) => x.livello != null);
@@ -729,7 +729,7 @@
     try { await Promise.all([document.fonts.load('900 italic 100px "Barlow Condensed"'), document.fonts.load('800 italic 40px "Barlow Condensed"')]); } catch (e) {}
     const logo = await new Promise((r) => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = "img/icona-192.png"; });
     const foto = a.giocatore.foto ? await new Promise((r) => { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => r(im); im.onerror = () => r(null); im.src = a.giocatore.foto; }) : null;
-    const cv = window.disegnaCarta(a, { logo, foto, ovr: OVR(a.giocatore.livello), calib: a.giocatore.partite_livello < 5, tema: window.temaCarta(OVR(a.giocatore.livello), a.speciale) });
+    const cv = window.disegnaCarta(a, { logo, foto, ovr: OVR(a.giocatore.livello), calib: a.giocatore.partite_livello < 5, tema: window.temaCarta(OVR(a.giocatore.livello), a.speciale, a.giocatore.partite_livello < 5) });
     const blob = await new Promise((r) => cv.toBlob(r, "image/png"));
     const file = new File([blob], "carta-tabellino.png", { type: "image/png" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -1085,6 +1085,7 @@
         <ul><li><b>In forma</b>: le ultime 5 partite tutte vinte;</li>
         <li><b>Top del giro</b>: primo nella classifica del mese scorso in un tuo giro (vale per tutto il mese);</li>
         <li><b>Rimonta</b>: l'ultima partita, negli ultimi 7 giorni, vinta dopo aver perso il primo set.</li></ul>
+        <p>Nelle prime <b>5 partite</b> la carta è <b>in calibrazione</b>: grigio-blu, con il voto nascosto. Voto e colore si scoprono alla quinta partita.</p>
         <p>Il voto <b>non</b> è la media delle skill: viene dal livello, cioè dai risultati. Le skill dicono <i>come</i> giochi.</p>`],
       ["pagelle", "📝", "Skill e pagelle", `
         <p>Dopo una partita puoi dare le <b>pagelle</b> agli altri giocatori iscritti: un voto da 1 a 5 su sei skill.</p>
