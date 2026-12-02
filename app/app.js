@@ -112,12 +112,12 @@
     const b = e.target.closest("[data-copia]"); if (!b) return;
     try { await navigator.clipboard.writeText(b.dataset.copia); avviso("Link copiato"); } catch (er) { prompt("Copia il link:", b.dataset.copia); }
   });
-  // foto: ritaglio quadrato 480 px, jpeg, nello spazio del giocatore; le vecchie si tolgono
+  // foto: ritaglio quadrato 320 px, jpeg, nello spazio del giocatore; le vecchie si tolgono
   async function riduciFoto(file) {
     const img = await new Promise((r, x) => { const i = new Image(); i.onload = () => r(i); i.onerror = x; i.src = URL.createObjectURL(file); });
-    const lato = Math.min(img.naturalWidth, img.naturalHeight), cv = document.createElement("canvas"); cv.width = cv.height = 480;
-    cv.getContext("2d").drawImage(img, (img.naturalWidth - lato) / 2, (img.naturalHeight - lato) / 2, lato, lato, 0, 0, 480, 480);
-    return await new Promise((r) => cv.toBlob(r, "image/jpeg", 0.85));
+    const lato = Math.min(img.naturalWidth, img.naturalHeight), cv = document.createElement("canvas"); cv.width = cv.height = 320;
+    cv.getContext("2d").drawImage(img, (img.naturalWidth - lato) / 2, (img.naturalHeight - lato) / 2, lato, lato, 0, 0, 320, 320);
+    return await new Promise((r) => cv.toBlob(r, "image/jpeg", 0.82));
   }
   async function caricaFoto(blob) {
     const percorso = IO.user.id + "/" + Date.now() + ".jpg";
@@ -1134,7 +1134,20 @@
     const sett = n.settimane || [], maxI = Math.max(1, ...sett.map((w) => w.iscritti)), maxP = Math.max(1, ...sett.map((w) => w.partite));
     const colonne = (k, mx) => `<div class="colonne">${sett.map((w) => `<div><i style="height:${Math.round((w[k] / mx) * 100)}%"></i><b>${w[k]}</b><small>${dataIt(w.da).replace(/ \d{4}$/, "")}</small></div>`).join("")}</div>`;
     const elenco = (o, nomi) => (o && Object.keys(o).length ? Object.entries(o).map(([k, v]) => `<span class="chip">${esc(nomi[k] || k)} <b>${v}</b></span>`).join(" ") : `<span class="nota">ancora nessuno</span>`);
+    const L = n.limiti || {};
+    const sem = (et, v, max, unita, nota) => {
+      const p = max ? Math.min(100, Math.round((v / max) * 100)) : 0, col = p >= 85 ? "rosso" : p >= 60 ? "giallo" : "verde";
+      return `<div class="sem sem-${col}"><div class="riga fra"><span><i></i><b>${et}</b></span><span>${v ?? "—"} / ${max} ${unita}</span></div>
+        <div class="barra"><i style="width:${p}%"></i></div>${nota ? `<p class="nota">${nota}</p>` : ""}</div>`;
+    };
+    const semaforo = `<div class="scheda"><h2>Semaforo dei limiti</h2>
+      ${sem("Email di oggi", L.email_usate, 300, "", "Codici di accesso e conferme delle guide (stima per difetto: Brevo gratis ne manda 300 al giorno). Da 200 ti arriva un avviso: è il momento di Brevo Starter. Chi entra con Google non consuma email.")}
+      ${sem("Utenti attivi nel mese", L.mau, 50000, "", "")}
+      ${sem("Database", L.db_mb, 500, "MB", "")}
+      ${sem("Foto profilo", L.foto_mb, 1024, "MB", "")}
+      <p class="nota">Il traffico (5 GB al mese) si vede solo su <a href="https://supabase.com/dashboard/project/bqqvtlawitgfpsfktuyl/settings/billing/usage" target="_blank" rel="noopener">Supabase → Usage</a>.</p></div>`;
     vista.innerHTML = `<p class="occhiello">Solo per te</p><h1>I numeri<br><em>di Tabellino.</em></h1>
+      ${semaforo}
       <div class="numeri">${cella(n.iscritti, "Iscritti")}${cella("+" + n.iscritti_7, "Ultimi 7 giorni")}${cella("+" + n.iscritti_30, "Ultimi 30 giorni")}
         ${cella(n.attivi_7, "Attivi 7 gg")}${cella(n.attivi_30, "Attivi 30 gg")}${cella(pc(n.con_partita, n.iscritti), "Con almeno 1 partita")}</div>
       <div class="scheda"><h2>Iscritti a settimana</h2>${colonne("iscritti", maxI)}</div>

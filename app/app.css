@@ -464,3 +464,10 @@ textarea{width:100%;border-radius:12px;border:2px solid var(--bordo);background:
 .g-tab td:last-child{text-align:right;color:var(--palla);font-weight:700}
 .g-link{text-align:center;margin:22px 0 8px}
 .g-link a{color:var(--grigio)}
+
+/* ---------- semaforo dei limiti ---------- */
+.sem{margin:12px 0}
+.sem .riga span i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:middle}
+.sem-verde .riga span i,.sem-verde .barra i{background:#3BE08F}
+.sem-giallo .riga span i,.sem-giallo .barra i{background:#FFD24D}
+.sem-rosso .riga span i,.sem-rosso .barra i{background:#ff5a6a}
