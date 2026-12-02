@@ -214,6 +214,7 @@
     scrivi(g, opt.calib ? "?" : String(opt.ovr), cx + 80, cy + 230, 900, 210, T.acc);
     const pos = { destra: "DX", sinistra: "SX", entrambi: "DX/SX" }[a.giocatore.lato] || "PADEL";
     scrivi(g, pos, cx + 88, cy + 300, 900, 64, T.testo);
+    if (a.xp) scrivi(g, a.xp.grado.toUpperCase(), cx + 90, cy + 350, 800, 34, T.sotto, "left", 300, 22);
     if (opt.foto) { // foto del giocatore, grande, nel cerchio con l'anello giallo
       const fx = cx + cw - 190, fy = cy + 190, fr = 125;
       g.save(); g.beginPath(); g.arc(fx, fy, fr, 0, Math.PI * 2); g.clip(); g.drawImage(opt.foto, fx - fr, fy - fr, fr * 2, fr * 2); g.restore();

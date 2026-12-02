@@ -223,6 +223,7 @@
       if (v === "installa") return await vInstalla();
       if (v === "partenza") return vPartenza();
       if (v === "pagelle") return await vPagelle();
+      if (v === "admin") return await vAdmin();
       if (v === "giro" && arg) return await vGiro(arg);
       if (v === "impostazioni") return vImpostazioni();
       return await vHome();
@@ -237,6 +238,8 @@
       <p class="occhiello">Tabellino</p>
       <h1>Le tue partite,<br><em>i tuoi numeri.</em></h1>
       <p class="sotto">${esc(motivo || "Segna le partite di padel con i tuoi amici, confermale su WhatsApp e guarda crescere il tuo livello.")}</p>
+      <div id="google-box" hidden><button class="btn google" id="google" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.2-2.1 3.5-5.1 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 7.9-2.9l-3.9-3a7.2 7.2 0 0 1-10.8-3.8h-4v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.2 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.2 6.6l4 3.1A7.2 7.2 0 0 1 12 4.8z"/></svg>Entra con Google</button>
+        <p class="oppure">oppure con l'email</p></div>
       <form class="scheda" id="f-email">
         <label class="campo">La tua email<input type="email" name="email" autocomplete="email" required placeholder="nome@esempio.it" value="${esc(memo.get("email") || "")}"></label>
         <button class="btn" type="submit">Mandami il codice</button>
@@ -249,6 +252,11 @@
       </form>
       <p class="nota">Entrando accetti l'<a href="https://quintoincampo.it/privacy.html" target="_blank" rel="noopener">informativa privacy</a>.</p>`;
     let email = "";
+    googleAttivo().then((ok) => { if (ok && $("#google-box")) $("#google-box").hidden = false; });
+    $("#google").onclick = async () => {
+      const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: C.APP_URL } });
+      if (error) avviso(errore(error), true);
+    };
     $("#f-email").onsubmit = async (e) => {
       e.preventDefault();
       email = e.target.email.value.trim().toLowerCase();
@@ -520,6 +528,7 @@
       ${azioni}
       ${appena ? `<div class="scheda"><p><b>Ora mandala agli altri:</b> basta che un avversario la confermi.</p>${tastiCondividi(testoP, linkPartita(cod), true, "Manda agli altri", giocaQui ? cod : "")}</div>` : tastiCondividi(testoP, linkPartita(cod), true, "Condividi la partita", giocaQui ? cod : "")}
       ${p.creata_da_me && aperta ? `<button class="btn rosso" id="elimina">Elimina e rifalla</button>` : ""}
+      ${IO && IO.profilo && !p.creata_da_me ? tastoSegnala({ codice: cod }) : ""}
       ${IO && IO.profilo ? `<a class="btn vuoto" href="#/">Torna alle partite</a>` : ""}`;
 
     const conferma = async (esito, nota, ospite) => {
@@ -587,7 +596,7 @@
     const stime = voci.some((x) => x.stima);
     const stile = `--c1:${T.c[0]};--c2:${T.c[1]};--c3:${T.c[2]};--cb:${T.bordo};--ct:${T.testo};--ca:${T.acc};--cs:${T.sotto};--cl:${T.luce}`;
     return `<div class="carta-ombra${T.speciale ? " speciale" : ""}" style="${stile}"><div class="carta-scudo"><div class="carta carta-${T.chiave}">
-      <div class="carta-sup"><div class="carta-ovr"><b>${calib ? "?" : OVR(g.livello)}</b><span>${POS[g.lato] || "PADEL"}</span></div>${g.foto ? avatar(g.nome, g.foto, "carta-foto") : `<img src="img/icona-192.png" alt="" width="64" height="64">`}</div>
+      <div class="carta-sup"><div class="carta-ovr"><b>${calib ? "?" : OVR(g.livello)}</b><span>${POS[g.lato] || "PADEL"}</span>${a.xp ? `<small class="carta-grado">${esc(a.xp.grado)}</small>` : ""}</div>${g.foto ? avatar(g.nome, g.foto, "carta-foto") : `<img src="img/icona-192.png" alt="" width="64" height="64">`}</div>
       <div class="carta-nome">${esc(g.nome)}</div>
       <div class="carta-liv">${calib ? `${livelloNome(g.livello)} · livello ${Math.round(g.livello)} provvisorio · ${g.partite_livello}/5 partite` : `${livelloNome(g.livello)} · livello ${g.livello}${g.rd ? ` ±${incertezza(g.rd)}` : ""}`}</div>
       <div class="carta-attr">${attr}</div>
@@ -671,6 +680,7 @@
     vista.innerHTML = `
       ${cartaHTML(a)}
       ${tastiCondividi(mio ? `La mia carta su Tabellino: ${voto}. E la tua quanto vale? Aggiungimi qui 👉` : `La carta di ${gi.nome} su Tabellino: ${voto} 👉`, invito, true)}
+      ${mio ? gradoHTML(a.xp) : ""}
       <div class="numeri">
         <div><b>${s.partite}</b><span>Partite</span></div><div><b>${s.vinte}</b><span>Vinte</span></div><div><b>${pct(s.vinte, s.partite)}%</b><span>Vittorie</span></div>
         <div><b>${s.set_vinti}-${s.set_persi}</b><span>Set</span></div><div><b>${s.game_vinti}-${s.game_persi}</b><span>Game</span></div><div><b>${s.partite ? s.serie.n : 0}</b><span>${{ vittorie: "Vittorie di fila", pareggi: "Pareggi di fila" }[s.serie.tipo] || "Sconfitte di fila"}</span></div>
@@ -698,6 +708,7 @@
       ${s.pareggi ? `<p class="nota">Pareggi: ${s.pareggi}.</p>` : ""}
       ${s.rimonte ? `<p class="nota">Rimonte: ${s.rimonte} partite vinte dopo aver perso il primo set.</p>` : ""}
       ${mio ? consigli.map((c) => `<div class="scheda consiglio"><p>${c}</p></div>`).join("") : ""}
+      ${!mio && IO && IO.profilo ? tastoSegnala({ giocatore: gi.id }) : ""}
       <h2>Ultime partite</h2>
       <div class="lista">${s.ultime.length ? s.ultime.map((u) => `<a class="voce" href="#/p/${u.codice}"><div><b>${dataIt(u.data, true)}</b>${u.stato !== "confermata" ? stato(u.stato) : ""}</div><span class="esito ${(u.esito || (u.vinta ? "V" : "P")).toLowerCase()}">${u.esito === "N" ? "=" : u.esito || (u.vinta ? "V" : "P")}</span></a>`).join("") : `<p class="vuoto-msg">Ancora nessuna partita.</p>`}</div>
       ${mio ? `<a class="btn vuoto" href="#/impostazioni">Impostazioni</a>` : ""}`;
@@ -953,6 +964,71 @@
       }).join("")}</div></div>`;
   }
 
+  // Google è acceso su Supabase? (si legge dalle impostazioni pubbliche dell'accesso)
+  async function googleAttivo() {
+    try { const r = await fetch(C.SUPABASE_URL + "/auth/v1/settings", { headers: { apikey: C.SUPABASE_KEY } }); const j = await r.json(); return !!(j.external && j.external.google); }
+    catch (e) { return false; }
+  }
+
+  // ---------- segnalazioni ----------
+  function tastoSegnala(cosa) { // cosa = { giocatore } oppure { codice }
+    return `<button type="button" class="link-segnala" data-segnala='${esc(JSON.stringify(cosa))}'>⚑ Segnala ${cosa.codice ? "questa partita" : "nome o foto"}</button>`;
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-segnala]"); if (!b) return;
+    const cosa = JSON.parse(b.dataset.segnala), partita = !!cosa.codice;
+    const scelte = partita ? [["partita", "Partita inventata o punteggio falso"], ["altro", "Altro"]] : [["nome", "Nome offensivo o falso"], ["foto", "Foto non adatta"], ["altro", "Altro"]];
+    const f = document.createElement("div"); f.className = "foglio"; f.setAttribute("role", "dialog"); f.setAttribute("aria-modal", "true");
+    f.innerHTML = `<div class="foglio-box"><div class="riga fra"><h2>Segnala</h2><button type="button" class="foglio-x" data-chiudi aria-label="Chiudi">✕</button></div>
+      <p class="nota">La segnalazione arriva solo a Quinto in Campo, non a chi segnali.</p>
+      <div class="scelte scelte-col">${scelte.map(([k, t], i) => `<button type="button" data-tipo="${k}" aria-pressed="${i === 0}">${t}</button>`).join("")}</div>
+      <label class="campo">Vuoi aggiungere qualcosa? (facoltativo)<textarea maxlength="500" rows="3"></textarea></label>
+      <button class="btn" type="button" data-invia>Invia la segnalazione</button></div>`;
+    document.body.appendChild(f); document.body.classList.add("foglio-aperto"); attivaScelte(f);
+    const chiudi = () => { f.remove(); document.body.classList.remove("foglio-aperto"); };
+    f.addEventListener("click", async (ev) => {
+      if (ev.target === f || ev.target.closest("[data-chiudi]")) return chiudi();
+      if (!ev.target.closest("[data-invia]")) return;
+      const t = $("button[aria-pressed=true]", f); if (!t) return avviso("Scegli un motivo", true);
+      try {
+        await rpc("segnala", { p_tipo: t.dataset.tipo, p_giocatore: cosa.giocatore || null, p_codice: cosa.codice || null, p_nota: $("textarea", f).value || null });
+        chiudi(); avviso("Grazie: la controlliamo al più presto");
+      } catch (er) { avviso(errore(er), true); }
+    });
+  });
+
+  // ---------- amministratore: segnalazioni da gestire ----------
+  async function vAdmin() {
+    const lista = await rpc("segnalazioni_aperte");
+    const tipi = { nome: "Nome", foto: "Foto", partita: "Partita", altro: "Altro" };
+    vista.innerHTML = `<p class="occhiello">Solo per te</p><h1>Segnalazioni<br><em>da controllare.</em></h1>
+      ${lista.length ? lista.map((x) => `<div class="scheda segn" data-id="${x.id}">
+        <div class="riga fra"><b>${tipi[x.tipo]}${x.quante_su_questo > 1 ? ` · ${x.quante_su_questo} segnalazioni` : ""}</b><span class="nota">${dataIt(x.creata.slice(0, 10))}</span></div>
+        ${x.giocatore ? `<div class="pg-chi">${avatar(x.giocatore.nome, x.giocatore.foto, "grande")}<div><b>${esc(x.giocatore.nome)}</b><p class="nota">${x.giocatore.iscritto ? "iscritto" : "non iscritto (ospite)"} · <a href="#/profilo/${x.giocatore.id}">profilo</a></p></div></div>` : ""}
+        ${x.partita ? `<p>Partita del ${dataIt(x.partita.data)} · <a href="#/p/${x.partita.codice}">apri</a></p>` : ""}
+        ${x.nota ? `<p class="nota">«${esc(x.nota)}»</p>` : ""}<p class="nota">Segnalata da ${esc(x.da || "utente uscito")}</p>
+        <div class="segn-azioni">
+          ${x.giocatore ? `<button class="btn vuoto" data-az="rinomina">Cambia nome</button>` : ""}
+          ${x.giocatore && x.giocatore.foto ? `<button class="btn vuoto" data-az="togli_foto">Togli la foto</button>` : ""}
+          ${x.partita ? `<button class="btn rosso" data-az="elimina_partita">Elimina la partita</button>` : ""}
+          <button class="btn vuoto" data-az="ignora">Va bene così</button>
+        </div></div>`).join("") : `<div class="scheda"><p>Nessuna segnalazione aperta. 👌</p></div>`}`;
+    $$("[data-az]").forEach((b) => (b.onclick = async () => {
+      const id = +b.closest("[data-id]").dataset.id, az = b.dataset.az;
+      let val = null;
+      if (az === "rinomina") { val = prompt("Nuovo nome da mostrare:"); if (!val) return; }
+      if (az === "elimina_partita" && !confirm("Eliminare la partita per tutti e ricalcolare i livelli?")) return;
+      try { await rpc("gestisci_segnalazione", { p_id: id, p_azione: az, p_valore: val }); avviso("Fatto"); vAdmin(); } catch (er) { avviso(errore(er), true); }
+    }));
+  }
+
+  // ---------- XP e gradi ----------
+  function gradoHTML(xp) {
+    if (!xp) return "";
+    return `<div class="grado"><div class="riga fra"><span><b class="grado-nome">${esc(xp.grado)}</b> · ${xp.totale} XP</span>${xp.prossimo ? `<span class="nota">${xp.a - xp.totale} XP a ${esc(xp.prossimo)}</span>` : `<span class="nota">grado massimo</span>`}</div>
+      ${xp.prossimo ? barra(xp.totale - xp.da, xp.a - xp.da) : ""}</div>`;
+  }
+
   // ---------- pagelle anonime ----------
   const SKILL = [["ret", "Rete", "volée, bandeja e gioco vicino alla rete"], ["fon", "Fondo e vetri", "colpi da dietro e uscite dal vetro"], ["sma", "Smash", "smash e colpi sopra la testa"],
     ["dif", "Difesa", "recuperi, pallonetti, palle difficili"], ["tat", "Tattica", "posizione in campo e scelte giuste"], ["ten", "Testa", "lucidità nei punti importanti"]];
@@ -1010,6 +1086,7 @@
       <div class="riga fra"><h2>Obiettivi della settimana</h2><span class="serie-fuoco${serie ? "" : " spenta"}" title="Settimane di fila con almeno una partita">🔥 ${serie}</span></div>
       <p class="nota">${fatti === 3 ? "Tutti completati: grande settimana! 🎉" : `${fatti} su 3 completati · si rinnovano lunedì`} · contano le partite confermate</p>
       ${avviso}
+      ${gradoHTML(ob.xp)}
       <div class="ob-lista">${ob.settimana.map((o) => {
         const ok = o.fatto >= o.totale;
         return `<div class="ob${ok ? " ok" : ""}"><span class="ob-ico">${ok ? "✓" : ""}</span><div class="ob-corpo"><div class="riga fra"><b>${esc(o.titolo)}</b><span class="ob-xp">+${o.xp} XP</span></div>${barra(o.fatto, o.totale)}<small>${o.fatto}/${o.totale}</small></div></div>`;
@@ -1153,6 +1230,7 @@
         <button class="btn vuoto" id="esporta">Scarica i miei dati</button>
         <button class="btn vuoto" id="esci">Esci</button>
         <button class="btn rosso" id="cancella">Cancella il mio account</button>
+        <a class="btn vuoto" id="admin-link" href="#/admin" hidden>Segnalazioni (amministratore)</a>
         <p class="nota">Cancellando l'account le partite restano per gli altri, ma al posto del tuo nome compare «Giocatore uscito». <a href="https://quintoincampo.it/privacy.html" target="_blank" rel="noopener">Privacy</a></p>
       </div>
       ${bloccoPush()}
@@ -1172,8 +1250,9 @@
       } catch (er) { avviso(errore(er), true); }
     };
     $("#esci").onclick = async () => { await sb.auth.signOut(); IO = null; vai("#/"); };
+    rpc("sono_admin").then((x) => { if (x && $("#admin-link")) $("#admin-link").hidden = false; }).catch(() => {});
     $("#cancella").onclick = async () => {
-      if (!confirm("Vuoi davvero cancellare il tuo account? Non si può annullare.")) return;
+      if (!confirm("Vuoi davvero cancellare il tuo account?\n\nCancelliamo email, foto, livello, XP, traguardi, le pagelle che hai ricevuto e il contatto per le email. Le partite restano per gli altri con «Giocatore uscito» al posto del tuo nome.\n\nNon si può annullare.")) return;
       try {
         const { data: f } = await sb.storage.from("foto").list(IO.user.id);
         if (f && f.length) await sb.storage.from("foto").remove(f.map((x) => IO.user.id + "/" + x.name));

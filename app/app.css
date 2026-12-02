@@ -410,3 +410,15 @@ body.foglio-aperto{overflow:hidden}
 .avatar.grande{width:64px;height:64px;font-size:24px}
 .scelte-5{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .scelte-5 button{min-height:48px;font:900 italic 22px/1 var(--cond)}
+
+/* ---------- google, segnalazioni, gradi ---------- */
+.btn.google{display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#1f1f1f;border:1px solid #dadce0}
+.btn.google svg{width:20px;height:20px}
+.oppure{text-align:center;color:var(--grigio);font-size:13px;margin:12px 0 4px}
+.link-segnala{display:block;margin:18px auto 0;background:none;border:0;color:var(--grigio);font-size:13px;text-decoration:underline;cursor:pointer}
+.segn-azioni{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.segn-azioni .btn{flex:1 1 140px;margin:0}
+.grado{margin:10px 0 4px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--bordo)}
+.grado-nome{font:900 italic 20px/1 var(--cond);color:var(--palla);text-transform:uppercase;letter-spacing:.03em}
+.carta-grado{display:block;margin-top:6px;font:800 italic 14px/1 var(--cond);letter-spacing:.1em;text-transform:uppercase;color:var(--cs,var(--grigio))}
+textarea{width:100%;border-radius:12px;border:2px solid var(--bordo);background:transparent;color:inherit;padding:10px;font:inherit;margin-top:6px}
