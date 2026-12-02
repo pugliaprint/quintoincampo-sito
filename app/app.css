@@ -366,3 +366,10 @@ body.foglio-aperto{overflow:hidden}
 .ob-xp{flex:none;font:800 italic 14px/1 var(--cond);color:var(--palla);margin-left:8px}
 .ob.ok .ob-corpo b{color:var(--grigio);text-decoration:line-through}
 .ob-liv{margin-top:16px;padding-top:12px;border-top:1px solid var(--bordo);font-size:15px}
+
+/* ---------- loghi social ---------- */
+.sc i svg{width:22px;height:22px;fill:#fff}
+.sc-instagram i{background:radial-gradient(circle at 30% 107%,#fdf497 0%,#fdf497 5%,#fd5949 45%,#d6249f 60%,#285AEB 90%)}
+.sc-tiktok i{background:#000;border:1px solid #333}
+.sc{position:relative}
+.sc-xp{position:absolute;top:-4px;right:2px;font:800 italic 11px/1 var(--cond);background:var(--palla);color:var(--navy);padding:3px 5px;border-radius:6px}
