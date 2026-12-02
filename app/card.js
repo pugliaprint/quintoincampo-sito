@@ -173,7 +173,11 @@
     scrivi(g, opt.calib ? "?" : String(opt.ovr), cx + 80, cy + 230, 900, 210, PALLA);
     const pos = { destra: "DX", sinistra: "SX", entrambi: "DX/SX" }[a.giocatore.lato] || "PADEL";
     scrivi(g, pos, cx + 88, cy + 300, 900, 64, BIANCO);
-    if (opt.logo) { g.save(); g.beginPath(); g.arc(cx + cw - 150, cy + 140, 66, 0, Math.PI * 2); g.clip(); g.drawImage(opt.logo, cx + cw - 216, cy + 74, 132, 132); g.restore();
+    if (opt.foto) { // foto del giocatore, grande, nel cerchio con l'anello giallo
+      const fx = cx + cw - 190, fy = cy + 190, fr = 125;
+      g.save(); g.beginPath(); g.arc(fx, fy, fr, 0, Math.PI * 2); g.clip(); g.drawImage(opt.foto, fx - fr, fy - fr, fr * 2, fr * 2); g.restore();
+      g.beginPath(); g.arc(fx, fy, fr + 4, 0, Math.PI * 2); g.lineWidth = 10; g.strokeStyle = PALLA; g.stroke();
+    } else if (opt.logo) { g.save(); g.beginPath(); g.arc(cx + cw - 150, cy + 140, 66, 0, Math.PI * 2); g.clip(); g.drawImage(opt.logo, cx + cw - 216, cy + 74, 132, 132); g.restore();
       g.beginPath(); g.arc(cx + cw - 150, cy + 140, 68, 0, Math.PI * 2); g.lineWidth = 5; g.strokeStyle = "rgba(223,255,79,.6)"; g.stroke(); }
     // nome
     scrivi(g, a.giocatore.nome.toUpperCase(), cx + cw / 2, cy + 520, 900, 120, BIANCO, "center", cw - 120, 60);

@@ -40,13 +40,68 @@
   const linkPartita = (cod) => C.APP_URL + "?p=" + cod;
   const linkGiro = (cod) => C.APP_URL + "?g=" + cod;
   const wa = (testo) => "https://wa.me/?text=" + encodeURIComponent(testo);
+  const linkAmico = (cod) => C.APP_URL + "?a=" + cod;
+  const iniziali = (n) => String(n || "?").trim().split(/\s+/).map((x) => x[0]).slice(0, 2).join("").toUpperCase();
+  const avatar = (nome, foto, cl) => (foto ? `<img class="avatar ${cl || ""}" src="${esc(foto)}" alt="" loading="lazy">` : `<span class="avatar ${cl || ""}" aria-hidden="true">${esc(iniziali(nome))}</span>`);
+  // tasti di condivisione: immagine (storie, Instagram), WhatsApp, Telegram, Facebook, X, copia link
+  function tastiCondividi(testo, url, conImmagine) {
+    const t = encodeURIComponent(testo), u = encodeURIComponent(url), tu = encodeURIComponent(testo + " " + url);
+    return `<div class="condividi">
+      ${conImmagine ? `<button type="button" class="sc sc-img" data-img><i>📸</i><span>Storie e foto</span></button>` : ""}
+      <a class="sc sc-wa" href="https://wa.me/?text=${tu}" target="_blank" rel="noopener"><i>W</i><span>WhatsApp</span></a>
+      <a class="sc sc-tg" href="https://t.me/share/url?url=${u}&text=${t}" target="_blank" rel="noopener"><i>T</i><span>Telegram</span></a>
+      <a class="sc sc-fb" href="https://www.facebook.com/sharer/sharer.php?u=${u}" target="_blank" rel="noopener"><i>f</i><span>Facebook</span></a>
+      <a class="sc sc-x" href="https://twitter.com/intent/tweet?text=${t}&url=${u}" target="_blank" rel="noopener"><i>X</i><span>X</span></a>
+      <button type="button" class="sc sc-link" data-copia="${esc(url)}"><i>🔗</i><span>Copia link</span></button>
+    </div>`;
+  }
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-copia]"); if (!b) return;
+    try { await navigator.clipboard.writeText(b.dataset.copia); avviso("Link copiato"); } catch (er) { prompt("Copia il link:", b.dataset.copia); }
+  });
+  // foto: ritaglio quadrato 480 px, jpeg, nello spazio del giocatore; le vecchie si tolgono
+  async function riduciFoto(file) {
+    const img = await new Promise((r, x) => { const i = new Image(); i.onload = () => r(i); i.onerror = x; i.src = URL.createObjectURL(file); });
+    const lato = Math.min(img.naturalWidth, img.naturalHeight), cv = document.createElement("canvas"); cv.width = cv.height = 480;
+    cv.getContext("2d").drawImage(img, (img.naturalWidth - lato) / 2, (img.naturalHeight - lato) / 2, lato, lato, 0, 0, 480, 480);
+    return await new Promise((r) => cv.toBlob(r, "image/jpeg", 0.85));
+  }
+  async function caricaFoto(blob) {
+    const percorso = IO.user.id + "/" + Date.now() + ".jpg";
+    const { error } = await sb.storage.from("foto").upload(percorso, blob, { contentType: "image/jpeg", upsert: true });
+    if (error) throw error;
+    const url = sb.storage.from("foto").getPublicUrl(percorso).data.publicUrl;
+    await rpc("salva_foto", { p_url: url });
+    const { data: vecchie } = await sb.storage.from("foto").list(IO.user.id);
+    const via = (vecchie || []).map((f) => IO.user.id + "/" + f.name).filter((n) => n !== percorso);
+    if (via.length) await sb.storage.from("foto").remove(via);
+    if (IO.giocatore) IO.giocatore.foto = url;
+    return url;
+  }
+  const fotoCampo = (nome, foto) => `<div class="foto-campo"><span id="foto-anteprima">${avatar(nome, foto, "grande")}</span>
+      <div><label class="btn vuoto piccolo">${foto ? "Cambia foto" : "Aggiungi una foto"}<input type="file" accept="image/*" id="foto-file" hidden></label>
+      <p class="nota">La vedono gli amici e compare sulla tua carta.</p></div></div>`;
+  // collega il campo foto: se subito = true carica appena scelta, altrimenti la tiene per dopo (primo profilo)
+  function attivaFoto(nome, subito) {
+    const stato = { blob: null };
+    const f = $("#foto-file"); if (!f) return stato;
+    f.onchange = async () => {
+      if (!f.files[0]) return;
+      try {
+        stato.blob = await riduciFoto(f.files[0]);
+        $("#foto-anteprima").innerHTML = `<img class="avatar grande" src="${URL.createObjectURL(stato.blob)}" alt="">`;
+        if (subito) { await caricaFoto(stato.blob); stato.blob = null; avviso("Foto salvata"); }
+      } catch (er) { avviso("Non riesco a usare questa foto: provane un'altra.", true); }
+    };
+    return stato;
+  }
 
   // partita (dal formato di vedi_partita o dalla select) -> forma comune
   function norm(p) {
     if (p.posti && p.posti[0] && p.posti[0].giocatori) { // dalla select con embedding
       return {
         codice: p.codice, data: p.data, stato: p.stato, vincitore: p.vincitore, circolo: p.circolo, creata_da: p.creata_da,
-        posti: p.posti.map((x) => ({ id: x.giocatori.id, nome: x.giocatori.nome, ospite: !x.giocatori.profilo_id, io: IO && x.giocatori.profilo_id === IO.user.id, coppia: x.coppia, lato: x.lato })),
+        posti: p.posti.map((x) => ({ id: x.giocatori.id, nome: x.giocatori.nome, foto: x.giocatori.foto, ospite: !x.giocatori.profilo_id, io: IO && x.giocatori.profilo_id === IO.user.id, coppia: x.coppia, lato: x.lato })),
         set: (p.set_partita || []).sort((a, b) => a.numero - b.numero).map((s) => [s.game_a, s.game_b, s.tb_a, s.tb_b]),
         conferme: (p.conferme || []).map((c) => ({ giocatore: c.giocatore_id, esito: c.esito })),
       };
@@ -66,7 +121,7 @@
         const g = c === "A" ? x[0] : x[1], h = c === "A" ? x[1] : x[0], tb = c === "A" ? x[2] : x[3];
         return `<div class="g${g > h ? " vinto" : ""}${ult ? " ult" : ""}">${g}${tb != null ? `<sup>${tb}</sup>` : ""}</div>`;
       }).join("");
-      return `<div class="nomi${ult ? " ult" : ""}${vince ? " vince" : ""}">${coppia(p, c).map((x) => `<span>${esc(x.nome)}${x.ospite ? " <small>ospite</small>" : ""}${x.io ? " <small>(tu)</small>" : ""}</span>`).join("")}</div>${celle}`;
+      return `<div class="nomi${ult ? " ult" : ""}${vince ? " vince" : ""}">${coppia(p, c).map((x) => `<span class="gioc">${avatar(x.nome, x.foto, "mini")}${esc(x.nome)}${x.ospite ? " <small>ospite</small>" : ""}${x.io ? " <small>(tu)</small>" : ""}</span>`).join("")}</div>${celle}`;
     };
     return `<div class="tabellone" style="--s:${s}">${riga("A", false)}${riga("B", true)}</div>`;
   }
@@ -79,7 +134,7 @@
     if (!session) { IO = null; return; }
     const [{ data: prof }, { data: gioc }] = await Promise.all([
       sb.from("profili").select("*").eq("id", session.user.id).maybeSingle(),
-      sb.from("giocatori").select("id,nome,livello,partite_livello").eq("profilo_id", session.user.id).maybeSingle(),
+      sb.from("giocatori").select("id,nome,livello,partite_livello,foto").eq("profilo_id", session.user.id).maybeSingle(),
     ]);
     IO = { user: session.user, profilo: prof, giocatore: gioc };
   }
@@ -89,11 +144,13 @@
     const h = location.hash.replace(/^#\/?/, "");
     const [v, arg] = h.split("/");
     $("#menu").hidden = !(IO && IO.profilo);
+    document.body.classList.toggle("con-menu", !!(IO && IO.profilo));
     $$("#menu a").forEach((a) => a.classList.toggle("attivo", a.dataset.v === (v || "home")));
     window.scrollTo(0, 0);
     try {
       if (v === "p" && arg) return await vPartita(arg.toUpperCase());
       if (v === "g" && arg) return await vInvitoGiro(arg.toUpperCase());
+      if (v === "a" && arg) return await vInvitoAmico(arg.toUpperCase());
       if (!IO) return vAccedi();
       if (!IO.profilo) return vProfiloNuovo();
       const dopo = memo.get("dopo");
@@ -101,6 +158,7 @@
       if (v === "nuova") return await vNuova();
       if (v === "profilo") return await vProfilo(arg || null);
       if (v === "giri") return await vGiri();
+      if (v === "amici") return await vAmici();
       if (v === "giro" && arg) return await vGiro(arg);
       if (v === "impostazioni") return vImpostazioni();
       return await vHome();
@@ -172,22 +230,26 @@
     vista.innerHTML = `
       <p class="occhiello">Ci siamo quasi</p>
       <h1>Il tuo<br><em>profilo.</em></h1>
-      <form class="scheda" id="f-prof">${moduloProfilo({})}
+      <form class="scheda" id="f-prof">${fotoCampo("", null)}${moduloProfilo({})}
         <label class="spunta"><input type="checkbox" name="eta" required><span>Ho almeno 14 anni.</span></label>
         <button class="btn" type="submit">Iniziamo</button>
       </form>`;
     attivaScelte(vista);
+    const foto = attivaFoto("", false);
     $("#f-prof").onsubmit = async (e) => {
       e.preventDefault();
-      try { await rpc("salva_profilo", leggiProfilo(e.target)); await carica(); avviso("Profilo pronto!"); mostra(); }
-      catch (er) { avviso(errore(er), true); }
+      try {
+        await rpc("salva_profilo", leggiProfilo(e.target)); await carica();
+        if (foto.blob) { try { await caricaFoto(foto.blob); } catch (er) { avviso("Profilo pronto, ma la foto non è stata caricata: riprova dalle impostazioni.", true); } }
+        avviso("Profilo pronto!"); mostra();
+      } catch (er) { avviso(errore(er), true); }
     };
   }
 
   // ---------- partite ----------
   async function miePartite(limite) {
     const { data, error } = await sb.from("partite")
-      .select("codice,data,stato,vincitore,circolo,creata_da,creata,posti(coppia,lato,giocatori(id,nome,profilo_id)),set_partita(numero,game_a,game_b,tb_a,tb_b),conferme(giocatore_id,esito)")
+      .select("codice,data,stato,vincitore,circolo,creata_da,creata,posti(coppia,lato,giocatori(id,nome,profilo_id,foto)),set_partita(numero,game_a,game_b,tb_a,tb_b),conferme(giocatore_id,esito)")
       .order("data", { ascending: false }).order("creata", { ascending: false }).limit(limite || 40);
     if (error) throw error;
     return data.map(norm).filter((p) => p.posti.some((x) => x.io));
@@ -203,7 +265,7 @@
     const daFare = partite.filter((p) => ["da_confermare", "contestata"].includes(p.stato) && !p.conferme.some((c) => c.giocatore === g.id));
     const attesa = partite.filter((p) => p.stato === "da_confermare" && p.creata_da === IO.user.id);
     vista.innerHTML = `
-      <div class="riga fra"><h1>Ciao<br><em>${esc(IO.profilo.nome)}</em></h1>
+      <div class="riga fra"><div class="riga">${avatar(IO.profilo.nome, g.foto, "medio")}<h1>Ciao<br><em>${esc(IO.profilo.nome)}</em></h1></div>
         <a class="voce" href="#/profilo" style="flex-direction:column;align-items:flex-end;gap:0"><small>Livello</small><b style="font:900 italic 34px/1 var(--cond);color:var(--palla)">${g.partite_livello >= 5 ? Math.round(g.livello) : "…"}</b><small>${g.partite_livello >= 5 ? livelloNome(g.livello) : `calibrazione ${g.partite_livello}/5`}</small></a></div>
       ${daFare.length ? `<h2>Da confermare</h2><div class="lista">${daFare.map((p) => voce(p).replace('class="voce"', 'class="voce urgente"')).join("")}</div>` : ""}
       ${attesa.length ? `<h2>In attesa degli altri</h2><div class="lista">${attesa.map(voce).join("")}</div><p class="nota">Basta che confermi un avversario. Dopo 48 ore la partita conta lo stesso.</p>` : ""}
@@ -214,8 +276,7 @@
 
   // ---------- nuova partita ----------
   async function vNuova() {
-    const { data: noti, error } = await sb.from("giocatori").select("id,nome,profilo_id").neq("id", IO.giocatore.id).order("nome");
-    if (error) throw error;
+    const noti = await rpc("rubrica"); // preferiti, poi chi hai incontrato più di recente
     const { data: giri } = await sb.from("giri").select("id,nome").order("nome");
     const circoli = JSON.parse(memo.get("circoli") || "[]");
     const sel = { compagno: null, a1: null, a2: null };
@@ -226,7 +287,7 @@
       <h1>Com'è<br><em>finita?</em></h1>
       <form class="scheda" id="f-nuova">
         ${ruoli.map(([r, t]) => `<div class="giocatore" data-r="${r}"><span class="ruolo">${t}</span><div class="chips"></div>
-          <input type="text" maxlength="40" placeholder="Non c'è? Scrivi il nome" data-nuovo></div>`).join("")}
+          <input type="text" maxlength="40" placeholder="Cerca in rubrica o scrivi un nome nuovo" data-nuovo></div>`).join("")}
         <div class="campo"><span class="ruolo" style="font:800 italic 16px/1 var(--cond);letter-spacing:.1em;text-transform:uppercase;color:var(--grigio)">Tu giocavi a</span>
           <div class="scelte" data-campo="lato"><button type="button" data-v="destra" aria-pressed="${IO.profilo.lato === "destra"}">Destra</button><button type="button" data-v="sinistra" aria-pressed="${IO.profilo.lato === "sinistra"}">Sinistra</button></div></div>
       </form>
@@ -244,9 +305,10 @@
       const presi = Object.entries(sel).filter(([, v]) => v && v.id).map(([k, v]) => [k, v.id]);
       ruoli.forEach(([r]) => {
         const box = $(`[data-r=${r}] .chips`);
-        box.innerHTML = noti.filter((g) => !presi.some(([k, id]) => k !== r && id === g.id)).slice(0, 18)
-          .map((g) => `<button type="button" class="chip${g.profilo_id ? "" : " ospite"}" data-id="${g.id}" aria-pressed="${sel[r] && sel[r].id === g.id}">${esc(g.nome)}</button>`).join("")
-          || `<span class="nota">Scrivi il nome qui sotto.</span>`;
+        const q = ($(`[data-r=${r}] [data-nuovo]`).value || "").trim().toLowerCase();
+        box.innerHTML = noti.filter((g) => !presi.some(([k, id]) => k !== r && id === g.id) && (!q || g.nome.toLowerCase().includes(q))).slice(0, q ? 30 : 12)
+          .map((g) => `<button type="button" class="chip${g.ospite ? " ospite" : ""}" data-id="${g.id}" aria-pressed="${sel[r] && sel[r].id === g.id}">${avatar(g.nome, g.foto, "mini")}${esc(g.nome)}${g.preferito ? " ★" : ""}</button>`).join("")
+          || (q ? `<span class="nota">Nessuno in rubrica: «${esc(q)}» sarà aggiunto come nuovo giocatore.</span>` : `<span class="nota">La rubrica è vuota: scrivi il nome qui sotto.</span>`);
       });
     }
     disegnaChips();
@@ -323,7 +385,8 @@
     const aperta = ["da_confermare", "contestata"].includes(p.stato);
     const ospiti = p.posti.filter((x) => x.ospite);
     const appena = memo.get("appena") === cod; if (appena) memo.set("appena", null);
-    const msg = `Partita del ${dataIt(p.data)}: ${nomi(p, "A")} ${punteggio(p, "A")} ${nomi(p, "B")}. ${aperta ? "Confermi il risultato su Tabellino? 👉 " : "Guardala su Tabellino 👉 "}${linkPartita(cod)}`;
+    const testoP = `Partita del ${dataIt(p.data)}: ${nomi(p, "A")} ${punteggio(p, "A")} ${nomi(p, "B")}. ${aperta ? "Confermi il risultato su Tabellino? 👉" : "Guardala su Tabellino 👉"}`;
+    const msg = testoP + " " + linkPartita(cod);
     const confermati = p.conferme.filter((c) => c.esito === "conferma").map((c) => (p.posti.find((x) => x.id === c.giocatore) || {}).nome).filter(Boolean);
 
     let azioni = "";
@@ -343,8 +406,8 @@
       ${tabellone(p)}
       <p class="nota">${confermati.length ? "Confermata da: " + confermati.map(esc).join(", ") : ""}${p.stato === "scaduta" ? " · Nessuno l'ha confermata in 48 ore: conta lo stesso." : ""}</p>
       ${azioni}
-      ${appena ? `<div class="scheda"><p><b>Ora mandala agli altri:</b> basta che un avversario la confermi.</p><a class="btn wa" href="${wa(msg)}" target="_blank" rel="noopener">Manda su WhatsApp</a></div>` : `<a class="btn wa" href="${wa(msg)}" target="_blank" rel="noopener">Manda su WhatsApp</a>`}
-      <button class="btn vuoto" id="card">Condividi la card</button>
+      ${appena ? `<div class="scheda"><p><b>Ora mandala agli altri:</b> basta che un avversario la confermi.</p><a class="btn wa" href="${wa(msg)}" target="_blank" rel="noopener">Manda su WhatsApp</a></div>` : ""}
+      <h2>Condividi</h2>${tastiCondividi(testoP, linkPartita(cod), true)}
       ${p.creata_da_me && aperta ? `<button class="btn rosso" id="elimina">Elimina e rifalla</button>` : ""}
       ${IO && IO.profilo ? `<a class="btn vuoto" href="#/">Torna alle partite</a>` : ""}`;
 
@@ -363,7 +426,7 @@
       if (nota !== null) conferma("contesta", nota);
     };
     $$("[data-ospite]").forEach((b) => (b.onclick = () => conferma("conferma", null, b.dataset.ospite)));
-    $("#card").onclick = () => condividiCard(p);
+    $("[data-img]").onclick = () => condividiCard(p);
     const el = $("#elimina"); if (el) el.onclick = async () => {
       if (!confirm("Eliminare questa partita? Poi la puoi segnare di nuovo giusta.")) return;
       try { await rpc("elimina_partita", { p_codice: cod }); avviso("Partita eliminata"); vai("#/nuova"); } catch (er) { avviso(errore(er), true); }
@@ -402,7 +465,7 @@
     const g = a.giocatore, calib = g.partite_livello < 5;
     const attr = window.disegnaCarta.ATTR.map(([k, et]) => `<div class="${a.attributi[k] >= 80 ? "top" : ""}"><b>${a.attributi[k]}</b><span>${et}</span></div>`).join("");
     return `<div class="carta">
-      <div class="carta-sup"><div class="carta-ovr"><b>${calib ? "?" : OVR(g.livello)}</b><span>${POS[g.lato] || "PADEL"}</span></div><img src="img/icona-192.png" alt="" width="64" height="64"></div>
+      <div class="carta-sup"><div class="carta-ovr"><b>${calib ? "?" : OVR(g.livello)}</b><span>${POS[g.lato] || "PADEL"}</span></div>${g.foto ? avatar(g.nome, g.foto, "carta-foto") : `<img src="img/icona-192.png" alt="" width="64" height="64">`}</div>
       <div class="carta-nome">${esc(g.nome)}</div>
       <div class="carta-liv">${calib ? `In calibrazione · ${g.partite_livello}/5 partite` : `${livelloNome(g.livello)} · livello ${g.livello}`}</div>
       <div class="carta-attr">${attr}</div>
@@ -468,6 +531,10 @@
   async function vProfilo(id) {
     const [s, a] = await Promise.all([rpc("statistiche", { p_giocatore: id }), rpc("analisi", { p_giocatore: id })]);
     const gi = s.giocatore, mio = IO.giocatore && gi.id === IO.giocatore.id;
+    const { data: fg } = await sb.from("giocatori").select("foto").eq("id", gi.id).maybeSingle();
+    a.giocatore.foto = fg && fg.foto;
+    const invito = mio ? linkAmico(await rpc("mio_codice_amico")) : C.APP_URL;
+    const voto = a.giocatore.partite_livello < 5 ? "in calibrazione" : "voto " + OVR(a.giocatore.livello);
     const ds = s.lati.destra, sn = s.lati.sinistra;
     const consigli = [];
     if (ds && sn && ds.n >= 3 && sn.n >= 3 && Math.abs(pct(ds.v, ds.n) - pct(sn.v, sn.n)) >= 15)
@@ -478,7 +545,7 @@
     const persona = (chi, x, txt) => `<div class="persona"><div><span class="chi">${chi}</span><br><b>${x ? `<a href="#/profilo/${x.id}">${esc(x.nome)}</a>` : "—"}</b></div><span class="nota">${x ? txt(x) : "dopo 3 partite"}</span></div>`;
     vista.innerHTML = `
       ${cartaHTML(a)}
-      <button class="btn" id="cond-carta">Condividi la tua carta</button>
+      ${tastiCondividi(mio ? `La mia carta su Tabellino: ${voto}. E la tua quanto vale? Aggiungimi qui 👉` : `La carta di ${gi.nome} su Tabellino: ${voto} 👉`, invito, true)}
       <div class="numeri">
         <div><b>${s.partite}</b><span>Partite</span></div><div><b>${s.vinte}</b><span>Vinte</span></div><div><b>${pct(s.vinte, s.partite)}%</b><span>Vittorie</span></div>
         <div><b>${s.set_vinti}-${s.set_persi}</b><span>Set</span></div><div><b>${s.game_vinti}-${s.game_persi}</b><span>Game</span></div><div><b>${s.partite ? s.serie.n : 0}</b><span>${{ vittorie: "Vittorie di fila", pareggi: "Pareggi di fila" }[s.serie.tipo] || "Sconfitte di fila"}</span></div>
@@ -507,13 +574,13 @@
       <h2>Ultime partite</h2>
       <div class="lista">${s.ultime.length ? s.ultime.map((u) => `<a class="voce" href="#/p/${u.codice}"><div><b>${dataIt(u.data, true)}</b>${u.stato !== "confermata" ? stato(u.stato) : ""}</div><span class="esito ${(u.esito || (u.vinta ? "V" : "P")).toLowerCase()}">${u.esito === "N" ? "=" : u.esito || (u.vinta ? "V" : "P")}</span></a>`).join("") : `<p class="vuoto-msg">Ancora nessuna partita.</p>`}</div>
       ${mio ? `<a class="btn vuoto" href="#/impostazioni">Impostazioni</a>` : ""}`;
-    $("#cond-carta").textContent = mio ? "Condividi la tua carta" : "Condividi la carta di " + gi.nome;
-    $("#cond-carta").onclick = () => condividiCarta(a);
+    $("[data-img]").onclick = () => condividiCarta(a);
   }
   async function condividiCarta(a) {
     try { await Promise.all([document.fonts.load('900 italic 100px "Barlow Condensed"'), document.fonts.load('800 italic 40px "Barlow Condensed"')]); } catch (e) {}
     const logo = await new Promise((r) => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = "img/icona-192.png"; });
-    const cv = window.disegnaCarta(a, { logo, ovr: OVR(a.giocatore.livello), calib: a.giocatore.partite_livello < 5 });
+    const foto = a.giocatore.foto ? await new Promise((r) => { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => r(im); im.onerror = () => r(null); im.src = a.giocatore.foto; }) : null;
+    const cv = window.disegnaCarta(a, { logo, foto, ovr: OVR(a.giocatore.livello), calib: a.giocatore.partite_livello < 5 });
     const blob = await new Promise((r) => cv.toBlob(r, "image/png"));
     const file = new File([blob], "carta-tabellino.png", { type: "image/png" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -572,10 +639,61 @@
     };
   }
 
+  // ---------- rubrica amici ----------
+  async function vAmici() {
+    const [lista, cod] = await Promise.all([rpc("rubrica"), rpc("mio_codice_amico")]);
+    const testo = "Segniamo le nostre partite di padel su Tabellino: livello, statistiche e chi vince di più. Aggiungimi qui 👉";
+    vista.innerHTML = `
+      <p class="occhiello">Amici</p>
+      <h1>La tua<br><em>rubrica.</em></h1>
+      <p class="sotto">Chi hai incontrato in partita c'è già. Con la stella metti i preferiti: li trovi per primi quando segni una partita.</p>
+      <div class="scheda"><h2>Invita un amico</h2><p class="nota">Chi apre il tuo link entra nella tua rubrica, e tu nella sua.</p>${tastiCondividi(testo, linkAmico(cod), false)}</div>
+      <input type="search" id="cerca" placeholder="Cerca un amico" aria-label="Cerca un amico">
+      <div class="lista" id="lista-amici"></div>
+      <form class="scheda" id="f-ospite"><label class="campo">Aggiungi chi non usa ancora l'app<input type="text" name="nome" maxlength="40" required placeholder="Nome e cognome"></label><button class="btn vuoto" type="submit">Aggiungi alla rubrica</button></form>`;
+    const disegna = () => {
+      const q = $("#cerca").value.trim().toLowerCase(), l = lista.filter((x) => x.nome.toLowerCase().includes(q));
+      $("#lista-amici").innerHTML = l.length ? l.map((x) => `<div class="amico">${avatar(x.nome, x.foto, "medio")}
+          <a href="#/profilo/${x.id}" class="chi"><b>${esc(x.nome)}</b><small>${x.ospite ? "non ancora iscritto" : x.livello ? "livello " + x.livello : "in calibrazione"}${x.n ? ` · ${x.n} ${x.n === 1 ? "partita" : "partite"} insieme` : ""}</small></a>
+          <button type="button" class="stella" data-stella="${x.id}" aria-pressed="${x.preferito}" aria-label="Preferito">★</button>
+          <button type="button" class="togli" data-togli="${x.id}" aria-label="Togli dalla rubrica">✕</button></div>`).join("")
+        : `<p class="vuoto-msg">${lista.length ? "Nessuno con questo nome." : "La rubrica è vuota: invita i tuoi amici o segna una partita."}</p>`;
+    };
+    disegna(); $("#cerca").oninput = disegna;
+    $("#lista-amici").onclick = async (e) => {
+      const st = e.target.closest("[data-stella]"), tg = e.target.closest("[data-togli]");
+      if (!st && !tg) return;
+      const x = lista.find((y) => y.id === (st || tg).dataset[st ? "stella" : "togli"]);
+      try {
+        if (st) { x.preferito = !x.preferito; await rpc("imposta_amico", { p_giocatore: x.id, p_preferito: x.preferito }); disegna(); }
+        else { if (!confirm(`Togliere ${x.nome} dalla rubrica?`)) return; await rpc("imposta_amico", { p_giocatore: x.id, p_nascosto: true }); lista.splice(lista.indexOf(x), 1); disegna(); }
+      } catch (er) { avviso(errore(er), true); }
+    };
+    $("#f-ospite").onsubmit = async (e) => {
+      e.preventDefault();
+      try { await rpc("aggiungi_ospite", { p_nome: e.target.nome.value.trim() }); avviso("Aggiunto alla rubrica"); mostra(); } catch (er) { avviso(errore(er), true); }
+    };
+  }
+  async function vInvitoAmico(cod) {
+    const a = await rpc("vedi_invito_amico", { p_codice: cod });
+    if (!a) { vista.innerHTML = `<p class="vuoto-msg">Invito non valido.</p><a class="btn vuoto" href="./">Vai a Tabellino</a>`; return; }
+    vista.innerHTML = `
+      <div class="invito">${avatar(a.nome, a.foto, "enorme")}</div>
+      <p class="occhiello">Invito</p>
+      <h1>${esc(a.nome)}<br><em>ti invita su Tabellino</em></h1>
+      <p class="sotto">Segnate le partite insieme, confermatele su WhatsApp e confrontate livello, statistiche e carta giocatore.</p>
+      <button class="btn" id="accetta">${IO && IO.profilo ? "Aggiungi alla rubrica" : "Accetta ed entra"}</button>`;
+    $("#accetta").onclick = async () => {
+      if (!IO || !IO.profilo) { memo.set("dopo", "#/a/" + cod); return vai("#/"); }
+      try { await rpc("aggiungi_con_codice", { p_codice: cod }); avviso(`Tu e ${a.nome} siete in rubrica!`); vai("#/amici"); } catch (er) { avviso(errore(er), true); }
+    };
+  }
+
   // ---------- impostazioni ----------
   function vImpostazioni() {
     vista.innerHTML = `
       <p class="occhiello">Impostazioni</p>
+      <div class="scheda">${fotoCampo(IO.profilo.nome, IO.giocatore.foto)}</div>
       <form class="scheda" id="f-prof">${moduloProfilo(IO.profilo)}<button class="btn" type="submit">Salva</button></form>
       <div class="scheda">
         <p class="nota">Sei entrato come ${esc(IO.user.email)}</p>
@@ -586,6 +704,7 @@
       </div>
       <p class="nota">Tabellino è un'app di <a href="https://quintoincampo.it" target="_blank" rel="noopener">Quinto in Campo</a>. Per installarla: dal browser, «Aggiungi a schermata Home».</p>`;
     attivaScelte(vista);
+    attivaFoto(IO.profilo.nome, true);
     $("#f-prof").onsubmit = async (e) => {
       e.preventDefault();
       try { await rpc("salva_profilo", leggiProfilo(e.target)); await carica(); avviso("Salvato"); } catch (er) { avviso(errore(er), true); }
@@ -599,15 +718,18 @@
     $("#esci").onclick = async () => { await sb.auth.signOut(); IO = null; vai("#/"); };
     $("#cancella").onclick = async () => {
       if (!confirm("Vuoi davvero cancellare il tuo account? Non si può annullare.")) return;
-      try { await rpc("cancella_account"); await sb.auth.signOut(); IO = null; avviso("Account cancellato"); vai("#/"); } catch (er) { avviso(errore(er), true); }
+      try {
+        const { data: f } = await sb.storage.from("foto").list(IO.user.id);
+        if (f && f.length) await sb.storage.from("foto").remove(f.map((x) => IO.user.id + "/" + x.name));
+        await rpc("cancella_account"); await sb.auth.signOut(); IO = null; avviso("Account cancellato"); vai("#/"); } catch (er) { avviso(errore(er), true); }
     };
   }
 
   // ---------- avvio ----------
   (async function avvio() {
     const q = new URLSearchParams(location.search);
-    if (q.get("p") || q.get("g")) {
-      const h = q.get("p") ? "#/p/" + q.get("p") : "#/g/" + q.get("g");
+    if (q.get("p") || q.get("g") || q.get("a")) {
+      const h = q.get("p") ? "#/p/" + q.get("p") : q.get("g") ? "#/g/" + q.get("g") : "#/a/" + q.get("a");
       history.replaceState(null, "", location.pathname + h);
     }
     await carica();

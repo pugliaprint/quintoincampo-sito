@@ -15,22 +15,23 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tabellino">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="app.css?v=4">
+<link rel="stylesheet" href="app.css?v=5">
 </head>
 <body>
 <header class="testata">
   <a class="marchio" href="./"><img src="img/icona-192.png" alt="" width="32" height="32"><span>Tabellino<small>by Quinto in Campo</small></span></a>
-  <nav class="menu" id="menu" hidden>
-    <a href="#/" data-v="home">Partite</a>
-    <a href="#/profilo" data-v="profilo">Profilo</a>
-    <a href="#/giri" data-v="giri">Giri</a>
-  </nav>
 </header>
+<nav class="menu" id="menu" hidden aria-label="Sezioni">
+  <a href="#/" data-v="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16v18H4zM4 12h16M12 7v10"/></svg><span>Partite</span></a>
+  <a href="#/amici" data-v="amici"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 3.5a4 4 0 0 1 0 7.5M22 21c0-3-1.5-5-4-5.7"/></svg><span>Amici</span></a>
+  <a href="#/profilo" data-v="profilo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM4 21c0-4.5 3.6-7 8-7s8 2.5 8 7"/></svg><span>Profilo</span></a>
+  <a href="#/giri" data-v="giri"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H3a4 4 0 0 0 4 4M17 6h4a4 4 0 0 1-4 4"/></svg><span>Giri</span></a>
+</nav>
 <main id="vista" class="vista" aria-live="polite"><p class="carico">Un attimo…</p></main>
 <div class="avviso" id="avviso" role="status" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=1"></script>
-<script src="card.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="card.js?v=5"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
