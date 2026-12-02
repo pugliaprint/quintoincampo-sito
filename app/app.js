@@ -1088,7 +1088,7 @@
         <p>Il voto <b>non</b> è la media delle skill: viene dal livello, cioè dai risultati. Le skill dicono <i>come</i> giochi.</p>`],
       ["pagelle", "📝", "Skill e pagelle", `
         <p>Dopo una partita puoi dare le <b>pagelle</b> agli altri giocatori iscritti: un voto da 1 a 5 su sei skill.</p>
-        ${tab([["RET", "gioco a rete, volée"], ["FON", "gioco da fondo"], ["SMA", "smash e colpi sopra la testa"], ["DIF", "difesa e vetri"], ["TAT", "tattica e posizione"], ["TEN", "tenuta mentale"]])}
+        ${tab([["Rete", "volée e gioco vicino alla rete"], ["Fondo", "colpi da fondo campo"], ["Smash", "smash, bandeja e colpi sopra la testa"], ["Difesa", "difesa e uscite dai vetri"], ["Tattica", "posizione e scelte in campo"], ["Mentale", "tenuta nei punti importanti"]])}
         <p>I voti sono <b>anonimi</b>: nessuno vede chi li ha dati, nemmeno chi li riceve. Sulla carta compare solo la media, quando hanno votato <b>almeno 2 persone</b>.</p>
         <p>Finché non ci sono abbastanza voti, la skill è una <b>stima dal questionario</b> e ha l'asterisco *.</p>`],
       ["xp", "⭐", "XP e gradi", `

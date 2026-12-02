@@ -141,7 +141,7 @@
   }
 
   // voci sulla carta: le 6 skill (pagelle) se ci sono, altrimenti gli attributi dai risultati
-  const SK = [["ret", "RET"], ["fon", "FON"], ["sma", "SMA"], ["dif", "DIF"], ["tat", "TAT"], ["ten", "TEN"]];
+  const SK = [["ret", "RETE"], ["fon", "FONDO"], ["sma", "SMASH"], ["dif", "DIFESA"], ["tat", "TATTICA"], ["ten", "MENTALE"]];
   window.vociCarta = function (a) {
     if (a.skill) return SK.map(([k, et]) => ({ et, v: a.skill[k].v, stima: a.skill[k].fonte !== "voti" }));
     return ATTR.map(([k, et]) => ({ et, v: a.attributi[k], stima: false }));
