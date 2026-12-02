@@ -384,19 +384,90 @@
     avviso("Immagine salvata: pubblicala nelle storie!");
   }
 
-  // ---------- profilo e statistiche ----------
-  function grafico(storico) {
-    if (storico.length < 2) return "";
-    const v = storico.map((s) => s.livello), mn = Math.min(...v) - 10, mx = Math.max(...v) + 10, W = 500, H = 120;
-    const pt = v.map((y, i) => [(i / (v.length - 1)) * W, H - ((y - mn) / (mx - mn)) * H]);
-    const d = pt.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
-    return `<svg class="grafico" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="Andamento del livello"><path class="area" d="${d} L ${W} ${H} L 0 ${H} Z"/><path class="linea" d="${d}"/></svg>`;
+  // ---------- profilo: carta giocatore + analisi con grafici ----------
+  const OVR = (l) => Math.max(40, Math.min(99, Math.round(40 + ((l - 700) / 800) * 59)));
+  const POS = { destra: "DX", sinistra: "SX", entrambi: "DX/SX" };
+  const f1 = (n) => Math.round(n * 10) / 10;
+  // curva morbida tra i punti (Catmull-Rom -> Bézier)
+  function curva(pts) {
+    if (!pts.length) return "";
+    let d = `M${f1(pts[0][0])},${f1(pts[0][1])}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      d += ` C${f1(p1[0] + (p2[0] - p0[0]) / 6)},${f1(p1[1] + (p2[1] - p0[1]) / 6)} ${f1(p2[0] - (p3[0] - p1[0]) / 6)},${f1(p2[1] - (p3[1] - p1[1]) / 6)} ${f1(p2[0])},${f1(p2[1])}`;
+    }
+    return d;
+  }
+  function cartaHTML(a) {
+    const g = a.giocatore, calib = g.partite_livello < 5;
+    const attr = window.disegnaCarta.ATTR.map(([k, et]) => `<div class="${a.attributi[k] >= 80 ? "top" : ""}"><b>${a.attributi[k]}</b><span>${et}</span></div>`).join("");
+    return `<div class="carta">
+      <div class="carta-sup"><div class="carta-ovr"><b>${calib ? "?" : OVR(g.livello)}</b><span>${POS[g.lato] || "PADEL"}</span></div><img src="img/icona-192.png" alt="" width="64" height="64"></div>
+      <div class="carta-nome">${esc(g.nome)}</div>
+      <div class="carta-liv">${calib ? `In calibrazione · ${g.partite_livello}/5 partite` : `${livelloNome(g.livello)} · livello ${g.livello}`}</div>
+      <div class="carta-attr">${attr}</div>
+      <div class="carta-pie">Tabellino · by Quinto in Campo</div>
+    </div>`;
+  }
+  function grafLivello(a) {
+    const pp = a.partite.filter((x) => x.livello != null);
+    if (pp.length < 2) return `<p class="nota">Il grafico appare dopo 2 partite confermate.</p>`;
+    const W = 600, H = 210, px = 14, py = 26;
+    const v = pp.map((x) => x.livello), mn = Math.min(...v) - 15, mx = Math.max(...v) + 15;
+    const pts = v.map((y, i) => [px + (i / (v.length - 1)) * (W - 2 * px), py + (1 - (y - mn) / (mx - mn)) * (H - 2 * py)]);
+    const d = curva(pts), im = v.indexOf(Math.max(...v));
+    const col = { V: "var(--verde)", P: "var(--rosso)", N: "var(--arancio)" };
+    return `<svg class="g-livello" viewBox="0 0 ${W} ${H}" role="img" aria-label="Andamento del livello, da ${v[0]} a ${v[v.length - 1]}">
+      <defs><linearGradient id="sfuma" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#DFFF4F" stop-opacity=".35"/><stop offset="1" stop-color="#DFFF4F" stop-opacity="0"/></linearGradient></defs>
+      ${[0.25, 0.5, 0.75].map((t) => `<line x1="0" x2="${W}" y1="${py + t * (H - 2 * py)}" y2="${py + t * (H - 2 * py)}" class="griglia"/>`).join("")}
+      <path d="${d} L${pts[pts.length - 1][0]},${H} L${pts[0][0]},${H} Z" fill="url(#sfuma)"/>
+      <path d="${d}" class="linea"/>
+      ${pts.map((p, i) => `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${pts.length > 30 ? 3 : 5}" fill="${col[pp[i].esito]}" stroke="#071026" stroke-width="2"/>`).join("")}
+      <text x="${Math.min(W - 70, Math.max(40, pts[im][0]))}" y="${pts[im][1] - 12}" class="record">RECORD ${v[im]}</text>
+    </svg>`;
+  }
+  function forma(a) {
+    const ult = a.partite.slice(-10);
+    if (!ult.length) return `<p class="nota">Ancora nessuna partita confermata.</p>`;
+    return `<div class="forma">${ult.map((x) => `<span class="f-${x.esito}" title="${dataIt(x.data)}">${x.esito === "N" ? "=" : x.esito}</span>`).join("")}</div>`;
+  }
+  function radar(a) {
+    const A = window.disegnaCarta.ATTR, S = 300, c = S / 2, R = 108;
+    const pt = (i, r) => { const ang = -Math.PI / 2 + (i * 2 * Math.PI) / A.length; return [c + Math.cos(ang) * r, c + Math.sin(ang) * r]; };
+    const poli = (f) => A.map((_, i) => pt(i, f(i)).map(f1).join(",")).join(" ");
+    return `<svg class="g-radar" viewBox="0 0 ${S} ${S}" role="img" aria-label="Stile di gioco">
+      ${[0.25, 0.5, 0.75, 1].map((t) => `<polygon points="${poli(() => R * t)}" class="griglia"/>`).join("")}
+      ${A.map((_, i) => `<line x1="${c}" y1="${c}" x2="${f1(pt(i, R)[0])}" y2="${f1(pt(i, R)[1])}" class="griglia"/>`).join("")}
+      <polygon points="${poli((i) => (R * Math.max(0, a.attributi[A[i][0]] - 30)) / 69)}" class="area"/>
+      ${A.map(([k, et], i) => { const [x, y] = pt(i, R + 26); return `<text x="${f1(x)}" y="${f1(y)}" text-anchor="middle" dominant-baseline="middle">${et.slice(0, 3)} <tspan>${a.attributi[k]}</tspan></text>`; }).join("")}
+    </svg>`;
+  }
+  function mesi(a) {
+    const m = a.mesi.slice(-6);
+    if (!m.length) return "";
+    return `<div class="g-mesi">${m.map((x) => {
+      const p = pct(x.v, x.n), nome = new Date(x.mese + "-15").toLocaleDateString("it-IT", { month: "short" });
+      return `<div><span class="pct">${p}%</span><i style="--h:${Math.max(4, p)}%"></i><b>${nome}</b><small>${x.n} part.</small></div>`;
+    }).join("")}</div>`;
+  }
+  function calendario(a) {
+    const mappa = Object.fromEntries(a.settimane.map((x) => [x.s, x.n]));
+    const lun = new Date(); lun.setHours(12); lun.setDate(lun.getDate() - ((lun.getDay() + 6) % 7));
+    const celle = [];
+    for (let i = 25; i >= 0; i--) { const d = new Date(lun); d.setDate(d.getDate() - i * 7); const n = mappa[d.toLocaleDateString("sv-SE")] || 0; celle.push(`<i class="c${Math.min(n, 3)}" title="${n} partite"></i>`); }
+    const tot = a.settimane.reduce((s, x) => s + x.n, 0);
+    return `<div class="g-cal">${celle.join("")}</div><p class="nota">${tot} partite negli ultimi 6 mesi.</p>`;
+  }
+  function barre(lista, compagni) {
+    if (!lista.length) return `<p class="nota">Ancora nessuno.</p>`;
+    return `<div class="g-barre">${lista.slice(0, 6).map((x) => {
+      const p = pct(x.v, x.n);
+      return `<a href="#/profilo/${x.id}"><span class="nome">${esc(x.nome)}</span><span class="barra"><i style="--w:${Math.max(3, p)}%" class="${p >= 50 ? "su" : "giu"}"></i></span><span class="val">${compagni ? `${x.v}/${x.n}` : `${x.v}-${x.p}`}</span></a>`;
+    }).join("")}</div>`;
   }
   async function vProfilo(id) {
-    const s = await rpc("statistiche", { p_giocatore: id });
+    const [s, a] = await Promise.all([rpc("statistiche", { p_giocatore: id }), rpc("analisi", { p_giocatore: id })]);
     const gi = s.giocatore, mio = IO.giocatore && gi.id === IO.giocatore.id;
-    const calib = gi.partite_livello < 5;
-    const persona = (chi, x, txt) => `<div class="persona"><div><span class="chi">${chi}</span><br><b>${x ? `<a href="#/profilo/${x.id}">${esc(x.nome)}</a>` : "—"}</b></div><span class="nota">${x ? txt(x) : "dopo 3 partite"}</span></div>`;
     const ds = s.lati.destra, sn = s.lati.sinistra;
     const consigli = [];
     if (ds && sn && ds.n >= 3 && sn.n >= 3 && Math.abs(pct(ds.v, ds.n) - pct(sn.v, sn.n)) >= 15)
@@ -404,14 +475,23 @@
     if (s.terzi_set.giocati >= 3 && pct(s.terzi_set.vinti, s.terzi_set.giocati) < 40)
       consigli.push(`Perdi spesso il terzo set (${s.terzi_set.vinti} su ${s.terzi_set.giocati}). Nei punti importanti conta sbagliare meno: <a href="https://quintoincampo.it/guide/" target="_blank" rel="noopener">le nostre guide</a>.`);
     consigli.push(`Ogni giorno un errore da circolo spiegato in 15 secondi: <a href="https://www.instagram.com/quintoincampo/" target="_blank" rel="noopener">seguici su Instagram</a>.`);
+    const persona = (chi, x, txt) => `<div class="persona"><div><span class="chi">${chi}</span><br><b>${x ? `<a href="#/profilo/${x.id}">${esc(x.nome)}</a>` : "—"}</b></div><span class="nota">${x ? txt(x) : "dopo 3 partite"}</span></div>`;
     vista.innerHTML = `
-      <p class="occhiello">${mio ? "Il tuo profilo" : "Profilo"}</p>
-      <h1>${esc(gi.nome)}</h1>
-      <div class="scheda"><div class="livello">${calib ? `<b>…</b><span>In calibrazione<small>il livello appare dopo 5 partite (${gi.partite_livello}/5)</small></span>` : `<b>${gi.livello}</b><span>${livelloNome(gi.livello)}<small>livello Tabellino</small></span>`}</div>${grafico(s.storico)}</div>
+      ${cartaHTML(a)}
+      <button class="btn" id="cond-carta">Condividi la tua carta</button>
       <div class="numeri">
         <div><b>${s.partite}</b><span>Partite</span></div><div><b>${s.vinte}</b><span>Vinte</span></div><div><b>${pct(s.vinte, s.partite)}%</b><span>Vittorie</span></div>
         <div><b>${s.set_vinti}-${s.set_persi}</b><span>Set</span></div><div><b>${s.game_vinti}-${s.game_persi}</b><span>Game</span></div><div><b>${s.partite ? s.serie.n : 0}</b><span>${{ vittorie: "Vittorie di fila", pareggi: "Pareggi di fila" }[s.serie.tipo] || "Sconfitte di fila"}</span></div>
       </div>
+      <h2>Forma</h2>${forma(a)}
+      <div class="scheda"><div class="riga fra"><h2>Livello</h2>${a.record ? `<span class="nota">record ${a.record}</span>` : ""}</div>${grafLivello(a)}
+        <p class="nota legenda"><i class="f-V"></i> vinta <i class="f-P"></i> persa <i class="f-N"></i> pari</p></div>
+      <div class="scheda"><h2>Stile di gioco</h2>${radar(a)}
+        <p class="nota">Si calcola dalle tue partite: set decisivi (mentalità), partite riprese dopo il primo set perso (rimonta), game vinti (dominio), partite in cui non sei sparito (costanza), vittorie col compagno abituale (intesa), partite giocate (esperienza).</p></div>
+      ${a.mesi.length ? `<div class="scheda"><h2>Vittorie mese per mese</h2>${mesi(a)}</div>` : ""}
+      <div class="scheda"><h2>Quanto giochi</h2>${calendario(a)}</div>
+      <div class="scheda"><h2>Con chi vinci</h2>${barre(a.compagni, true)}</div>
+      <div class="scheda"><h2>Contro chi</h2>${barre(a.rivali, false)}<p class="nota">vinte-perse contro ogni avversario</p></div>
       <div class="scheda">
         ${persona("Compagno migliore", s.compagno_migliore, (x) => `${x.v} vinte su ${x.n}`)}
         ${persona("Bestia nera", s.bestia_nera, (x) => `${x.n - x.v} perse su ${x.n}`)}
@@ -427,6 +507,20 @@
       <h2>Ultime partite</h2>
       <div class="lista">${s.ultime.length ? s.ultime.map((u) => `<a class="voce" href="#/p/${u.codice}"><div><b>${dataIt(u.data, true)}</b>${u.stato !== "confermata" ? stato(u.stato) : ""}</div><span class="esito ${(u.esito || (u.vinta ? "V" : "P")).toLowerCase()}">${u.esito === "N" ? "=" : u.esito || (u.vinta ? "V" : "P")}</span></a>`).join("") : `<p class="vuoto-msg">Ancora nessuna partita.</p>`}</div>
       ${mio ? `<a class="btn vuoto" href="#/impostazioni">Impostazioni</a>` : ""}`;
+    $("#cond-carta").textContent = mio ? "Condividi la tua carta" : "Condividi la carta di " + gi.nome;
+    $("#cond-carta").onclick = () => condividiCarta(a);
+  }
+  async function condividiCarta(a) {
+    try { await Promise.all([document.fonts.load('900 italic 100px "Barlow Condensed"'), document.fonts.load('800 italic 40px "Barlow Condensed"')]); } catch (e) {}
+    const logo = await new Promise((r) => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = "img/icona-192.png"; });
+    const cv = window.disegnaCarta(a, { logo, ovr: OVR(a.giocatore.livello), calib: a.giocatore.partite_livello < 5 });
+    const blob = await new Promise((r) => cv.toBlob(r, "image/png"));
+    const file = new File([blob], "carta-tabellino.png", { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], text: "La mia carta Tabellino. E la tua quanto vale? " + C.APP_URL }); return; } catch (e) { if (e.name === "AbortError") return; }
+    }
+    const l = document.createElement("a"); l.href = URL.createObjectURL(blob); l.download = file.name; l.click();
+    avviso("Carta salvata: pubblicala nelle storie!");
   }
 
   // ---------- giri ----------

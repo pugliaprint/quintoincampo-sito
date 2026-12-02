@@ -128,11 +128,66 @@
       });
     });
 
-    // ---- invito
-    const iy = 1745;
-    rr(g, 60, iy, W - 120, 120, 60); g.fillStyle = PALLA; g.fill();
-    scrivi(g, "SEGNA ANCHE TU LE TUE PARTITE", W / 2, iy + 56, 900, 44, NAVY, "center", W - 200);
-    scrivi(g, "QUINTOINCAMPO.IT/APP", W / 2, iy + 100, 800, 34, NAVY, "center");
+    invito(g);
     return cv;
   };
+
+  function invito(g, riga1) {
+    const iy = 1745;
+    rr(g, 60, iy, W - 120, 120, 60); g.fillStyle = PALLA; g.fill();
+    scrivi(g, riga1 || "SEGNA ANCHE TU LE TUE PARTITE", W / 2, iy + 56, 900, 44, NAVY, "center", W - 200);
+    scrivi(g, "QUINTOINCAMPO.IT/APP", W / 2, iy + 100, 800, 34, NAVY, "center");
+  }
+
+  // ---- carta giocatore (stile figurina): a = risultato di analisi(), opt = { logo, ovr, calib }
+  const ATTR = [["mentalita", "MENTALITÀ"], ["rimonta", "RIMONTA"], ["dominio", "DOMINIO"], ["costanza", "COSTANZA"], ["intesa", "INTESA"], ["esperienza", "ESPERIENZA"]];
+  window.disegnaCarta = function (a, opt) {
+    opt = opt || {};
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const g = cv.getContext("2d");
+    g.fillStyle = NOTTE; g.fillRect(0, 0, W, H);
+    let rg = g.createRadialGradient(W / 2, 860, 80, W / 2, 860, 980); rg.addColorStop(0, "rgba(30,91,216,.6)"); rg.addColorStop(1, "rgba(5,12,32,0)");
+    g.fillStyle = rg; g.fillRect(0, 0, W, H);
+    let seme = 11; const rnd = () => ((seme = (seme * 16807) % 2147483647) / 2147483647);
+    g.fillStyle = "rgba(255,255,255,.035)"; for (let i = 0; i < 2600; i++) g.fillRect(rnd() * W, rnd() * H, 2, 2);
+    if (opt.logo) { g.save(); g.beginPath(); g.arc(118, 128, 46, 0, Math.PI * 2); g.clip(); g.drawImage(opt.logo, 72, 82, 92, 92); g.restore(); }
+    scrivi(g, "TABELLINO", 186, 136, 900, 62, BIANCO);
+    scrivi(g, "BY QUINTO IN CAMPO", 188, 172, 800, 28, PALLA);
+    scrivi(g, "LA MIA CARTA", W / 2, 300, 900, 64, BIANCO, "center");
+
+    // la carta
+    const cx = 150, cy = 360, cw = W - 300, ch = 1280;
+    g.save();
+    g.shadowColor = "rgba(223,255,79,.45)"; g.shadowBlur = 80;
+    rr(g, cx, cy, cw, ch, 48); const sf = g.createLinearGradient(cx, cy, cx + cw, cy + ch);
+    sf.addColorStop(0, "#2a6cf0"); sf.addColorStop(0.55, "#12307a"); sf.addColorStop(1, "#0B1838"); g.fillStyle = sf; g.fill();
+    g.restore();
+    rr(g, cx, cy, cw, ch, 48); g.lineWidth = 10; g.strokeStyle = PALLA; g.stroke();
+    // righe del campo dentro la carta
+    g.save(); rr(g, cx, cy, cw, ch, 48); g.clip();
+    g.strokeStyle = "rgba(244,247,255,.10)"; g.lineWidth = 6;
+    g.strokeRect(cx + 70, cy + 120, cw - 140, ch - 240); g.beginPath(); g.moveTo(cx + 70, cy + ch / 2); g.lineTo(cx + cw - 70, cy + ch / 2); g.stroke();
+    for (let i = 0; i < 9; i++) { g.fillStyle = `rgba(223,255,79,${0.05 - i * 0.004})`; g.beginPath(); g.moveTo(cx + cw - 260 + i * 40, cy); g.lineTo(cx + cw - 120 + i * 40, cy); g.lineTo(cx + cw - 420 + i * 40, cy + ch); g.lineTo(cx + cw - 560 + i * 40, cy + ch); g.fill(); }
+    g.restore();
+    // voto e posizione
+    scrivi(g, opt.calib ? "?" : String(opt.ovr), cx + 80, cy + 230, 900, 210, PALLA);
+    const pos = { destra: "DX", sinistra: "SX", entrambi: "DX/SX" }[a.giocatore.lato] || "PADEL";
+    scrivi(g, pos, cx + 88, cy + 300, 900, 64, BIANCO);
+    if (opt.logo) { g.save(); g.beginPath(); g.arc(cx + cw - 150, cy + 140, 66, 0, Math.PI * 2); g.clip(); g.drawImage(opt.logo, cx + cw - 216, cy + 74, 132, 132); g.restore();
+      g.beginPath(); g.arc(cx + cw - 150, cy + 140, 68, 0, Math.PI * 2); g.lineWidth = 5; g.strokeStyle = "rgba(223,255,79,.6)"; g.stroke(); }
+    // nome
+    scrivi(g, a.giocatore.nome.toUpperCase(), cx + cw / 2, cy + 520, 900, 120, BIANCO, "center", cw - 120, 60);
+    const liv = opt.calib ? `IN CALIBRAZIONE · ${a.giocatore.partite_livello}/5 PARTITE` : `LIVELLO ${a.giocatore.livello}`;
+    scrivi(g, liv, cx + cw / 2, cy + 590, 800, 40, PALLA, "center", cw - 120);
+    g.fillStyle = "rgba(244,247,255,.3)"; g.fillRect(cx + 90, cy + 640, cw - 180, 3);
+    // attributi su due colonne
+    ATTR.forEach(([k, et], i) => {
+      const col = i % 2, row = Math.floor(i / 2), x = cx + 110 + col * ((cw - 180) / 2), y = cy + 780 + row * 150;
+      scrivi(g, String(a.attributi[k]), x, y, 900, 110, a.attributi[k] >= 80 ? PALLA : BIANCO);
+      scrivi(g, et, x + 132, y - 18, 800, 34, GRIGIO, "left", (cw - 180) / 2 - 150, 24);
+    });
+    invito(g, "E LA TUA CARTA QUANTO VALE?");
+    return cv;
+  };
+  window.disegnaCarta.ATTR = ATTR;
 })();
