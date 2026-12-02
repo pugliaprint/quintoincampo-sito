@@ -193,9 +193,9 @@
     return data.map(norm).filter((p) => p.posti.some((x) => x.io));
   }
   function voce(p) {
-    const m = mia(p), vinta = m && p.vincitore === m, altri = m === "A" ? "B" : "A";
+    const m = mia(p), altri = m === "A" ? "B" : "A", es = !p.vincitore ? "n" : p.vincitore === m ? "v" : "p";
     const conMe = coppia(p, m).filter((x) => !x.io).map((x) => x.nome).join("");
-    return `<a class="voce" href="#/p/${p.codice}"><div><b>con ${esc(conMe)} vs ${esc(nomi(p, altri))}</b><small>${dataIt(p.data)}${p.circolo ? " · " + esc(p.circolo) : ""} · ${punteggio(p, m)}</small> ${p.stato !== "confermata" ? stato(p.stato) : ""}</div><span class="esito ${vinta ? "v" : "p"}">${vinta ? "V" : "P"}</span></a>`;
+    return `<a class="voce" href="#/p/${p.codice}"><div><b>con ${esc(conMe)} vs ${esc(nomi(p, altri))}</b><small>${dataIt(p.data)}${p.circolo ? " · " + esc(p.circolo) : ""} · ${punteggio(p, m)}</small> ${p.stato !== "confermata" ? stato(p.stato) : ""}</div><span class="esito ${es}">${es === "v" ? "V" : es === "p" ? "P" : "="}</span></a>`;
   }
   async function vHome() {
     const partite = await miePartite();
@@ -219,7 +219,7 @@
     const { data: giri } = await sb.from("giri").select("id,nome").order("nome");
     const circoli = JSON.parse(memo.get("circoli") || "[]");
     const sel = { compagno: null, a1: null, a2: null };
-    let sets = [[6, 4], [6, 4]];
+    let sets = [[0, 0], [0, 0]];
     const ruoli = [["compagno", "Il tuo compagno"], ["a1", "Avversario 1"], ["a2", "Avversario 2"]];
     vista.innerHTML = `
       <p class="occhiello">Nuova partita</p>
@@ -230,7 +230,7 @@
         <div class="campo"><span class="ruolo" style="font:800 italic 16px/1 var(--cond);letter-spacing:.1em;text-transform:uppercase;color:var(--grigio)">Tu giocavi a</span>
           <div class="scelte" data-campo="lato"><button type="button" data-v="destra" aria-pressed="${IO.profilo.lato === "destra"}">Destra</button><button type="button" data-v="sinistra" aria-pressed="${IO.profilo.lato === "sinistra"}">Sinistra</button></div></div>
       </form>
-      <div class="scheda"><div class="riga fra"><h2>Punteggio</h2><span class="nota">Noi · Loro</span></div><div id="sets"></div>
+      <div class="scheda"><div class="riga fra"><h2>Punteggio</h2><span class="nota">tocca il numero per sceglierlo</span></div><div id="sets"></div>
         <div class="riga"><button class="btn vuoto piccolo" type="button" id="piu-set">+ Set</button><button class="btn vuoto piccolo" type="button" id="meno-set">− Set</button></div></div>
       <div class="scheda">
         <label class="campo">Data<input type="date" id="data" value="${oggi()}" max="${oggi()}"></label>
@@ -260,35 +260,42 @@
       $("[data-nuovo]", b).addEventListener("input", (e) => { const n = e.target.value.trim(); sel[r] = n ? { nome: n } : null; disegnaChips(); });
     });
 
+    // punteggio in verticale: colonne = set, righe = Noi / Loro; ▲ ▼ e il numero si può anche scegliere toccandolo
+    const tieBreak = (s) => (s[0] === 7 && s[1] === 6) || (s[0] === 6 && s[1] === 7);
     function disegnaSet() {
-      $("#sets").innerHTML = sets.map((s, i) => `
-        <div class="set" data-i="${i}" style="margin-top:${i ? 14 : 4}px">
-          <span class="n">${i + 1}°</span><div class="passo"><button type="button" data-d="0,-1" aria-label="meno">−</button><output>${s[0]}</output><button type="button" data-d="0,1" aria-label="più">+</button></div>
-          <span class="n">–</span><div class="passo"><button type="button" data-d="1,-1" aria-label="meno">−</button><output>${s[1]}</output><button type="button" data-d="1,1" aria-label="più">+</button></div>
-        </div>
-        ${(s[0] === 7 && s[1] === 6) || (s[0] === 6 && s[1] === 7) ? `<div class="tb" data-i="${i}">Tie-break (facoltativo): <input inputmode="numeric" maxlength="2" data-t="2" value="${s[2] ?? ""}" placeholder="noi"> – <input inputmode="numeric" maxlength="2" data-t="3" value="${s[3] ?? ""}" placeholder="loro"></div>` : ""}`).join("");
+      const opz = (v) => Array.from({ length: 16 }, (_, n) => `<option value="${n}"${n === v ? " selected" : ""}>${n}</option>`).join("");
+      const cella = (i, k) => `<div class="cella${sets[i][k] > sets[i][1 - k] ? " alto" : ""}" data-i="${i}" data-k="${k}">
+          <button type="button" data-d="1" aria-label="più">▲</button><select aria-label="${k ? "Loro" : "Noi"}, set ${i + 1}">${opz(sets[i][k])}</select><button type="button" data-d="-1" aria-label="meno">▼</button></div>`;
+      const conTb = sets.some(tieBreak);
+      $("#sets").innerHTML = `<div class="punti" style="--s:${sets.length}">
+        <span></span>${sets.map((_, i) => `<span class="testa">${i + 1}° set</span>`).join("")}
+        <span class="chi noi">Noi</span>${sets.map((_, i) => cella(i, 0)).join("")}
+        <span class="chi">Loro</span>${sets.map((_, i) => cella(i, 1)).join("")}
+        ${conTb ? `<span class="chi" style="font-size:13px">Tie-break</span>${sets.map((s, i) => tieBreak(s) ? `<div class="tb" data-i="${i}"><input inputmode="numeric" maxlength="2" data-t="2" value="${s[2] ?? ""}" placeholder="noi" aria-label="tie-break noi"><input inputmode="numeric" maxlength="2" data-t="3" value="${s[3] ?? ""}" placeholder="loro" aria-label="tie-break loro"></div>` : "<span></span>").join("")}` : ""}
+      </div>`;
     }
+    const cambia = (i, k, v) => { sets[i][k] = Math.max(0, Math.min(15, v)); if (!tieBreak(sets[i])) sets[i].length = 2; disegnaSet(); };
     disegnaSet();
     $("#sets").addEventListener("click", (e) => {
       const b = e.target.closest("button[data-d]"); if (!b) return;
-      const i = +b.closest(".set").dataset.i, [k, d] = b.dataset.d.split(",").map(Number);
-      sets[i][k] = Math.max(0, Math.min(15, sets[i][k] + d));
-      if (!((sets[i][0] === 7 && sets[i][1] === 6) || (sets[i][0] === 6 && sets[i][1] === 7))) { sets[i].length = 2; }
-      disegnaSet();
+      const c = b.closest(".cella"), i = +c.dataset.i, k = +c.dataset.k;
+      cambia(i, k, sets[i][k] + +b.dataset.d);
+    });
+    $("#sets").addEventListener("change", (e) => {
+      const s = e.target.closest(".cella select"); if (!s) return;
+      const c = s.closest(".cella"); cambia(+c.dataset.i, +c.dataset.k, +s.value);
     });
     $("#sets").addEventListener("input", (e) => {
       const t = e.target.closest("[data-t]"); if (!t) return;
       const i = +t.closest(".tb").dataset.i, v = t.value.replace(/\D/g, "");
       sets[i][+t.dataset.t] = v === "" ? null : +v;
     });
-    $("#piu-set").onclick = () => { if (sets.length < 5) { sets.push([6, 4]); disegnaSet(); } };
+    $("#piu-set").onclick = () => { if (sets.length < 5) { sets.push([0, 0]); disegnaSet(); } };
     $("#meno-set").onclick = () => { if (sets.length > 1) { sets.pop(); disegnaSet(); } };
 
     $("#salva").onclick = async () => {
       if (!sel.compagno || !sel.a1 || !sel.a2) return avviso("Scegli il compagno e i due avversari", true);
-      if (sets.some((s) => s[0] === s[1])) return avviso("Un set non può finire in parità", true);
-      const va = sets.filter((s) => s[0] > s[1]).length, vb = sets.length - va;
-      if (va === vb) return avviso("Set pari: manca il set decisivo", true);
+      // qualsiasi punteggio va bene (a tempo si chiude anche 4-4): il vincitore lo decide il database, o è pareggio
       const lato = $("[data-campo=lato] [aria-pressed=true]");
       const circolo = $("#circolo").value.trim();
       const p = {
@@ -332,6 +339,7 @@
       ${appena ? `<p class="occhiello">Salvata!</p>` : ""}
       <div class="riga fra"><h2>${dataIt(p.data, true)}</h2>${stato(p.stato)}</div>
       ${p.circolo ? `<p class="nota">${esc(p.circolo)}${p.giro ? " · giro " + esc(p.giro.nome) : ""}</p>` : ""}
+      ${p.vincitore ? "" : `<span class="pari-msg">Pareggio</span>`}
       ${tabellone(p)}
       <p class="nota">${confermati.length ? "Confermata da: " + confermati.map(esc).join(", ") : ""}${p.stato === "scaduta" ? " · Nessuno l'ha confermata in 48 ore: conta lo stesso." : ""}</p>
       ${azioni}
@@ -377,6 +385,7 @@
     T("TABELLINO", 90, 230, '900 italic 120px "Barlow Condensed"', "#F4F7FF");
     T("BY QUINTO IN CAMPO", 94, 290, '800 italic 40px "Barlow Condensed"', "#DFFF4F");
     T(dataIt(p.data, true).toUpperCase() + (p.circolo ? " · " + p.circolo.toUpperCase() : ""), 94, 420, '800 italic 44px "Barlow Condensed"', "#C9D4F0");
+    if (!p.vincitore) T("PAREGGIO", W - 94, 420, '900 italic 56px "Barlow Condensed"', "#FF9A4D", "right");
     // tabellone
     const x0 = 70, y0 = 500, rh = 300, cw = 130, ns = p.set.length, nw = W - 2 * x0 - ns * cw;
     ["A", "B"].forEach((c, r) => {
@@ -427,7 +436,7 @@
       <div class="scheda"><div class="livello">${calib ? `<b>…</b><span>In calibrazione<small>il livello appare dopo 5 partite (${gi.partite_livello}/5)</small></span>` : `<b>${gi.livello}</b><span>${livelloNome(gi.livello)}<small>livello Tabellino</small></span>`}</div>${grafico(s.storico)}</div>
       <div class="numeri">
         <div><b>${s.partite}</b><span>Partite</span></div><div><b>${s.vinte}</b><span>Vinte</span></div><div><b>${pct(s.vinte, s.partite)}%</b><span>Vittorie</span></div>
-        <div><b>${s.set_vinti}-${s.set_persi}</b><span>Set</span></div><div><b>${s.game_vinti}-${s.game_persi}</b><span>Game</span></div><div><b>${s.partite ? s.serie.n : 0}</b><span>${s.serie.tipo === "vittorie" ? "Vittorie di fila" : "Sconfitte di fila"}</span></div>
+        <div><b>${s.set_vinti}-${s.set_persi}</b><span>Set</span></div><div><b>${s.game_vinti}-${s.game_persi}</b><span>Game</span></div><div><b>${s.partite ? s.serie.n : 0}</b><span>${{ vittorie: "Vittorie di fila", pareggi: "Pareggi di fila" }[s.serie.tipo] || "Sconfitte di fila"}</span></div>
       </div>
       <div class="scheda">
         ${persona("Compagno migliore", s.compagno_migliore, (x) => `${x.v} vinte su ${x.n}`)}
@@ -438,10 +447,11 @@
         <div><b>${ds ? pct(ds.v, ds.n) + "%" : "—"}</b><span>A destra</span></div><div><b>${sn ? pct(sn.v, sn.n) + "%" : "—"}</b><span>A sinistra</span></div>
         <div><b>${s.terzi_set.giocati ? `${s.terzi_set.vinti}/${s.terzi_set.giocati}` : "—"}</b><span>Terzi set</span></div>
       </div>
+      ${s.pareggi ? `<p class="nota">Pareggi: ${s.pareggi}.</p>` : ""}
       ${s.rimonte ? `<p class="nota">Rimonte: ${s.rimonte} partite vinte dopo aver perso il primo set.</p>` : ""}
       ${mio ? consigli.map((c) => `<div class="scheda consiglio"><p>${c}</p></div>`).join("") : ""}
       <h2>Ultime partite</h2>
-      <div class="lista">${s.ultime.length ? s.ultime.map((u) => `<a class="voce" href="#/p/${u.codice}"><div><b>${dataIt(u.data, true)}</b>${u.stato !== "confermata" ? stato(u.stato) : ""}</div><span class="esito ${u.vinta ? "v" : "p"}">${u.vinta ? "V" : "P"}</span></a>`).join("") : `<p class="vuoto-msg">Ancora nessuna partita.</p>`}</div>
+      <div class="lista">${s.ultime.length ? s.ultime.map((u) => `<a class="voce" href="#/p/${u.codice}"><div><b>${dataIt(u.data, true)}</b>${u.stato !== "confermata" ? stato(u.stato) : ""}</div><span class="esito ${(u.esito || (u.vinta ? "V" : "P")).toLowerCase()}">${u.esito === "N" ? "=" : u.esito || (u.vinta ? "V" : "P")}</span></a>`).join("") : `<p class="vuoto-msg">Ancora nessuna partita.</p>`}</div>
       ${mio ? `<a class="btn vuoto" href="#/impostazioni">Impostazioni</a>` : ""}`;
   }
 

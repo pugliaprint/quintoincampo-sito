@@ -12,6 +12,9 @@
   color-scheme:dark;
 }
 *{box-sizing:border-box;margin:0}
+/* niente zoom col doppio tocco (frecce del punteggio toccate in fretta) */
+html,body,button,a,select,input,label{touch-action:manipulation}
+button{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html{background:var(--notte)}
 body{background:var(--notte);color:var(--bianco);font:500 17px/1.45 var(--corpo);-webkit-font-smoothing:antialiased;min-height:100vh;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -73,14 +76,19 @@ input:focus,select:focus{border-color:var(--palla);outline:none}
 .chip[aria-pressed=true]{border-color:var(--palla);color:var(--navy);background:var(--palla)}
 .chip.ospite::after{content:" · ospite";font-weight:500;opacity:.7}
 
-/* punteggio */
-.set{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:10px;align-items:center}
-.set .n{font:800 italic 18px/1 var(--cond);color:var(--grigio);text-transform:uppercase}
-.passo{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:4px}
-.passo button{height:48px;border-radius:12px;border:2px solid var(--bordo);background:transparent;font:800 26px/1 var(--corpo);cursor:pointer}
-.passo output{text-align:center;font:900 italic 44px/1 var(--cond);color:var(--palla);font-variant-numeric:tabular-nums}
-.tb{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--grigio)}
-.tb input{width:70px;min-height:40px;padding:6px;text-align:center;font-size:18px}
+/* punteggio in verticale: una colonna per set, Noi sopra e Loro sotto, frecce su/giù in ogni casella */
+.punti{display:grid;grid-template-columns:52px repeat(var(--s),minmax(64px,1fr));gap:8px;align-items:stretch;overflow-x:auto}
+.punti .testa{font:800 italic 16px/1 var(--cond);letter-spacing:.06em;text-transform:uppercase;color:var(--grigio);text-align:center;padding-bottom:2px}
+.punti .chi{font:900 italic 18px/1 var(--cond);text-transform:uppercase;display:flex;align-items:center;color:var(--testo2)}
+.punti .chi.noi{color:var(--palla)}
+.cella{display:flex;flex-direction:column;align-items:stretch;background:var(--notte);border:2px solid var(--bordo);border-radius:14px;overflow:hidden}
+.cella button{height:44px;border:0;background:transparent;color:var(--bianco);font:800 22px/1 var(--corpo);cursor:pointer}
+.cella button:active{background:rgba(223,255,79,.15)}
+.cella select{appearance:none;-webkit-appearance:none;border:0;border-block:1px solid var(--bordo);border-radius:0;background:transparent;min-height:56px;padding:0;
+  text-align:center;text-align-last:center;font:900 italic 44px/1 var(--cond);color:var(--bianco);font-variant-numeric:tabular-nums;cursor:pointer}
+.cella.alto select{color:var(--palla)}
+.punti .tb{grid-column:span 1;display:flex;flex-direction:column;gap:4px;align-items:center;font-size:12px;color:var(--grigio);text-align:center}
+.punti .tb input{width:100%;min-height:38px;padding:4px;text-align:center;font-size:17px}
 
 /* tabellone risultato */
 .tabellone{display:grid;grid-template-columns:1fr repeat(var(--s),44px);background:var(--navy);border:2px solid var(--bordo);border-radius:14px;overflow:hidden}
@@ -102,7 +110,8 @@ input:focus,select:focus{border-color:var(--palla);outline:none}
 .voce b{display:block;font-size:16px}
 .voce small{color:var(--grigio);font-size:13px}
 .voce .esito{font:900 italic 26px/1 var(--cond);color:var(--grigio)}
-.voce .esito.v{color:var(--verde)} .voce .esito.p{color:var(--rosso)}
+.voce .esito.v{color:var(--verde)} .voce .esito.p{color:var(--rosso)} .voce .esito.n{color:var(--arancio)}
+.pari-msg{align-self:flex-start;font:800 italic 15px/1 var(--cond);letter-spacing:.1em;text-transform:uppercase;background:var(--arancio);color:var(--navy);padding:5px 9px 4px;border-radius:5px}
 .voce.urgente{border-color:var(--arancio)}
 
 /* profilo */
