@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Galleria immagini · Tabellino</title>
+<link rel="stylesheet" href="app.css?v=18">
+<style>
+  body{padding:16px;max-width:1200px;margin:0 auto}
+  h1{margin:8px 0 4px} .sez{margin:28px 0 8px}
+  .griglia{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+  figure{margin:0} figure img{width:100%;border-radius:12px;display:block;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+  figcaption{font-size:13px;color:var(--grigio);margin-top:6px;text-align:center}
+</style>
+</head>
+<body>
+<p class="occhiello">Solo per noi</p>
+<h1>Galleria <em>immagini</em></h1>
+<p class="sotto">Tutte le immagini che Tabellino crea per le storie, con dati di esempio. Tocca un'immagine per aprirla grande.</p>
+<div id="g"></div>
+<script src="card.js?v=10"></script>
+<script>
+(async function () {
+  try { await Promise.all([document.fonts.load('900 italic 100px "Barlow Condensed"'), document.fonts.load('800 italic 40px "Barlow Condensed"')]); } catch (e) {}
+  const logo = await new Promise((r) => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = "img/icona-192.png"; });
+  const OVR = (l) => Math.max(40, Math.min(99, Math.round(40 + ((l - 700) / 800) * 59)));
+  const out = document.getElementById("g");
+  const sezione = (titolo, voci) => {
+    out.insertAdjacentHTML("beforeend", `<h2 class="sez">${titolo}</h2><div class="griglia">${voci.map(([cv, d]) => {
+      const u = cv.toDataURL("image/jpeg", 0.85);
+      return `<figure><a href="${u}" target="_blank"><img src="${u}" alt="${d}"></a><figcaption>${d}</figcaption></figure>`;
+    }).join("")}</div>`);
+  };
+  const posti = [{ nome: "Marco Rossi", coppia: "A" }, { nome: "Luca Bianchi", coppia: "A" }, { nome: "Paolo Verdi", coppia: "B" }, { nome: "Gianni Neri", coppia: "B" }];
+  sezione("Partita", [
+    [disegnaCard({ data: "2026-12-02", circolo: "Padel Club", vincitore: "A", set: [[6, 4], [3, 6], [7, 6, 7, 5]], posti }, { logo }), "Vittoria al terzo set"],
+    [disegnaCard({ data: "2026-12-02", circolo: "Padel Club", vincitore: null, set: [[6, 4], [4, 6]], posti }, { logo }), "Pareggio"],
+  ]);
+  const att = { mentalita: 71, rimonta: 84, dominio: 66, costanza: 78, intesa: 70, esperienza: 52 };
+  const sk = (v, f) => ({ ret: { v: v[0], fonte: f }, fon: { v: v[1], fonte: f }, sma: { v: v[2], fonte: f }, dif: { v: v[3], fonte: f }, tat: { v: v[4], fonte: f }, ten: { v: v[5], fonte: f } });
+  const carta = (liv, sp, fonte) => {
+    const a = { giocatore: { nome: "Marco Rossi", livello: liv, partite_livello: 8, lato: "destra" }, attributi: att, skill: sk([82, 71, 66, 77, 74, 85], fonte || "voti"), speciale: sp };
+    return disegnaCarta(a, { logo, ovr: OVR(liv), tema: temaCarta(OVR(liv), sp) });
+  };
+  sezione("Carta giocatore", [
+    [carta(900), "Bronzo (voto sotto 65)"], [carta(1034, null, "questionario"), "Argento, skill ancora stimate"], [carta(1200), "Oro (voto da 75)"],
+    [carta(1034, { tipo: "in_forma", sotto: "5 vittorie di fila" }), "Speciale: In forma"],
+    [carta(1034, { tipo: "top_giro", sotto: "Primo a novembre · Giovedì sera" }), "Speciale: Top del giro"],
+    [carta(1034, { tipo: "rimonta", sotto: "Vinta dopo aver perso il primo set" }), "Speciale: Rimonta"],
+  ]);
+  sezione("Resoconto del mese", [[disegnaWrapped({ nome: "Marco Rossi", partite: 12, vinte: 8, miglior_serie: 4, set_vinti: 19, set_persi: 11,
+    compagno: { nome: "Luca Bianchi", v: 6, n: 8 }, bestia_nera: { nome: "Paolo Verdi", p: 3 }, circolo: "Padel Club" }, { logo, mese: "novembre", dl: 42, giorno: "giovedì" }), "Wrapped di novembre"]]);
+  sezione("Settimana perfetta", [[disegnaSettimana({ settimana: [{ xp: 30, titolo: "Gioca 2 partite" }, { xp: 40, titolo: "Vinci un set al tie-break" }, { xp: 30, titolo: "Gioca con un compagno nuovo" }],
+    inizio_settimana: "2026-11-30", fine_settimana: "2026-12-06", partite_sett: 3, vinte_sett: 2, serie_settimane: 4 }, { logo, nome: "Marco Rossi" }), "Tutti e 3 gli obiettivi"]]);
+})();
+</script>
+</body>
+</html>

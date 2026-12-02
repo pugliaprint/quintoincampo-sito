@@ -222,6 +222,7 @@
       if (v === "notifiche") return await vNotifiche();
       if (v === "installa") return await vInstalla();
       if (v === "partenza") return vPartenza();
+      if (v === "pagelle") return await vPagelle();
       if (v === "giro" && arg) return await vGiro(arg);
       if (v === "impostazioni") return vImpostazioni();
       return await vHome();
@@ -324,7 +325,7 @@
     return `<a class="voce" href="#/p/${p.codice}"><div><b>con ${esc(conMe)} vs ${esc(nomi(p, altri))}</b><small>${dataIt(p.data)}${p.circolo ? " · " + esc(p.circolo) : ""} · ${punteggio(p, m)}</small> ${p.stato !== "confermata" ? stato(p.stato) : ""}</div><span class="esito ${es}">${es === "v" ? "V" : es === "p" ? "P" : "="}</span></a>`;
   }
   async function vHome() {
-    const [partite, ob] = await Promise.all([miePartite(), rpc("obiettivi").catch(() => null)]);
+    const [partite, ob, dv] = await Promise.all([miePartite(), rpc("obiettivi").catch(() => null), rpc("da_votare").catch(() => [])]);
     const g = IO.giocatore;
     const daFare = partite.filter((p) => ["da_confermare", "contestata"].includes(p.stato) && !p.conferme.some((c) => c.giocatore === g.id));
     const attesa = partite.filter((p) => p.stato === "da_confermare" && p.creata_da === IO.user.id);
@@ -342,6 +343,7 @@
         <button class="btn" id="push-si">Attiva le notifiche</button><button class="btn vuoto" id="push-no" style="color:var(--navy);border-color:var(--navy)">Non ora</button></div>` : ""}
       ${!g.foto ? `<a class="wr-invito" href="#/impostazioni"><span>📷</span><div><b>Aggiungi la tua foto</b><small>La vedono gli amici e compare sulla tua carta giocatore</small></div><i>›</i></a>` : ""}
       ${conWrapped ? `<a class="wr-invito" href="#/wrapped/${mp}"><span>🎁</span><div><b>Il tuo ${meseNome(mp)} su Tabellino</b><small>Partite, compagno del mese, bestia nera e livello: guardalo e condividilo</small></div><i>›</i></a>` : ""}
+      ${dv && dv.length ? `<a class="wr-invito pagelle-invito" href="#/pagelle"><span>📝</span><div><b>Dai le pagelle${dv.length > 1 ? ` (${dv.length})` : ""}</b><small>Voti anonimi ai giocatori delle ultime partite: così si formano le skill sulle carte</small></div><i>›</i></a>` : ""}
       ${obiettiviHTML(ob, g)}
       ${daFare.length ? `<h2>Da confermare</h2><div class="lista">${daFare.map((p) => voce(p).replace('class="voce"', 'class="voce urgente"')).join("")}</div>` : ""}
       ${attesa.length ? `<h2>In attesa degli altri</h2><div class="lista">${attesa.map(voce).join("")}</div><p class="nota">Basta che confermi un avversario. Dopo 48 ore la partita conta lo stesso.</p>` : ""}
@@ -580,17 +582,19 @@
   }
   function cartaHTML(a) {
     const g = a.giocatore, calib = g.partite_livello < 5, T = window.temaCarta(OVR(g.livello), a.speciale);
-    const attr = window.disegnaCarta.ATTR.map(([k, et]) => `<div class="${a.attributi[k] >= 80 ? "top" : ""}"><b>${a.attributi[k]}</b><span>${et}</span></div>`).join("");
+    const voci = window.vociCarta(a);
+    const attr = voci.map((x) => `<div class="${x.v >= 80 ? "top" : ""}${x.stima ? " stima" : ""}"><b>${x.v}</b><span>${x.et}${x.stima ? "*" : ""}</span></div>`).join("");
+    const stime = voci.some((x) => x.stima);
     const stile = `--c1:${T.c[0]};--c2:${T.c[1]};--c3:${T.c[2]};--cb:${T.bordo};--ct:${T.testo};--ca:${T.acc};--cs:${T.sotto};--cl:${T.luce}`;
-    return `<div class="carta carta-${T.chiave}${T.speciale ? " speciale" : ""}" style="${stile}">
+    return `<div class="carta-ombra${T.speciale ? " speciale" : ""}" style="${stile}"><div class="carta-scudo"><div class="carta carta-${T.chiave}">
       <div class="carta-sup"><div class="carta-ovr"><b>${calib ? "?" : OVR(g.livello)}</b><span>${POS[g.lato] || "PADEL"}</span></div>${g.foto ? avatar(g.nome, g.foto, "carta-foto") : `<img src="img/icona-192.png" alt="" width="64" height="64">`}</div>
       <div class="carta-nome">${esc(g.nome)}</div>
       <div class="carta-liv">${calib ? `${livelloNome(g.livello)} · livello ${Math.round(g.livello)} provvisorio · ${g.partite_livello}/5 partite` : `${livelloNome(g.livello)} · livello ${g.livello}${g.rd ? ` ±${incertezza(g.rd)}` : ""}`}</div>
       <div class="carta-attr">${attr}</div>
       ${T.speciale && T.motivo ? `<div class="carta-motivo">${esc(T.motivo)}</div>` : ""}
       <div class="carta-rar">${T.nome}</div>
-    </div>
-    <p class="nota carta-spiega">${T.speciale ? "Carta speciale: dura finché ne hai i requisiti." : `Bronzo sotto 65, argento da 65, oro da 75. Le speciali (In forma, Top del giro, Rimonta) si sbloccano giocando.`}</p>`;
+    </div></div></div>
+    <p class="nota carta-spiega">${a.skill ? `Skill: le pagelle anonime degli altri giocatori (servono almeno 3 persone).${stime ? " * = stima dal questionario, da confermare." : ""} ` : ""}${T.speciale ? "Carta speciale: dura finché ne hai i requisiti." : `Bronzo sotto 65, argento da 65, oro da 75.`}</p>`;
   }
   function grafLivello(a) {
     const pp = a.partite.filter((x) => x.livello != null);
@@ -649,7 +653,8 @@
     }).join("")}</div>`;
   }
   async function vProfilo(id) {
-    const [s, a, bdg, obp] = await Promise.all([rpc("statistiche", { p_giocatore: id }), rpc("analisi", { p_giocatore: id }), rpc("badge_di", { p_giocatore: id }).catch(() => []), id ? null : rpc("obiettivi").catch(() => null)]);
+    const [s, a, bdg, obp, sk] = await Promise.all([rpc("statistiche", { p_giocatore: id }), rpc("analisi", { p_giocatore: id }), rpc("badge_di", { p_giocatore: id }).catch(() => []), id ? null : rpc("obiettivi").catch(() => null), rpc("skill_di", { p_giocatore: id }).catch(() => null)]);
+    a.skill = sk;
     const gi = s.giocatore, mio = IO.giocatore && gi.id === IO.giocatore.id;
     const { data: fg } = await sb.from("giocatori").select("foto,rd").eq("id", gi.id).maybeSingle();
     a.giocatore.foto = fg && fg.foto; a.giocatore.rd = fg && fg.rd;
@@ -946,6 +951,48 @@
         const pr = !q && prog && prog[k];
         return `<div class="badge${q ? "" : " spento"}" title="${esc(desc)}"><span>${ico}</span><b>${tit}</b><small>${q ? "il " + dataIt(q.slice(0, 10)) : esc(desc)}</small>${pr && pr[0] > 0 ? barra(pr[0], pr[1], true) : ""}</div>`;
       }).join("")}</div></div>`;
+  }
+
+  // ---------- pagelle anonime ----------
+  const SKILL = [["ret", "Rete", "volée, bandeja e gioco vicino alla rete"], ["fon", "Fondo e vetri", "colpi da dietro e uscite dal vetro"], ["sma", "Smash", "smash e colpi sopra la testa"],
+    ["dif", "Difesa", "recuperi, pallonetti, palle difficili"], ["tat", "Tattica", "posizione in campo e scelte giuste"], ["ten", "Testa", "lucidità nei punti importanti"]];
+  async function vPagelle() {
+    const lista = await rpc("da_votare");
+    let i = 0;
+    const mostra = () => {
+      if (i >= lista.length) {
+        vista.innerHTML = `<p class="occhiello">Pagelle</p><h1>Fatto,<br><em>grazie!</em></h1>
+          <p class="sotto">I voti restano anonimi: nessuno saprà chi li ha dati. Le skill compaiono sulle carte quando almeno 3 persone hanno votato.</p>
+          <a class="btn" href="#/">Torna alle partite</a>`;
+        return;
+      }
+      const x = lista[i];
+      vista.innerHTML = `<p class="occhiello">Pagella ${i + 1} di ${lista.length}</p>
+        <div class="pg-chi">${avatar(x.nome, x.foto, "grande")}<div><h1 style="margin:0">${esc(x.nome)}</h1><p class="nota">${x.compagno ? "Il tuo compagno" : "Avversario"} · partita del ${dataIt(x.data)}</p></div></div>
+        <p class="sotto">Da 1 (da migliorare) a 5 (fortissimo), rispetto ai giocatori del vostro livello. <b>È anonimo</b>: si vede solo la media, e solo dopo 3 persone. Se non sai, lascia vuoto.</p>
+        <div class="scheda">${SKILL.map(([k, t, d]) => `<div class="domanda" data-k="${k}"><div class="dom-t"><b>${t}</b><small>${d}</small></div>
+          <div class="scelte scelte-5">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-v="${n}">${n}</button>`).join("")}</div></div>`).join("")}</div>
+        <button class="btn" id="pg-ok">Salva la pagella</button>
+        <button class="btn vuoto" id="pg-salta">Salta ${esc(x.nome.split(" ")[0])}</button>`;
+      attivaScelte(vista);
+      const salva = async (v) => {
+        try { await rpc("salva_pagella", { p_codice: x.codice, p_giocatore: x.id, v }); i++; mostra(); scrollTo(0, 0); }
+        catch (er) { avviso(errore(er), true); }
+      };
+      $("#pg-ok").onclick = () => {
+        const v = {};
+        $$(".domanda", vista).forEach((d) => { const b = $("button[aria-pressed=true]", d); if (b) v[d.dataset.k] = +b.dataset.v; });
+        if (!Object.keys(v).length) return avviso("Dai almeno un voto, oppure salta", true);
+        salva(v);
+      };
+      $("#pg-salta").onclick = () => salva(null);
+    };
+    if (!lista.length) {
+      vista.innerHTML = `<p class="occhiello">Pagelle</p><h1>Nessuna<br><em>pagella da dare.</em></h1>
+        <p class="sotto">Dopo ogni partita confermata puoi votare, in modo anonimo, i giocatori iscritti con cui hai giocato (entro 14 giorni).</p><a class="btn" href="#/">Torna alle partite</a>`;
+      return;
+    }
+    mostra();
   }
 
   // ---------- obiettivi ----------

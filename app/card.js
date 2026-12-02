@@ -139,6 +139,16 @@
     scrivi(g, "QUINTOINCAMPO.IT/APP  ·  SEGUI @QUINTOINCAMPO", W / 2, iy + 100, 800, 34, NAVY, "center", W - 200, 24);
   }
 
+  // voci sulla carta: le 6 skill (pagelle) se ci sono, altrimenti gli attributi dai risultati
+  const SK = [["ret", "RET"], ["fon", "FON"], ["sma", "SMA"], ["dif", "DIF"], ["tat", "TAT"], ["ten", "TEN"]];
+  window.vociCarta = function (a) {
+    if (a.skill) return SK.map(([k, et]) => ({ et, v: a.skill[k].v, stima: a.skill[k].fonte !== "voti" }));
+    return ATTR.map(([k, et]) => ({ et, v: a.attributi[k], stima: false }));
+  };
+  // sagoma a scudo (in proporzione alla carta)
+  const SCUDO = [[14, 0], [86, 0], [90, 2.6], [100, 3.6], [100, 84], [96, 88.5], [58, 98.6], [50, 100], [42, 98.6], [4, 88.5], [0, 84], [0, 3.6], [10, 2.6]];
+  function scudo(g, x, y, w, h) { g.beginPath(); SCUDO.forEach(([px, py], i) => { const X = x + (px / 100) * w, Y = y + (py / 100) * h; i ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.closePath(); }
+
   // ---- temi delle carte: rarità dal voto, oppure carta speciale
   // c = sfumatura (3 colori), bordo, testo, acc = voto e numeri forti, sotto = etichette, luce = riflessi
   const TEMI = {
@@ -177,15 +187,15 @@
     const cx = 150, cy = 360, cw = W - 300, ch = 1280;
     g.save();
     g.shadowColor = T.bordo; g.shadowBlur = 90;
-    rr(g, cx, cy, cw, ch, 48); const sf = g.createLinearGradient(cx, cy, cx + cw, cy + ch);
+    scudo(g, cx, cy, cw, ch); const sf = g.createLinearGradient(cx, cy, cx + cw, cy + ch);
     sf.addColorStop(0, T.c[0]); sf.addColorStop(0.5, T.c[1]); sf.addColorStop(1, T.c[2]); g.fillStyle = sf; g.fill();
     g.restore();
     // riflessi, righe del campo e lucentezza
-    g.save(); rr(g, cx, cy, cw, ch, 48); g.clip();
+    g.save(); scudo(g, cx, cy, cw, ch); g.clip();
     const lu = g.createLinearGradient(cx, cy, cx + cw, cy + ch * 0.6); lu.addColorStop(0.25, "rgba(255,255,255,0)"); lu.addColorStop(0.42, T.luce); lu.addColorStop(0.5, "rgba(255,255,255,0)");
     g.fillStyle = lu; g.fillRect(cx, cy, cw, ch);
     g.strokeStyle = T.luce; g.lineWidth = 6;
-    g.strokeRect(cx + 70, cy + 120, cw - 140, ch - 240); g.beginPath(); g.moveTo(cx + 70, cy + ch / 2); g.lineTo(cx + cw - 70, cy + ch / 2); g.stroke();
+    g.strokeRect(cx + 70, cy + 120, cw - 140, ch - 330); g.beginPath(); g.moveTo(cx + 70, cy + ch / 2 - 40); g.lineTo(cx + cw - 70, cy + ch / 2 - 40); g.stroke();
     for (let i = 0; i < 9; i++) { g.fillStyle = T.luce; g.globalAlpha = 0.6 - i * 0.06; g.beginPath(); g.moveTo(cx + cw - 260 + i * 40, cy); g.lineTo(cx + cw - 120 + i * 40, cy); g.lineTo(cx + cw - 420 + i * 40, cy + ch); g.lineTo(cx + cw - 560 + i * 40, cy + ch); g.fill(); }
     g.globalAlpha = 1;
     if (T.speciale) { // scintille sulle speciali
@@ -194,12 +204,12 @@
       g.globalAlpha = 1;
     }
     g.restore();
-    rr(g, cx, cy, cw, ch, 48); g.lineWidth = 10; g.strokeStyle = T.bordo; g.stroke();
-    rr(g, cx + 18, cy + 18, cw - 36, ch - 36, 34); g.lineWidth = 2; g.strokeStyle = T.sotto; g.globalAlpha = 0.5; g.stroke(); g.globalAlpha = 1;
+    g.lineJoin = "round"; scudo(g, cx, cy, cw, ch); g.lineWidth = 12; g.strokeStyle = T.bordo; g.stroke();
+    scudo(g, cx + 22, cy + 22, cw - 44, ch - 44); g.lineWidth = 2; g.strokeStyle = T.sotto; g.globalAlpha = 0.5; g.stroke(); g.globalAlpha = 1;
     // etichetta della rarità in basso al centro
     { const et = T.nome; g.font = F(900, 40); const ew = g.measureText(et).width + 60;
-      rr(g, cx + cw / 2 - ew / 2, cy + ch - 40, ew, 70, 35); g.fillStyle = T.bordo; g.fill();
-      scrivi(g, et, cx + cw / 2, cy + ch + 9, 900, 40, T.speciale ? "#0B1838" : T.testo === "#fff4e8" ? "#3a1f0c" : T.testo, "center"); }
+      rr(g, cx + cw / 2 - ew / 2, cy + ch - 190, ew, 70, 35); g.fillStyle = T.bordo; g.fill();
+      scrivi(g, et, cx + cw / 2, cy + ch - 141, 900, 40, T.speciale ? "#0B1838" : T.testo === "#fff4e8" ? "#3a1f0c" : T.testo, "center"); }
     // voto e posizione
     scrivi(g, opt.calib ? "?" : String(opt.ovr), cx + 80, cy + 230, 900, 210, T.acc);
     const pos = { destra: "DX", sinistra: "SX", entrambi: "DX/SX" }[a.giocatore.lato] || "PADEL";
@@ -216,11 +226,13 @@
     scrivi(g, liv, cx + cw / 2, cy + 590, 800, 40, T.acc, "center", cw - 120);
     g.fillStyle = T.sotto; g.globalAlpha = 0.5; g.fillRect(cx + 90, cy + 640, cw - 180, 3); g.globalAlpha = 1;
     // attributi su due colonne
-    ATTR.forEach(([k, et], i) => {
-      const col = i % 2, row = Math.floor(i / 2), x = cx + 110 + col * ((cw - 180) / 2), y = cy + 780 + row * 150;
-      scrivi(g, String(a.attributi[k]), x, y, 900, 110, a.attributi[k] >= 80 ? T.acc : T.testo);
-      scrivi(g, et, x + 132, y - 18, 800, 34, T.sotto, "left", (cw - 180) / 2 - 150, 24);
+    const voci = window.vociCarta(a);
+    voci.forEach((vo, i) => {
+      const col = i % 2, row = Math.floor(i / 2), x = cx + 120 + col * ((cw - 200) / 2), y = cy + 770 + row * 140;
+      scrivi(g, String(vo.v), x, y, 900, 110, vo.v >= 80 ? T.acc : T.testo);
+      scrivi(g, vo.et + (vo.stima ? "*" : ""), x + 132, y - 18, 800, 40, T.sotto, "left", (cw - 200) / 2 - 150, 24);
     });
+    if (voci.some((vo) => vo.stima)) scrivi(g, "* STIMA DAL QUESTIONARIO, DA CONFERMARE CON LE PAGELLE", W / 2, 1700, 800, 26, GRIGIO, "center", W - 160);
     invito(g, "E LA TUA CARTA QUANTO VALE?");
     return cv;
   };

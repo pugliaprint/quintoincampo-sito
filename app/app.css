@@ -392,3 +392,21 @@ body.foglio-aperto{overflow:hidden}
 @keyframes brilla{50%{box-shadow:0 0 70px color-mix(in srgb,var(--cb) 60%,transparent),0 20px 40px rgba(0,0,0,.45)}}
 @media (prefers-reduced-motion:reduce){.carta.speciale{animation:none}}
 .carta-spiega{text-align:center;margin-top:8px}
+
+/* ---------- carta a scudo ---------- */
+.carta-ombra{--scudo:polygon(14% 0,86% 0,90% 2.6%,100% 3.6%,100% 84%,96% 88.5%,58% 98.6%,50% 100%,42% 98.6%,4% 88.5%,0 84%,0 3.6%,10% 2.6%);
+  filter:drop-shadow(0 0 22px color-mix(in srgb,var(--cb) 45%,transparent)) drop-shadow(0 16px 22px rgba(0,0,0,.45));max-width:380px;margin:0 auto}
+.carta-scudo{background:var(--cb);clip-path:var(--scudo);padding:5px}
+.carta-ombra .carta{clip-path:var(--scudo);border:0;border-radius:0;box-shadow:none;padding:30px 24px 92px;animation:none}
+.carta-ombra .carta::before{inset:40px 22px 80px;border-radius:0;border-bottom:0}
+.carta-ombra .carta-rar{bottom:56px}
+.carta-ombra.speciale{animation:brilla2 3s ease-in-out infinite}
+@keyframes brilla2{50%{filter:drop-shadow(0 0 36px color-mix(in srgb,var(--cb) 75%,transparent)) drop-shadow(0 16px 22px rgba(0,0,0,.45))}}
+@media (prefers-reduced-motion:reduce){.carta-ombra.speciale{animation:none}}
+.carta-attr{grid-template-columns:1fr 1fr;gap:4px 18px;padding:0 6px}
+.carta-attr .stima b{opacity:.75}
+/* ---------- pagelle ---------- */
+.pg-chi{display:flex;gap:14px;align-items:center;margin:6px 0 10px}
+.avatar.grande{width:64px;height:64px;font-size:24px}
+.scelte-5{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.scelte-5 button{min-height:48px;font:900 italic 22px/1 var(--cond)}
