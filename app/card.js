@@ -1,0 +1,138 @@
+// Tabellino · card da condividere (1080×1920, storie Instagram e WhatsApp).
+// window.disegnaCard(p, { logo }) -> canvas. p = { data, circolo, vincitore: "A"|"B"|null, set: [[a,b,tbA,tbB],...], posti: [{nome, coppia}] }
+// Stile: campo da padel in prospettiva illuminato, vincitori in grande, segnapunti da TV. Solo Barlow Condensed (sicuro su ogni telefono).
+(function () {
+  "use strict";
+  const W = 1080, H = 1920;
+  const NAVY = "#0B1838", NOTTE = "#050c20", PALLA = "#DFFF4F", BIANCO = "#F4F7FF", GRIGIO = "#9FB0D9", VERDE = "#3BE08F", ARANCIO = "#FF9A4D", CAMPO = "#1E5BD8";
+  const F = (peso, px) => `italic ${peso} ${px}px "Barlow Condensed", "Arial Narrow", sans-serif`;
+
+  function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  // testo che sta sempre in una larghezza: rimpicciolisce, poi abbrevia il cognome
+  function adatta(g, txt, maxW, px, minPx, peso) {
+    let t = txt, s = px;
+    g.font = F(peso, s);
+    while (g.measureText(t).width > maxW && s > minPx) { s -= 2; g.font = F(peso, s); }
+    if (g.measureText(t).width > maxW) {
+      const p = txt.split(/\s+/);
+      if (p.length > 1) t = p[0] + " " + p.slice(1).map((x) => x[0] + ".").join(" ");
+      while (g.measureText(t).width > maxW && t.length > 3) t = t.slice(0, -2) + "…";
+    }
+    return { t, s };
+  }
+  function scrivi(g, txt, x, y, peso, px, col, al, maxW, minPx) {
+    const a = maxW ? adatta(g, txt, maxW, px, minPx || Math.round(px * 0.55), peso) : { t: txt, s: px };
+    g.font = F(peso, a.s); g.fillStyle = col; g.textAlign = al || "left"; g.textBaseline = "alphabetic"; g.fillText(a.t, x, y);
+    return a;
+  }
+  const dataLunga = (d) => new Date(d + "T12:00:00").toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" });
+
+  window.disegnaCard = function (p, opt) {
+    opt = opt || {};
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const g = cv.getContext("2d");
+    const A = p.posti.filter((x) => x.coppia === "A").map((x) => x.nome), B = p.posti.filter((x) => x.coppia === "B").map((x) => x.nome);
+    const vinc = p.vincitore, nomiV = vinc === "B" ? B : A, nomiP = vinc === "B" ? A : B;
+    const setV = p.set.filter((s) => s[0] > s[1]).length, setB = p.set.filter((s) => s[1] > s[0]).length;
+
+    // ---- sfondo: notte di palazzetto, alone blu, fari
+    g.fillStyle = NOTTE; g.fillRect(0, 0, W, H);
+    let rg = g.createRadialGradient(W / 2, 980, 60, W / 2, 980, 900); rg.addColorStop(0, "rgba(30,91,216,.55)"); rg.addColorStop(1, "rgba(5,12,32,0)");
+    g.fillStyle = rg; g.fillRect(0, 0, W, H);
+    for (const fx of [140, W - 140]) {
+      const f = g.createRadialGradient(fx, 60, 0, fx, 60, 420); f.addColorStop(0, "rgba(255,252,230,.35)"); f.addColorStop(1, "rgba(255,252,230,0)");
+      g.fillStyle = f; g.fillRect(0, 0, W, 700);
+    }
+    // grana leggera (deterministica)
+    let seme = 7; const rnd = () => ((seme = (seme * 16807) % 2147483647) / 2147483647);
+    g.fillStyle = "rgba(255,255,255,.035)"; for (let i = 0; i < 2600; i++) g.fillRect(rnd() * W, rnd() * H, 2, 2);
+
+    // ---- testata
+    if (opt.logo) { g.save(); g.beginPath(); g.arc(118, 128, 46, 0, Math.PI * 2); g.clip(); g.drawImage(opt.logo, 72, 82, 92, 92); g.restore(); }
+    scrivi(g, "TABELLINO", 186, 136, 900, 62, BIANCO);
+    scrivi(g, "BY QUINTO IN CAMPO", 188, 172, 800, 28, PALLA);
+    const quando = (dataLunga(p.data) + (p.circolo ? "  ·  " + p.circolo : "")).toUpperCase();
+    scrivi(g, quando, W - 72, 150, 800, 34, GRIGIO, "right", 520, 22);
+
+    // ---- vincitori in grande
+    const tagY = 300;
+    g.save(); g.translate(72, tagY); g.transform(1, 0, -0.18, 1, 0, 0);
+    const tag = vinc ? "VINCONO" : "PAREGGIO", tw = (g.font = F(900, 44), g.measureText(tag).width) + 44;
+    g.fillStyle = vinc ? VERDE : ARANCIO; g.fillRect(0, -48, tw, 62); g.restore();
+    scrivi(g, tag, 94, tagY, 900, 44, NAVY);
+    const big = vinc ? nomiV : [A.join(" / "), B.join(" / ")];
+    big.forEach((n, i) => scrivi(g, n.toUpperCase(), 66, 440 + i * 128, 900, 136, i === 0 || !vinc ? PALLA : PALLA, "left", W - 132, 70));
+    scrivi(g, vinc ? `${setV > setB ? setV : setB}-${setV > setB ? setB : setV} NEI SET` + (setV === setB ? " · DECIDONO I GAME" : "") : "TUTTO PARI, ANCHE I GAME", 70, 668, 800, 40, BIANCO);
+
+    // ---- campo in prospettiva
+    const yF = 860, yN = 1330, wF = 520, wN = 1000, cx = W / 2;
+    const pt = (x, z) => { const t = z / 20, y = yF + (yN - yF) * t, hw = wF / 2 + (wN / 2 - wF / 2) * t; return [cx + (x / 10 - 0.5) * 2 * hw, y]; };
+    const quad = (pts) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
+    // vetri di fondo (lontano) e laterali come aloni
+    g.fillStyle = "rgba(143,227,255,.10)"; const [fl, ff] = [pt(0, 0), pt(10, 0)];
+    quad([[fl[0], fl[1]], [ff[0], ff[1]], [ff[0], ff[1] - 105], [fl[0], fl[1] - 105]]); g.fill();
+    g.strokeStyle = "rgba(143,227,255,.55)"; g.lineWidth = 3; g.stroke();
+    for (let i = 1; i < 5; i++) { const x = fl[0] + ((ff[0] - fl[0]) * i) / 5; g.beginPath(); g.moveTo(x, fl[1]); g.lineTo(x, fl[1] - 105); g.stroke(); }
+    // superficie
+    const sup = g.createLinearGradient(0, yF, 0, yN); sup.addColorStop(0, "#1a4fc4"); sup.addColorStop(1, "#2a6cf0");
+    quad([pt(0, 0), pt(10, 0), pt(10, 20), pt(0, 20)]); g.fillStyle = sup; g.fill();
+    g.save(); quad([pt(0, 0), pt(10, 0), pt(10, 20), pt(0, 20)]); g.clip();
+    g.fillStyle = "rgba(255,255,255,.05)"; for (let i = 0; i < 1800; i++) g.fillRect(rnd() * W, yF + rnd() * (yN - yF), 2, 2);
+    g.restore();
+    // righe
+    g.strokeStyle = "rgba(244,247,255,.9)"; g.lineWidth = 4;
+    const linea = (a, b) => { g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); };
+    quad([pt(0, 0), pt(10, 0), pt(10, 20), pt(0, 20)]); g.stroke();
+    linea(pt(0, 3.05), pt(10, 3.05)); linea(pt(0, 16.95), pt(10, 16.95)); linea(pt(5, 3.05), pt(5, 16.95));
+    // rete luminosa
+    const [nl, nr] = [pt(-0.3, 10), pt(10.3, 10)];
+    g.fillStyle = "rgba(244,247,255,.18)"; g.fillRect(nl[0], nl[1] - 46, nr[0] - nl[0], 46);
+    g.strokeStyle = "rgba(244,247,255,.35)"; g.lineWidth = 1.5;
+    for (let x = nl[0]; x < nr[0]; x += 14) { g.beginPath(); g.moveTo(x, nl[1] - 46); g.lineTo(x, nl[1]); g.stroke(); }
+    g.fillStyle = BIANCO; g.fillRect(nl[0], nl[1] - 50, nr[0] - nl[0], 7);
+    // palla con scia, dal campo vicino a quello lontano
+    const p0 = pt(8.2, 17.5), p1 = pt(1.6, 3.2);
+    for (let i = 0; i <= 14; i++) {
+      const u = i / 14, x = p0[0] + (p1[0] - p0[0]) * u, y = p0[1] + (p1[1] - p0[1]) * u - Math.sin(u * Math.PI) * 190;
+      g.beginPath(); g.arc(x, y, 4 + u * 10, 0, Math.PI * 2); g.fillStyle = `rgba(223,255,79,${0.08 + u * 0.5})`; g.fill();
+    }
+    const pb = [p1[0], p1[1] - Math.sin(Math.PI) * 190];
+    g.beginPath(); g.arc(pb[0], pb[1], 16, 0, Math.PI * 2); g.fillStyle = PALLA; g.shadowColor = PALLA; g.shadowBlur = 30; g.fill(); g.shadowBlur = 0;
+    // le coppie sulle due metà campo: vincitori vicino (gialli), gli altri lontano (bianchi)
+    const etichetta = (nomi, z, colSf, colTx) => {
+      const [x, y] = pt(5, z), testo = nomi.join("  ·  ").toUpperCase();
+      const a = adatta(g, testo, 760, 46, 26, 900); g.font = F(900, a.s);
+      const w = g.measureText(a.t).width + 48;
+      rr(g, x - w / 2, y - a.s * 0.95, w, a.s * 1.35, 12); g.fillStyle = colSf; g.fill();
+      g.fillStyle = colTx; g.textAlign = "center"; g.fillText(a.t, x, y + a.s * 0.12);
+    };
+    etichetta(vinc ? nomiP : B, 6.2, "rgba(244,247,255,.92)", NAVY);
+    etichetta(vinc ? nomiV : A, 14.6, vinc ? PALLA : "rgba(244,247,255,.92)", NAVY);
+
+    // ---- segnapunti da TV
+    const sx = 60, sy = 1425, sw = W - 120, rh = 132, ns = p.set.length, cw = ns > 3 ? 96 : 112, nw = sw - ns * cw;
+    rr(g, sx - 8, sy - 50, sw + 16, rh * 2 + 70, 22); g.fillStyle = "rgba(5,12,32,.85)"; g.fill();
+    g.strokeStyle = "rgba(143,227,255,.25)"; g.lineWidth = 2; g.stroke();
+    scrivi(g, "SET", sx + nw - 14, sy - 14, 800, 26, GRIGIO, "right");
+    p.set.forEach((_, i) => scrivi(g, String(i + 1), sx + nw + i * cw + cw / 2, sy - 14, 800, 26, GRIGIO, "center"));
+    ["A", "B"].forEach((c, r) => {
+      const y = sy + r * (rh + 6), vince = vinc === c, nomi = c === "A" ? A : B;
+      rr(g, sx, y, nw - 8, rh, 12); g.fillStyle = vince ? BIANCO : "rgba(244,247,255,.08)"; g.fill();
+      if (vince) { g.fillStyle = VERDE; g.fillRect(sx, y + 14, 8, rh - 28); }
+      nomi.forEach((n, i) => scrivi(g, n.toUpperCase(), sx + 28, y + 58 + i * 50, 900, 46, vince ? NAVY : BIANCO, "left", nw - 60, 26));
+      p.set.forEach((s, i) => {
+        const a = c === "A" ? s[0] : s[1], b = c === "A" ? s[1] : s[0], tb = c === "A" ? s[2] : s[3], x = sx + nw + i * cw;
+        rr(g, x, y, cw - 8, rh, 12); g.fillStyle = a > b ? PALLA : "rgba(244,247,255,.06)"; g.fill();
+        scrivi(g, String(a), x + (cw - 8) / 2, y + rh / 2 + 34, 900, 96, a > b ? NAVY : GRIGIO, "center");
+        if (tb != null) scrivi(g, String(tb), x + cw - 16, y + 34, 900, 30, a > b ? NAVY : GRIGIO, "right");
+      });
+    });
+
+    // ---- invito
+    const iy = 1745;
+    rr(g, 60, iy, W - 120, 120, 60); g.fillStyle = PALLA; g.fill();
+    scrivi(g, "SEGNA ANCHE TU LE TUE PARTITE", W / 2, iy + 56, 900, 44, NAVY, "center", W - 200);
+    scrivi(g, "QUINTOINCAMPO.IT/APP", W / 2, iy + 100, 800, 34, NAVY, "center");
+    return cv;
+  };
+})();

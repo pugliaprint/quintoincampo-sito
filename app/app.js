@@ -372,35 +372,9 @@
 
   // ---------- card da condividere (1080×1920, per storie e WhatsApp) ----------
   async function condividiCard(p) {
-    try { await Promise.all([document.fonts.load('900 italic 100px "Barlow Condensed"'), document.fonts.load('700 40px Barlow')]); } catch (e) {}
-    const W = 1080, H = 1920, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-    const g = cv.getContext("2d");
-    const sf = g.createLinearGradient(0, 0, 0, H); sf.addColorStop(0, "#1E5BD8"); sf.addColorStop(0.45, "#0B1838"); sf.addColorStop(1, "#071026");
-    g.fillStyle = sf; g.fillRect(0, 0, W, H);
-    // campo stilizzato in prospettiva sullo sfondo
-    g.save(); g.globalAlpha = 0.18; g.strokeStyle = "#F4F7FF"; g.lineWidth = 6;
-    g.beginPath(); g.moveTo(240, 1480); g.lineTo(840, 1480); g.lineTo(1000, 1900); g.lineTo(80, 1900); g.closePath(); g.stroke();
-    g.beginPath(); g.moveTo(160, 1690); g.lineTo(920, 1690); g.stroke(); g.restore();
-    const T = (txt, x, y, font, col, al) => { g.font = font; g.fillStyle = col; g.textAlign = al || "left"; g.fillText(txt, x, y); };
-    T("TABELLINO", 90, 230, '900 italic 120px "Barlow Condensed"', "#F4F7FF");
-    T("BY QUINTO IN CAMPO", 94, 290, '800 italic 40px "Barlow Condensed"', "#DFFF4F");
-    T(dataIt(p.data, true).toUpperCase() + (p.circolo ? " · " + p.circolo.toUpperCase() : ""), 94, 420, '800 italic 44px "Barlow Condensed"', "#C9D4F0");
-    if (!p.vincitore) T("PAREGGIO", W - 94, 420, '900 italic 56px "Barlow Condensed"', "#FF9A4D", "right");
-    // tabellone
-    const x0 = 70, y0 = 500, rh = 300, cw = 130, ns = p.set.length, nw = W - 2 * x0 - ns * cw;
-    ["A", "B"].forEach((c, r) => {
-      const y = y0 + r * (rh + 16), vince = p.vincitore === c;
-      g.fillStyle = vince ? "#F4F7FF" : "rgba(244,247,255,.12)"; g.fillRect(x0, y, nw, rh);
-      if (vince) { g.fillStyle = "#3BE08F"; g.fillRect(x0, y, 16, rh); T("VINCONO", x0 + 50, y + 70, '900 italic 44px "Barlow Condensed"', "#0B1838"); }
-      coppia(p, c).forEach((x, i) => T(x.nome.toUpperCase().slice(0, 16), x0 + 50, y + (vince ? 150 : 120) + i * 80, '900 italic 70px "Barlow Condensed"', vince ? "#0B1838" : "#F4F7FF"));
-      p.set.forEach((s, i) => {
-        const gg = c === "A" ? s[0] : s[1], hh = c === "A" ? s[1] : s[0], xx = x0 + nw + i * cw;
-        g.fillStyle = gg > hh ? "#DFFF4F" : "#0B1838"; g.fillRect(xx, y, cw - 8, rh);
-        T(String(gg), xx + (cw - 8) / 2, y + rh / 2 + 45, '900 italic 130px "Barlow Condensed"', gg > hh ? "#0B1838" : "#9FB0D9", "center");
-      });
-    });
-    T("SEGNA LE TUE PARTITE", 94, 1290, '900 italic 64px "Barlow Condensed"', "#F4F7FF");
-    T("quintoincampo.it/app", 94, 1370, '700 48px Barlow', "#DFFF4F");
+    try { await Promise.all([document.fonts.load('900 italic 100px "Barlow Condensed"'), document.fonts.load('800 italic 40px "Barlow Condensed"')]); } catch (e) {}
+    const logo = await new Promise((r) => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = "img/icona-192.png"; });
+    const cv = window.disegnaCard(p, { logo });
     const blob = await new Promise((r) => cv.toBlob(r, "image/png"));
     const file = new File([blob], "tabellino-" + p.codice + ".png", { type: "image/png" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
