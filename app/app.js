@@ -579,15 +579,18 @@
     return d;
   }
   function cartaHTML(a) {
-    const g = a.giocatore, calib = g.partite_livello < 5;
+    const g = a.giocatore, calib = g.partite_livello < 5, T = window.temaCarta(OVR(g.livello), a.speciale);
     const attr = window.disegnaCarta.ATTR.map(([k, et]) => `<div class="${a.attributi[k] >= 80 ? "top" : ""}"><b>${a.attributi[k]}</b><span>${et}</span></div>`).join("");
-    return `<div class="carta">
+    const stile = `--c1:${T.c[0]};--c2:${T.c[1]};--c3:${T.c[2]};--cb:${T.bordo};--ct:${T.testo};--ca:${T.acc};--cs:${T.sotto};--cl:${T.luce}`;
+    return `<div class="carta carta-${T.chiave}${T.speciale ? " speciale" : ""}" style="${stile}">
       <div class="carta-sup"><div class="carta-ovr"><b>${calib ? "?" : OVR(g.livello)}</b><span>${POS[g.lato] || "PADEL"}</span></div>${g.foto ? avatar(g.nome, g.foto, "carta-foto") : `<img src="img/icona-192.png" alt="" width="64" height="64">`}</div>
       <div class="carta-nome">${esc(g.nome)}</div>
       <div class="carta-liv">${calib ? `${livelloNome(g.livello)} · livello ${Math.round(g.livello)} provvisorio · ${g.partite_livello}/5 partite` : `${livelloNome(g.livello)} · livello ${g.livello}${g.rd ? ` ±${incertezza(g.rd)}` : ""}`}</div>
       <div class="carta-attr">${attr}</div>
-      <div class="carta-pie">Tabellino · by Quinto in Campo</div>
-    </div>`;
+      ${T.speciale && T.motivo ? `<div class="carta-motivo">${esc(T.motivo)}</div>` : ""}
+      <div class="carta-rar">${T.nome}</div>
+    </div>
+    <p class="nota carta-spiega">${T.speciale ? "Carta speciale: dura finché ne hai i requisiti." : `Bronzo sotto 65, argento da 65, oro da 75. Le speciali (In forma, Top del giro, Rimonta) si sbloccano giocando.`}</p>`;
   }
   function grafLivello(a) {
     const pp = a.partite.filter((x) => x.livello != null);
@@ -699,7 +702,7 @@
     try { await Promise.all([document.fonts.load('900 italic 100px "Barlow Condensed"'), document.fonts.load('800 italic 40px "Barlow Condensed"')]); } catch (e) {}
     const logo = await new Promise((r) => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = "img/icona-192.png"; });
     const foto = a.giocatore.foto ? await new Promise((r) => { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => r(im); im.onerror = () => r(null); im.src = a.giocatore.foto; }) : null;
-    const cv = window.disegnaCarta(a, { logo, foto, ovr: OVR(a.giocatore.livello), calib: a.giocatore.partite_livello < 5 });
+    const cv = window.disegnaCarta(a, { logo, foto, ovr: OVR(a.giocatore.livello), calib: a.giocatore.partite_livello < 5, tema: window.temaCarta(OVR(a.giocatore.livello), a.speciale) });
     const blob = await new Promise((r) => cv.toBlob(r, "image/png"));
     const file = new File([blob], "carta-tabellino.png", { type: "image/png" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {

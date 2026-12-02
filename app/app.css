@@ -375,3 +375,20 @@ body.foglio-aperto{overflow:hidden}
 .sc-xp{position:absolute;top:-4px;right:2px;font:800 italic 11px/1 var(--cond);background:var(--palla);color:var(--navy);padding:3px 5px;border-radius:6px}
 .ob-perfetta{margin-top:16px;padding:14px;border-radius:16px;background:rgba(223,255,79,.1);border:1px solid rgba(223,255,79,.4)}
 .ob-perfetta p{margin:0 0 10px}
+
+/* ---------- carte con rarità ---------- */
+.carta{background:linear-gradient(150deg,var(--c1,#2a6cf0) 0%,var(--c2,#12307a) 50%,var(--c3,#0B1838) 100%);border-color:var(--cb,var(--palla));color:var(--ct,#F4F7FF);
+  box-shadow:0 0 50px color-mix(in srgb,var(--cb,#DFFF4F) 35%,transparent),0 20px 40px rgba(0,0,0,.45);padding-bottom:56px}
+.carta::before{border-color:color-mix(in srgb,var(--cs,#fff) 30%,transparent)}
+.carta::after{background:linear-gradient(115deg,transparent 30%,var(--cl,rgba(255,255,255,.1)) 45%,transparent 55%)}
+.carta-ovr b,.carta-liv,.carta-attr .top b{color:var(--ca,var(--palla))}
+.carta-liv{border-bottom-color:color-mix(in srgb,var(--cs,#fff) 40%,transparent)}
+.carta-attr span{color:var(--cs,var(--grigio))}
+.carta .avatar.carta-foto{border-color:var(--cb,var(--palla))}
+.carta-rar{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:2;background:var(--cb);color:#0B1838;font:900 italic 16px/1 var(--cond);letter-spacing:.12em;padding:6px 16px;border-radius:999px;white-space:nowrap}
+.carta-argento .carta-rar,.carta-oro .carta-rar{color:var(--ct)}
+.carta-motivo{text-align:center;font:800 italic 16px/1.2 var(--cond);letter-spacing:.08em;text-transform:uppercase;color:var(--cb);margin-top:10px}
+.carta.speciale{animation:brilla 3s ease-in-out infinite}
+@keyframes brilla{50%{box-shadow:0 0 70px color-mix(in srgb,var(--cb) 60%,transparent),0 20px 40px rgba(0,0,0,.45)}}
+@media (prefers-reduced-motion:reduce){.carta.speciale{animation:none}}
+.carta-spiega{text-align:center;margin-top:8px}

@@ -139,7 +139,24 @@
     scrivi(g, "QUINTOINCAMPO.IT/APP  ·  SEGUI @QUINTOINCAMPO", W / 2, iy + 100, 800, 34, NAVY, "center", W - 200, 24);
   }
 
-  // ---- carta giocatore (stile figurina): a = risultato di analisi(), opt = { logo, ovr, calib }
+  // ---- temi delle carte: rarità dal voto, oppure carta speciale
+  // c = sfumatura (3 colori), bordo, testo, acc = voto e numeri forti, sotto = etichette, luce = riflessi
+  const TEMI = {
+    bronzo:   { nome: "BRONZO", c: ["#4a2a14", "#b8743f", "#5e3519"], bordo: "#f0b47a", testo: "#fff4e8", acc: "#ffd9ad", sotto: "rgba(255,238,220,.78)", luce: "rgba(255,210,160,.12)" },
+    argento:  { nome: "ARGENTO", c: ["#9aa6b6", "#eef2f7", "#aab4c2"], bordo: "#ffffff", testo: "#101b30", acc: "#101b30", sotto: "rgba(16,27,48,.72)", luce: "rgba(255,255,255,.35)" },
+    oro:      { nome: "ORO", c: ["#b0821f", "#f8dd7e", "#c6982c"], bordo: "#fff3b8", testo: "#2a1a00", acc: "#2a1a00", sotto: "rgba(42,26,0,.74)", luce: "rgba(255,252,220,.32)" },
+    in_forma: { nome: "IN FORMA", c: ["#04170e", "#0d6b43", "#021209"], bordo: "#3BE08F", testo: "#F4F7FF", acc: "#DFFF4F", sotto: "rgba(244,247,255,.72)", luce: "rgba(59,224,143,.16)" },
+    top_giro: { nome: "TOP DEL GIRO", c: ["#14062e", "#5320a0", "#0a0219"], bordo: "#f4d36b", testo: "#F4F7FF", acc: "#f4d36b", sotto: "rgba(244,247,255,.72)", luce: "rgba(244,211,107,.16)" },
+    rimonta:  { nome: "RIMONTA", c: ["#2c0905", "#b2391c", "#1c0503"], bordo: "#FF9A4D", testo: "#F4F7FF", acc: "#FFD24D", sotto: "rgba(244,247,255,.74)", luce: "rgba(255,154,77,.16)" },
+  };
+  // ovr = voto 40-99; speciale = { tipo, sotto } da analisi()
+  window.temaCarta = function (ovr, speciale) {
+    if (speciale && TEMI[speciale.tipo]) return Object.assign({ chiave: speciale.tipo, speciale: true, motivo: speciale.sotto }, TEMI[speciale.tipo]);
+    const k = ovr >= 75 ? "oro" : ovr >= 65 ? "argento" : "bronzo";
+    return Object.assign({ chiave: k, speciale: false }, TEMI[k]);
+  };
+
+  // ---- carta giocatore (stile figurina): a = risultato di analisi(), opt = { logo, ovr, calib, tema }
   const ATTR = [["mentalita", "MENTALITÀ"], ["rimonta", "RIMONTA"], ["dominio", "DOMINIO"], ["costanza", "COSTANZA"], ["intesa", "INTESA"], ["esperienza", "ESPERIENZA"]];
   window.disegnaCarta = function (a, opt) {
     opt = opt || {};
@@ -153,47 +170,62 @@
     if (opt.logo) { g.save(); g.beginPath(); g.arc(118, 128, 46, 0, Math.PI * 2); g.clip(); g.drawImage(opt.logo, 72, 82, 92, 92); g.restore(); }
     scrivi(g, "TABELLINO", 186, 136, 900, 62, BIANCO);
     scrivi(g, "BY @QUINTOINCAMPO", 188, 172, 800, 28, PALLA);
-    scrivi(g, "LA MIA CARTA", W / 2, 300, 900, 64, BIANCO, "center");
+    const T = opt.tema || window.temaCarta(opt.ovr || 60, a.speciale);
+    scrivi(g, T.speciale ? "CARTA " + T.nome : "LA MIA CARTA " + T.nome, W / 2, 300, 900, 64, T.speciale ? T.bordo : BIANCO, "center", W - 160);
 
     // la carta
     const cx = 150, cy = 360, cw = W - 300, ch = 1280;
     g.save();
-    g.shadowColor = "rgba(223,255,79,.45)"; g.shadowBlur = 80;
+    g.shadowColor = T.bordo; g.shadowBlur = 90;
     rr(g, cx, cy, cw, ch, 48); const sf = g.createLinearGradient(cx, cy, cx + cw, cy + ch);
-    sf.addColorStop(0, "#2a6cf0"); sf.addColorStop(0.55, "#12307a"); sf.addColorStop(1, "#0B1838"); g.fillStyle = sf; g.fill();
+    sf.addColorStop(0, T.c[0]); sf.addColorStop(0.5, T.c[1]); sf.addColorStop(1, T.c[2]); g.fillStyle = sf; g.fill();
     g.restore();
-    rr(g, cx, cy, cw, ch, 48); g.lineWidth = 10; g.strokeStyle = PALLA; g.stroke();
-    // righe del campo dentro la carta
+    // riflessi, righe del campo e lucentezza
     g.save(); rr(g, cx, cy, cw, ch, 48); g.clip();
-    g.strokeStyle = "rgba(244,247,255,.10)"; g.lineWidth = 6;
+    const lu = g.createLinearGradient(cx, cy, cx + cw, cy + ch * 0.6); lu.addColorStop(0.25, "rgba(255,255,255,0)"); lu.addColorStop(0.42, T.luce); lu.addColorStop(0.5, "rgba(255,255,255,0)");
+    g.fillStyle = lu; g.fillRect(cx, cy, cw, ch);
+    g.strokeStyle = T.luce; g.lineWidth = 6;
     g.strokeRect(cx + 70, cy + 120, cw - 140, ch - 240); g.beginPath(); g.moveTo(cx + 70, cy + ch / 2); g.lineTo(cx + cw - 70, cy + ch / 2); g.stroke();
-    for (let i = 0; i < 9; i++) { g.fillStyle = `rgba(223,255,79,${0.05 - i * 0.004})`; g.beginPath(); g.moveTo(cx + cw - 260 + i * 40, cy); g.lineTo(cx + cw - 120 + i * 40, cy); g.lineTo(cx + cw - 420 + i * 40, cy + ch); g.lineTo(cx + cw - 560 + i * 40, cy + ch); g.fill(); }
+    for (let i = 0; i < 9; i++) { g.fillStyle = T.luce; g.globalAlpha = 0.6 - i * 0.06; g.beginPath(); g.moveTo(cx + cw - 260 + i * 40, cy); g.lineTo(cx + cw - 120 + i * 40, cy); g.lineTo(cx + cw - 420 + i * 40, cy + ch); g.lineTo(cx + cw - 560 + i * 40, cy + ch); g.fill(); }
+    g.globalAlpha = 1;
+    if (T.speciale) { // scintille sulle speciali
+      let se = 23; const r2 = () => ((se = (se * 16807) % 2147483647) / 2147483647);
+      for (let i = 0; i < 70; i++) { g.beginPath(); g.arc(cx + r2() * cw, cy + r2() * ch, 1.5 + r2() * 3.5, 0, Math.PI * 2); g.fillStyle = T.bordo; g.globalAlpha = 0.25 + r2() * 0.5; g.fill(); }
+      g.globalAlpha = 1;
+    }
     g.restore();
+    rr(g, cx, cy, cw, ch, 48); g.lineWidth = 10; g.strokeStyle = T.bordo; g.stroke();
+    rr(g, cx + 18, cy + 18, cw - 36, ch - 36, 34); g.lineWidth = 2; g.strokeStyle = T.sotto; g.globalAlpha = 0.5; g.stroke(); g.globalAlpha = 1;
+    // etichetta della rarità in basso al centro
+    { const et = T.nome; g.font = F(900, 40); const ew = g.measureText(et).width + 60;
+      rr(g, cx + cw / 2 - ew / 2, cy + ch - 40, ew, 70, 35); g.fillStyle = T.bordo; g.fill();
+      scrivi(g, et, cx + cw / 2, cy + ch + 9, 900, 40, T.speciale ? "#0B1838" : T.testo === "#fff4e8" ? "#3a1f0c" : T.testo, "center"); }
     // voto e posizione
-    scrivi(g, opt.calib ? "?" : String(opt.ovr), cx + 80, cy + 230, 900, 210, PALLA);
+    scrivi(g, opt.calib ? "?" : String(opt.ovr), cx + 80, cy + 230, 900, 210, T.acc);
     const pos = { destra: "DX", sinistra: "SX", entrambi: "DX/SX" }[a.giocatore.lato] || "PADEL";
-    scrivi(g, pos, cx + 88, cy + 300, 900, 64, BIANCO);
+    scrivi(g, pos, cx + 88, cy + 300, 900, 64, T.testo);
     if (opt.foto) { // foto del giocatore, grande, nel cerchio con l'anello giallo
       const fx = cx + cw - 190, fy = cy + 190, fr = 125;
       g.save(); g.beginPath(); g.arc(fx, fy, fr, 0, Math.PI * 2); g.clip(); g.drawImage(opt.foto, fx - fr, fy - fr, fr * 2, fr * 2); g.restore();
-      g.beginPath(); g.arc(fx, fy, fr + 4, 0, Math.PI * 2); g.lineWidth = 10; g.strokeStyle = PALLA; g.stroke();
+      g.beginPath(); g.arc(fx, fy, fr + 4, 0, Math.PI * 2); g.lineWidth = 10; g.strokeStyle = T.bordo; g.stroke();
     } else if (opt.logo) { g.save(); g.beginPath(); g.arc(cx + cw - 150, cy + 140, 66, 0, Math.PI * 2); g.clip(); g.drawImage(opt.logo, cx + cw - 216, cy + 74, 132, 132); g.restore();
       g.beginPath(); g.arc(cx + cw - 150, cy + 140, 68, 0, Math.PI * 2); g.lineWidth = 5; g.strokeStyle = "rgba(223,255,79,.6)"; g.stroke(); }
     // nome
-    scrivi(g, a.giocatore.nome.toUpperCase(), cx + cw / 2, cy + 520, 900, 120, BIANCO, "center", cw - 120, 60);
-    const liv = opt.calib ? `IN CALIBRAZIONE · ${a.giocatore.partite_livello}/5 PARTITE` : `LIVELLO ${a.giocatore.livello}`;
-    scrivi(g, liv, cx + cw / 2, cy + 590, 800, 40, PALLA, "center", cw - 120);
-    g.fillStyle = "rgba(244,247,255,.3)"; g.fillRect(cx + 90, cy + 640, cw - 180, 3);
+    scrivi(g, a.giocatore.nome.toUpperCase(), cx + cw / 2, cy + 520, 900, 120, T.testo, "center", cw - 120, 60);
+    const liv = T.speciale && T.motivo ? T.motivo.toUpperCase() : opt.calib ? `LIVELLO ${a.giocatore.livello} PROVVISORIO · ${a.giocatore.partite_livello}/5` : `LIVELLO ${a.giocatore.livello}`;
+    scrivi(g, liv, cx + cw / 2, cy + 590, 800, 40, T.acc, "center", cw - 120);
+    g.fillStyle = T.sotto; g.globalAlpha = 0.5; g.fillRect(cx + 90, cy + 640, cw - 180, 3); g.globalAlpha = 1;
     // attributi su due colonne
     ATTR.forEach(([k, et], i) => {
       const col = i % 2, row = Math.floor(i / 2), x = cx + 110 + col * ((cw - 180) / 2), y = cy + 780 + row * 150;
-      scrivi(g, String(a.attributi[k]), x, y, 900, 110, a.attributi[k] >= 80 ? PALLA : BIANCO);
-      scrivi(g, et, x + 132, y - 18, 800, 34, GRIGIO, "left", (cw - 180) / 2 - 150, 24);
+      scrivi(g, String(a.attributi[k]), x, y, 900, 110, a.attributi[k] >= 80 ? T.acc : T.testo);
+      scrivi(g, et, x + 132, y - 18, 800, 34, T.sotto, "left", (cw - 180) / 2 - 150, 24);
     });
     invito(g, "E LA TUA CARTA QUANTO VALE?");
     return cv;
   };
   window.disegnaCarta.ATTR = ATTR;
+  window.disegnaCarta.TEMI = TEMI;
 
   // ---- Wrapped del mese (storia 1080×1920): w = risultato di wrapped(), opt = { logo, foto, mese, dl, giorno }
   window.disegnaWrapped = function (w, opt) {
