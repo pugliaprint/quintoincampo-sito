@@ -1,0 +1,135 @@
+/* Tabellino · by Quinto in Campo — stile: lo stesso del sito (blu notte, giallo palla, Barlow Condensed corsivo), grande e leggibile all'aperto */
+@font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(../font/barlow-500.woff2) format('woff2')}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(../font/barlow-600.woff2) format('woff2')}
+@font-face{font-family:Barlow;font-weight:700;font-display:swap;src:url(../font/barlow-700.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-weight:800;font-style:italic;font-display:swap;src:url(../font/bc-800i.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-weight:900;font-style:italic;font-display:swap;src:url(../font/bc-900i.woff2) format('woff2')}
+
+:root{
+  --navy:#0B1838; --notte:#071026; --pannello:#0f1f4a; --bordo:#22356a; --campo:#1E5BD8; --palla:#DFFF4F;
+  --bianco:#F4F7FF; --grigio:#9FB0D9; --testo2:#C9D4F0; --rosso:#FF5B4A; --verde:#3BE08F; --arancio:#FF9A4D;
+  --cond:'Barlow Condensed','Arial Narrow',sans-serif; --corpo:Barlow,system-ui,-apple-system,'Segoe UI',sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0}
+html{background:var(--notte)}
+body{background:var(--notte);color:var(--bianco);font:500 17px/1.45 var(--corpo);-webkit-font-smoothing:antialiased;min-height:100vh;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+a{color:var(--palla)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--palla);outline-offset:2px}
+[hidden]{display:none!important}
+
+.testata{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;
+  background:rgba(7,16,38,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--bordo)}
+.marchio{display:flex;align-items:center;gap:9px;text-decoration:none;color:var(--bianco)}
+.marchio img{border-radius:8px}
+.marchio span{font:900 italic 22px/1 var(--cond);text-transform:uppercase;letter-spacing:.01em}
+.marchio small{display:block;font:600 11px/1.2 var(--corpo);letter-spacing:.06em;text-transform:none;color:var(--grigio)}
+.menu{display:flex;gap:2px}
+.menu a{color:var(--grigio);text-decoration:none;font:700 15px/1 var(--corpo);padding:9px 10px;border-radius:8px}
+.menu a.attivo{color:var(--navy);background:var(--palla)}
+
+.vista{max-width:560px;margin:0 auto;padding:20px 16px 110px;display:flex;flex-direction:column;gap:16px}
+.carico{color:var(--grigio);text-align:center;padding:60px 0}
+h1,.titolo{font:900 italic clamp(34px,9vw,46px)/.95 var(--cond);text-transform:uppercase;letter-spacing:-.01em}
+h1 em,.titolo em{font-style:inherit;color:var(--palla)}
+h2{font:800 italic 26px/1 var(--cond);text-transform:uppercase}
+.sotto{color:var(--testo2)}
+.nota{color:var(--grigio);font-size:14px}
+.occhiello{align-self:flex-start;font:800 italic 14px/1 var(--cond);letter-spacing:.12em;text-transform:uppercase;background:var(--palla);color:var(--navy);padding:6px 10px 5px;transform:skewX(-10deg)}
+
+.scheda{background:var(--pannello);border:1px solid var(--bordo);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.scheda.chiara{background:var(--bianco);color:var(--navy);border-color:var(--bianco)}
+.riga{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.riga.fra{justify-content:space-between}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:12px 20px;border-radius:12px;border:2px solid var(--palla);
+  background:var(--palla);color:var(--navy);font:800 italic 21px/1 var(--cond);letter-spacing:.04em;text-transform:uppercase;text-decoration:none;cursor:pointer;width:100%}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.vuoto{background:transparent;color:var(--palla)}
+.btn.verde{background:var(--verde);border-color:var(--verde)}
+.btn.rosso{background:transparent;border-color:var(--rosso);color:var(--rosso)}
+.btn.wa{background:#25D366;border-color:#25D366;color:#06301a}
+.btn.piccolo{min-height:40px;font-size:17px;padding:8px 14px;width:auto}
+.fisso{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--notte) 30%)}
+.fisso .btn{max-width:528px;margin:0 auto;display:flex}
+
+label.campo{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:15px;color:var(--testo2)}
+input[type=text],input[type=email],input[type=date],input[inputmode],select{width:100%;min-height:52px;padding:12px 14px;border-radius:12px;border:2px solid var(--bordo);background:var(--notte);font-size:18px}
+input:focus,select:focus{border-color:var(--palla);outline:none}
+.codice-otp{font:900 italic 40px/1 var(--cond)!important;letter-spacing:.4em;text-align:center}
+.scelte{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}
+.scelte button{min-height:48px;border-radius:12px;border:2px solid var(--bordo);background:transparent;font-weight:700;cursor:pointer}
+.scelte button[aria-pressed=true]{border-color:var(--palla);background:rgba(223,255,79,.12);color:var(--palla)}
+.spunta{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--testo2)}
+.spunta input{width:22px;height:22px;margin-top:1px;accent-color:var(--palla);flex:none}
+
+/* scelta giocatori */
+.giocatore{display:flex;flex-direction:column;gap:8px}
+.giocatore .ruolo{font:800 italic 16px/1 var(--cond);letter-spacing:.1em;text-transform:uppercase;color:var(--grigio)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:2px solid var(--bordo);background:transparent;border-radius:999px;padding:7px 12px;font-weight:700;font-size:15px;cursor:pointer}
+.chip[aria-pressed=true]{border-color:var(--palla);color:var(--navy);background:var(--palla)}
+.chip.ospite::after{content:" · ospite";font-weight:500;opacity:.7}
+
+/* punteggio */
+.set{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:10px;align-items:center}
+.set .n{font:800 italic 18px/1 var(--cond);color:var(--grigio);text-transform:uppercase}
+.passo{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:4px}
+.passo button{height:48px;border-radius:12px;border:2px solid var(--bordo);background:transparent;font:800 26px/1 var(--corpo);cursor:pointer}
+.passo output{text-align:center;font:900 italic 44px/1 var(--cond);color:var(--palla);font-variant-numeric:tabular-nums}
+.tb{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--grigio)}
+.tb input{width:70px;min-height:40px;padding:6px;text-align:center;font-size:18px}
+
+/* tabellone risultato */
+.tabellone{display:grid;grid-template-columns:1fr repeat(var(--s),44px);background:var(--navy);border:2px solid var(--bordo);border-radius:14px;overflow:hidden}
+.tabellone>div{padding:12px 10px;border-bottom:1px solid var(--bordo);display:flex;align-items:center}
+.tabellone .nomi{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;font-weight:700;font-size:16px;line-height:1.2}
+.tabellone .nomi small{color:var(--grigio);font-weight:500;font-size:13px}
+.tabellone .g{justify-content:center;font:900 italic 30px/1 var(--cond);font-variant-numeric:tabular-nums;color:var(--grigio)}
+.tabellone .g.vinto{color:var(--palla)}
+.tabellone .g sup{font-size:13px;margin-left:1px}
+.tabellone .nomi.vince::before{content:"VINCONO";font:800 italic 12px/1 var(--cond);letter-spacing:.12em;color:var(--navy);background:var(--verde);padding:3px 6px 2px;border-radius:4px;margin-bottom:4px}
+.tabellone>div.ult{border-bottom:0}
+.stato{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:14px}
+.stato i{width:9px;height:9px;border-radius:50%;background:currentColor}
+.st-da_confermare{color:var(--arancio)} .st-confermata{color:var(--verde)} .st-contestata{color:var(--rosso)} .st-scaduta{color:var(--grigio)}
+
+/* liste */
+.lista{display:flex;flex-direction:column;gap:10px}
+.voce{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--pannello);border:1px solid var(--bordo);border-radius:14px;padding:12px 14px;text-decoration:none;color:var(--bianco)}
+.voce b{display:block;font-size:16px}
+.voce small{color:var(--grigio);font-size:13px}
+.voce .esito{font:900 italic 26px/1 var(--cond);color:var(--grigio)}
+.voce .esito.v{color:var(--verde)} .voce .esito.p{color:var(--rosso)}
+.voce.urgente{border-color:var(--arancio)}
+
+/* profilo */
+.livello{display:flex;align-items:flex-end;gap:14px}
+.livello b{font:900 italic 64px/.85 var(--cond);color:var(--palla);font-variant-numeric:tabular-nums}
+.livello span{font:800 italic 22px/1 var(--cond);text-transform:uppercase}
+.livello small{display:block;font:600 13px/1.2 var(--corpo);color:var(--grigio);text-transform:none}
+.numeri{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.numeri div{background:var(--navy);border:1px solid var(--bordo);border-radius:12px;padding:10px;text-align:center}
+.numeri b{display:block;font:900 italic 32px/1 var(--cond);font-variant-numeric:tabular-nums}
+.numeri span{font-size:12px;color:var(--grigio);font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.persona{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--bordo)}
+.persona:first-of-type{border-top:0}
+.persona .chi{font:800 italic 13px/1 var(--cond);letter-spacing:.1em;text-transform:uppercase;color:var(--grigio)}
+.persona b{font-size:17px}
+.grafico{width:100%;height:120px}
+.grafico path.linea{fill:none;stroke:var(--palla);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.grafico path.area{fill:rgba(223,255,79,.12)}
+.consiglio{border-left:5px solid var(--palla)}
+.consiglio a{font-weight:700}
+
+.classifica{counter-reset:p}
+.classifica .voce{counter-increment:p}
+.classifica .voce::before{content:counter(p);font:900 italic 26px/1 var(--cond);color:var(--grigio);width:26px}
+.classifica .voce .nome{flex:1}
+
+.avviso{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;max-width:calc(100% - 32px);
+  background:var(--bianco);color:var(--navy);font-weight:700;padding:12px 18px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.avviso.errore{background:var(--rosso);color:#fff}
+.vuoto-msg{text-align:center;color:var(--grigio);padding:20px 0}

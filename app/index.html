@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tabellino · by Quinto in Campo</title>
+<meta name="description" content="Segna le partite di padel con i tuoi amici, conferma i risultati su WhatsApp e guarda crescere il tuo livello.">
+<meta property="og:title" content="Tabellino · by Quinto in Campo">
+<meta property="og:description" content="Le partite di padel con i tuoi amici: risultati, livello e statistiche.">
+<meta property="og:image" content="https://quintoincampo.it/app/img/icona-512.png">
+<meta name="theme-color" content="#0B1838">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/icona-192.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tabellino">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="app.css?v=1">
+</head>
+<body>
+<header class="testata">
+  <a class="marchio" href="./"><img src="img/icona-192.png" alt="" width="32" height="32"><span>Tabellino<small>by Quinto in Campo</small></span></a>
+  <nav class="menu" id="menu" hidden>
+    <a href="#/" data-v="home">Partite</a>
+    <a href="#/profilo" data-v="profilo">Profilo</a>
+    <a href="#/giri" data-v="giri">Giri</a>
+  </nav>
+</header>
+<main id="vista" class="vista" aria-live="polite"><p class="carico">Un attimo…</p></main>
+<div class="avviso" id="avviso" role="status" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
+<script src="config.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>
