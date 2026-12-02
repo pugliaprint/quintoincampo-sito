@@ -94,7 +94,7 @@ body.fase-fallo .timbro.fallo,body.fase-buono .timbro.buono{opacity:1;transform:
 .menu a:hover{background:rgba(244,247,255,.1)}
 .menu .menu-cta{background:var(--palla);color:var(--navy)}
 .menu .menu-cta:hover{background:#ecff8a}
-@media(max-width:760px){.menu a:not(.menu-cta){display:none}}
+@media(max-width:760px){.menu a:not(.menu-cta){display:none}.menu .solo-largo{display:none}}
 
 /* ---------- le tappe del punto ---------- */
 main{position:relative;z-index:3}
