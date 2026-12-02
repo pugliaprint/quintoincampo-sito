@@ -280,3 +280,24 @@ input[type=search]{width:100%;min-height:52px;padding:12px 14px;border-radius:12
 .wr-persona b{font:900 italic clamp(40px,11vw,58px)/.95 var(--cond);text-transform:uppercase}
 .wr-persona span{color:var(--testo2)}
 .wr-due{display:flex;flex-direction:column;gap:26px}
+
+/* ---------- campanella e notifiche ---------- */
+.azioni-testa{display:flex;gap:8px}
+.campanella{position:relative;text-decoration:none}
+.campanella b{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--rosso);color:#fff;font:800 12px/20px var(--corpo);text-align:center}
+.notifiche{display:flex;flex-direction:column;gap:8px}
+.notifica{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:var(--pannello);border:1px solid var(--bordo);text-decoration:none;color:var(--bianco)}
+.notifica.nuova{border-color:var(--palla);box-shadow:inset 4px 0 0 var(--palla)}
+.notifica span{font-size:22px;line-height:1.2}
+.notifica p{margin:0;font-size:16px}
+.notifica small{color:var(--grigio)}
+
+/* ---------- traguardi ---------- */
+.badge-griglia{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.badge{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;padding:12px 6px;border-radius:14px;background:rgba(223,255,79,.08);border:1px solid rgba(223,255,79,.35)}
+.badge span{font-size:30px;line-height:1}
+.badge b{font:900 italic 16px/1.05 var(--cond);text-transform:uppercase}
+.badge small{font-size:11px;color:var(--grigio);line-height:1.25}
+.badge.spento{background:transparent;border-color:var(--bordo)}
+.badge.spento span{filter:grayscale(1);opacity:.35}
+.badge.spento b{color:var(--grigio)}

@@ -1,6 +1,6 @@
 // Tabellino · by Quinto in Campo — l'app (PWA, JavaScript senza framework).
 // Dati: Supabase (progetto "Tabellino"). Le scritture passano SOLO dalle funzioni del database (rpc), che fanno i controlli.
-// Pagine (hash): #/ partite · #/nuova · #/p/CODICE · #/profilo[/id] · #/giri · #/giro/ID · #/g/CODICE (invito) · #/impostazioni
+// Pagine (hash): #/notifiche · #/wrapped[/AAAA-MM] · #/amici · #/ partite · #/nuova · #/p/CODICE · #/profilo[/id] · #/giri · #/giro/ID · #/g/CODICE (invito) · #/impostazioni
 (function () {
   "use strict";
   const C = window.TAB;
@@ -151,6 +151,9 @@
     document.body.classList.toggle("con-menu", !!(IO && IO.profilo));
     $("#ingranaggio").hidden = !(IO && IO.profilo);
     $("#ingranaggio").classList.toggle("attivo", v === "impostazioni");
+    $("#campanella").hidden = !(IO && IO.profilo);
+    $("#campanella").classList.toggle("attivo", v === "notifiche");
+    if (IO && IO.profilo && v !== "notifiche") contaNotifiche();
     $$("#menu a").forEach((a) => a.classList.toggle("attivo", a.dataset.v === (v || "home")));
     window.scrollTo(0, 0);
     try {
@@ -166,6 +169,7 @@
       if (v === "giri") return await vGiri();
       if (v === "amici") return await vAmici();
       if (v === "wrapped") return await vWrapped(arg || null);
+      if (v === "notifiche") return await vNotifiche();
       if (v === "giro" && arg) return await vGiro(arg);
       if (v === "impostazioni") return vImpostazioni();
       return await vHome();
@@ -570,7 +574,7 @@
     }).join("")}</div>`;
   }
   async function vProfilo(id) {
-    const [s, a] = await Promise.all([rpc("statistiche", { p_giocatore: id }), rpc("analisi", { p_giocatore: id })]);
+    const [s, a, bdg] = await Promise.all([rpc("statistiche", { p_giocatore: id }), rpc("analisi", { p_giocatore: id }), rpc("badge_di", { p_giocatore: id }).catch(() => [])]);
     const gi = s.giocatore, mio = IO.giocatore && gi.id === IO.giocatore.id;
     const { data: fg } = await sb.from("giocatori").select("foto").eq("id", gi.id).maybeSingle();
     a.giocatore.foto = fg && fg.foto;
@@ -592,6 +596,7 @@
         <div><b>${s.set_vinti}-${s.set_persi}</b><span>Set</span></div><div><b>${s.game_vinti}-${s.game_persi}</b><span>Game</span></div><div><b>${s.partite ? s.serie.n : 0}</b><span>${{ vittorie: "Vittorie di fila", pareggi: "Pareggi di fila" }[s.serie.tipo] || "Sconfitte di fila"}</span></div>
       </div>
       ${mio ? `<a class="wr-invito" href="#/wrapped/${meseChiave(new Date())}"><span>🎁</span><div><b>Il tuo mese su Tabellino</b><small>Il Wrapped di ${meseNome(meseChiave(new Date()))} e dei mesi passati</small></div><i>›</i></a>` : ""}
+      ${traguardi(bdg, mio)}
       <h2>Forma</h2>${forma(a)}
       <div class="scheda"><div class="riga fra"><h2>Livello</h2>${a.record ? `<span class="nota">record ${a.record}</span>` : ""}</div>${grafLivello(a)}
         <p class="nota legenda"><i class="f-V"></i> vinta <i class="f-P"></i> persa <i class="f-N"></i> pari</p></div>
@@ -679,6 +684,50 @@
       if (!IO || !IO.profilo) { memo.set("dopo", "#/g/" + cod); return vai("#/"); }
       try { const id = await rpc("entra_giro", { p_codice: cod }); avviso("Sei dentro!"); vai("#/giro/" + id); } catch (er) { avviso(errore(er), true); }
     };
+  }
+
+  // ---------- traguardi ----------
+  const BADGE = [
+    ["prima_vittoria", "🏆", "Prima vittoria", "Vinci la tua prima partita"],
+    ["partite_10", "🎾", "10 partite", "Gioca 10 partite confermate"],
+    ["serie_5", "🔥", "In fiamme", "5 vittorie di fila"],
+    ["rimonta", "🔄", "Rimonta", "Vinci dopo aver perso il primo set"],
+    ["cappotto", "🧥", "Cappotto", "Vinci un set 6-0"],
+    ["impresa", "⚡", "Impresa", "Vinci da sfavorito (meno del 35% nel pronostico)"],
+    ["re_tiebreak", "👑", "Re del tie-break", "Vinci 5 set al tie-break"],
+    ["coppia_fissa", "🤝", "Coppia fissa", "10 partite con lo stesso compagno"],
+    ["mese_imbattuto", "🛡️", "Mese da imbattuto", "Almeno 5 partite in un mese senza sconfitte"],
+    ["partite_50", "💪", "50 partite", "Gioca 50 partite confermate"],
+    ["partite_100", "💯", "100 partite", "Gioca 100 partite confermate"],
+    ["livello_buono", "📈", "Livello Buono", "Arriva a 1100 di livello"],
+    ["livello_avanzato", "🚀", "Livello Avanzato", "Arriva a 1250 di livello"],
+    ["livello_fortissimo", "💎", "Fortissimo", "Arriva a 1400 di livello"],
+  ];
+  function traguardi(bdg, mio) {
+    const presi = new Map((bdg || []).map((b) => [b.tipo, b.quando]));
+    const lista = mio ? BADGE : BADGE.filter((b) => presi.has(b[0]));
+    if (!lista.length) return "";
+    return `<div class="scheda"><div class="riga fra"><h2>Traguardi</h2><span class="nota">${presi.size} su ${BADGE.length}</span></div>
+      <div class="badge-griglia">${lista.map(([k, ico, tit, desc]) => {
+        const q = presi.get(k);
+        return `<div class="badge${q ? "" : " spento"}" title="${esc(desc)}"><span>${ico}</span><b>${tit}</b><small>${q ? "il " + dataIt(q.slice(0, 10)) : esc(desc)}</small></div>`;
+      }).join("")}</div></div>`;
+  }
+
+  // ---------- notifiche ----------
+  async function contaNotifiche() {
+    const { count } = await sb.from("notifiche").select("id", { count: "exact", head: true }).eq("letta", false);
+    const b = $("#n-notifiche"); b.hidden = !count; b.textContent = count > 9 ? "9+" : count || "";
+  }
+  async function vNotifiche() {
+    const { data, error } = await sb.from("notifiche").select("*").order("creata", { ascending: false }).limit(50);
+    if (error) throw error;
+    const ico = { da_confermare: "⏳", confermata: "✅", contestata: "⚠️", badge: "🏆", amico: "🤝" };
+    const quando = (t) => { const m = Math.round((Date.now() - new Date(t)) / 60000); return m < 60 ? Math.max(1, m) + " min fa" : m < 1440 ? Math.round(m / 60) + " ore fa" : dataIt(t.slice(0, 10)); };
+    vista.innerHTML = `<p class="occhiello">Avvisi</p><h1>Notifiche</h1>
+      ${data.length ? `<div class="notifiche">${data.map((n) => `<a class="notifica${n.letta ? "" : " nuova"}" href="${esc(n.link || "#/")}"><span>${ico[n.tipo] || "🔔"}</span><div><p>${esc(n.testo)}</p><small>${quando(n.creata)}</small></div></a>`).join("")}</div>`
+        : `<div class="scheda"><p>Ancora niente. Qui trovi le partite da confermare, i punti presi e i traguardi sbloccati.</p></div>`}`;
+    if (data.some((n) => !n.letta)) { await rpc("segna_lette"); $("#n-notifiche").hidden = true; }
   }
 
   // ---------- Wrapped del mese ----------
