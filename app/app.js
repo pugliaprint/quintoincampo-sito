@@ -36,6 +36,19 @@
   const oggi = () => new Date().toLocaleDateString("sv-SE");
   const pct = (v, n) => (n ? Math.round((v / n) * 100) : 0);
   const livelloNome = (l) => (l < 900 ? "Principiante" : l < 1100 ? "Intermedio" : l < 1250 ? "Buono" : l < 1400 ? "Avanzato" : "Fortissimo");
+  // ---------- dove gira l'app ----------
+  const UA = navigator.userAgent;
+  const IOS = /iphone|ipad|ipod/i.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+  const ANDROID = /android/i.test(UA);
+  const TEL = IOS || ANDROID;
+  const INSTALLATA = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const IN_APP = /FBAN|FBAV|Instagram|Line\/|TikTok|musical_ly|Snapchat/i.test(UA);
+  const PUSH_OK = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  const VERSIONE = (($('script[src*="app.js"]') || {}).src || "").replace(/.*v=/, "");
+  let promptInstalla = null;
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); promptInstalla = e; });
+  // su iPhone il link al manifest fa usare a Safari un indirizzo fisso: senza, l'icona sulla Home apre l'indirizzo attuale (col codice "ponte")
+  if (IOS && !INSTALLATA) { const m = $('link[rel="manifest"]'); if (m) m.remove(); }
   const vai = (h) => { if (location.hash === h) mostra(); else location.hash = h; };
   const linkPartita = (cod) => C.APP_URL + "?p=" + cod;
   const linkGiro = (cod) => C.APP_URL + "?g=" + cod;
@@ -186,6 +199,7 @@
       if (v === "amici") return await vAmici();
       if (v === "wrapped") return await vWrapped(arg || null);
       if (v === "notifiche") return await vNotifiche();
+      if (v === "installa") return await vInstalla();
       if (v === "giro" && arg) return await vGiro(arg);
       if (v === "impostazioni") return vImpostazioni();
       return await vHome();
@@ -268,7 +282,8 @@
       try {
         await rpc("salva_profilo", leggiProfilo(e.target)); await carica();
         if (foto.blob) { try { await caricaFoto(foto.blob); } catch (er) { avviso("Profilo pronto, ma la foto non è stata caricata: riprova dalle impostazioni.", true); } }
-        avviso("Profilo pronto!"); mostra();
+        avviso("Profilo pronto!");
+        if (TEL && !INSTALLATA && !memo.get("dopo")) vai("#/installa"); else mostra();
       } catch (er) { avviso(errore(er), true); }
     };
   }
@@ -299,6 +314,9 @@
         <p><b>Vuoi migliorare partita dopo partita?</b> Una volta a settimana l'errore da circolo da evitare e le nostre guide. Niente spam, ti cancelli quando vuoi.</p>
         <button class="btn" id="consenso-si">Sì: mandatemi ogni tanto le guide e i consigli di Quinto in Campo</button>
         <button class="btn vuoto" id="consenso-no" style="color:var(--navy);border-color:var(--navy)">No, grazie</button></div>` : ""}
+      ${TEL && !INSTALLATA ? `<a class="wr-invito installa-invito" href="#/installa"><span>📲</span><div><b>Metti Tabellino sulla Home</b><small>Si apre come un'app, ti avvisa delle partite e non ti chiede più il codice</small></div><i>›</i></a>` : ""}
+      ${INSTALLATA && PUSH_OK && Notification.permission === "default" && !memo.get("push_no") ? `<div class="scheda chiara" id="chiedi-push"><p><b>🔔 Attiva le notifiche</b><br>Ti avvisiamo quando un amico segna una partita con te, quando viene confermata e quando sblocchi un traguardo.</p>
+        <button class="btn" id="push-si">Attiva le notifiche</button><button class="btn vuoto" id="push-no" style="color:var(--navy);border-color:var(--navy)">Non ora</button></div>` : ""}
       ${!g.foto ? `<a class="wr-invito" href="#/impostazioni"><span>📷</span><div><b>Aggiungi la tua foto</b><small>La vedono gli amici e compare sulla tua carta giocatore</small></div><i>›</i></a>` : ""}
       ${conWrapped ? `<a class="wr-invito" href="#/wrapped/${mp}"><span>🎁</span><div><b>Il tuo ${meseNome(mp)} su Tabellino</b><small>Partite, compagno del mese, bestia nera e livello: guardalo e condividilo</small></div><i>›</i></a>` : ""}
       ${daFare.length ? `<h2>Da confermare</h2><div class="lista">${daFare.map((p) => voce(p).replace('class="voce"', 'class="voce urgente"')).join("")}</div>` : ""}
@@ -306,6 +324,10 @@
       <h2>Le tue partite</h2>
       ${partite.length ? `<div class="lista">${partite.filter((p) => !daFare.includes(p) && !attesa.includes(p)).map(voce).join("")}</div>` : `<div class="scheda"><p>Non hai ancora partite. Segna la prima: ci vogliono 30 secondi, e gli amici che non sono iscritti li aggiungi solo col nome.</p></div>`}
       <div class="fisso"><a class="btn" href="#/nuova">+ Nuova partita</a></div>`;
+    if ($("#push-si")) {
+      $("#push-si").onclick = async () => { if (await attivaPush()) $("#chiedi-push").remove(); };
+      $("#push-no").onclick = () => { memo.set("push_no", "1"); $("#chiedi-push").remove(); };
+    }
     const si = $("#consenso-si"); if (si) {
       si.onclick = async () => { try { await rpc("registra_consenso", { p_consenso: true, p_fonte: "dopo_partita" }); await carica(); avviso("Fatto! Il primo consiglio arriva presto."); mostra(); } catch (er) { avviso(errore(er), true); } };
       $("#consenso-no").onclick = () => { memo.set("consenso_no", "1"); $("#chiedi-consenso").remove(); };
@@ -418,7 +440,7 @@
 
     $("#salva").onclick = async () => {
       if (!sel.compagno || !sel.a1 || !sel.a2) return avviso("Scegli il compagno e i due avversari", true);
-      // qualsiasi punteggio va bene (a tempo si chiude anche 4-4): il vincitore lo decide il database, o è pareggio
+      // qualsiasi punteggio va bene: vince chi ha più set; set pari = pareggio, a meno che l ultimo set sia rimasto a metà con una squadra avanti (lo decide il database)
       const lato = $("[data-campo=lato] [aria-pressed=true]");
       const circolo = $("#circolo").value.trim();
       const p = {
@@ -715,6 +737,83 @@
     } catch (e) {}
   }
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") controllaVersione(); });
+  window.addEventListener("pageshow", (e) => { if (e.persisted) controllaVersione(); });
+
+  // ---------- metti l'app sulla Home ----------
+  const ICO_CONDIVIDI = `<svg class="ico-ios" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M6 10H5v11h14V10h-1"/></svg>`;
+  async function vInstalla() {
+    let corpo;
+    if (INSTALLATA) {
+      corpo = `<div class="scheda"><p><b>Fatto: stai già usando l'app dalla Home.</b> 🎉</p></div>${bloccoPush()}`;
+    } else if (IN_APP) {
+      corpo = `<div class="scheda"><p><b>Sei dentro ${/Instagram/i.test(UA) ? "Instagram" : /FBAN|FBAV/i.test(UA) ? "Facebook" : "un'altra app"}:</b> da qui non si può aggiungere alla Home.</p>
+        <ol class="passi"><li>Tocca <b>•••</b> in alto a destra</li><li>Scegli <b>Apri nel browser</b> (o «Apri in Safari»)</li><li>Torna qui e segui i passaggi</li></ol>
+        <button class="btn vuoto" data-copia="${esc(C.APP_URL)}">Copia il link dell'app</button></div>`;
+    } else if (ANDROID) {
+      corpo = promptInstalla
+        ? `<div class="scheda"><p>Un tocco e Tabellino è sulla Home del telefono, come un'app vera.</p><button class="btn" id="installa-ora">📲 Installa Tabellino</button></div>`
+        : `<div class="scheda"><ol class="passi"><li>Tocca <b>⋮</b> in alto a destra in Chrome</li><li>Scegli <b>Installa app</b> (o «Aggiungi a schermata Home»)</li><li>Conferma con <b>Installa</b></li></ol></div>`;
+    } else if (IOS) {
+      // codice "ponte": l'icona sulla Home apre questo indirizzo e l'app entra da sola, senza rifare il codice via email
+      if (IO && IO.profilo && !location.search.includes("ponte=")) {
+        try { const cod = await rpc("crea_ponte"); history.replaceState(null, "", location.pathname + "?ponte=" + cod + "#/installa"); } catch (e) {}
+      }
+      corpo = `<div class="scheda"><ol class="passi">
+          <li>Tocca il tasto <b>Condividi</b> ${ICO_CONDIVIDI} nella barra di Safari<small>Sugli iPhone più recenti è dentro il tasto <b>•••</b> in basso a destra</small></li>
+          <li>Scorri e tocca <b>Aggiungi alla schermata Home</b><small>Se non lo vedi, tocca prima «Mostra altro»</small></li>
+          <li>Tocca <b>Aggiungi</b> in alto a destra</li>
+          <li>Apri Tabellino <b>dall'icona sulla Home</b>: entri già col tuo account</li></ol></div>
+        <div class="freccia-giu" aria-hidden="true">↓</div>`;
+    } else {
+      corpo = `<div class="scheda"><p>Tabellino è fatto per il telefono: apri <b>quintoincampo.it/app</b> dal cellulare e mettilo sulla Home.</p></div>`;
+    }
+    vista.innerHTML = `<p class="occhiello">Installa</p><h1>Tabellino<br><em>sulla Home.</em></h1>
+      <p class="sotto">Si apre in un tocco come un'app, a schermo intero, ti avvisa quando un amico segna una partita con te e non ti chiede più il codice.</p>${corpo}`;
+    if ($("#installa-ora")) $("#installa-ora").onclick = async () => {
+      history.replaceState(null, "", location.pathname + "#/");
+      promptInstalla.prompt(); const r = await promptInstalla.userChoice; promptInstalla = null;
+      if (r.outcome === "accepted") avviso("Fatto! Trovi Tabellino sulla Home");
+    };
+    attivaBloccoPush();
+  }
+
+  // ---------- notifiche sul telefono ----------
+  const b64 = (t) => { const p = "=".repeat((4 - (t.length % 4)) % 4), r = atob((t + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(r, (c) => c.charCodeAt(0)); };
+  async function iscriviPush() {
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      const { data, error } = await sb.functions.invoke("push", { body: { azione: "chiave" } });
+      if (error || !data || !data.chiave) throw new Error("Notifiche non disponibili, riprova più tardi");
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(data.chiave) });
+    }
+    const j = sub.toJSON();
+    await rpc("salva_push", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
+  }
+  async function attivaPush() {
+    if (!PUSH_OK) { avviso(IOS && !INSTALLATA ? "Prima metti Tabellino sulla Home, poi attiva le notifiche dall'app" : "Questo telefono non supporta le notifiche", true); return false; }
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") { avviso("Notifiche non attivate: puoi cambiarlo dalle impostazioni del telefono", true); return false; }
+    try { await iscriviPush(); avviso("Notifiche attive 🔔"); return true; } catch (e) { avviso(errore(e), true); return false; }
+  }
+  async function disattivaPush() {
+    const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+    if (sub) { try { await rpc("togli_push", { p_endpoint: sub.endpoint }); } catch (e) {} await sub.unsubscribe(); }
+    avviso("Notifiche spente");
+  }
+  function bloccoPush() {
+    if (!PUSH_OK) return IOS && !INSTALLATA ? `<div class="scheda"><h2>Notifiche sul telefono</h2><p class="nota">Su iPhone le notifiche arrivano solo se Tabellino è sulla Home. <a href="#/installa">Mettilo sulla Home</a></p></div>` : "";
+    const st = Notification.permission;
+    return `<div class="scheda" id="blocco-push"><h2>Notifiche sul telefono</h2>
+      ${st === "denied" ? `<p class="nota">Le hai bloccate: per riattivarle vai nelle impostazioni del telefono → Notifiche → Tabellino.</p>`
+        : st === "granted" ? `<p class="nota">Attive: ti avvisiamo di partite da confermare, punti e traguardi.</p><button class="btn vuoto" id="push-off">Spegni le notifiche</button>`
+        : `<p class="nota">Ti avvisiamo quando un amico segna una partita con te, quando viene confermata e quando sblocchi un traguardo.</p><button class="btn" id="push-on">🔔 Attiva le notifiche</button>`}</div>`;
+  }
+  function attivaBloccoPush() {
+    const ridisegna = () => { const b = $("#blocco-push"); if (b) { b.outerHTML = bloccoPush(); attivaBloccoPush(); } };
+    if ($("#push-on")) $("#push-on").onclick = async () => { await attivaPush(); ridisegna(); };
+    if ($("#push-off")) $("#push-off").onclick = async () => { await disattivaPush(); memo.set("push_no", "1"); ridisegna(); };
+  }
 
   // ---------- traguardi ----------
   const BADGE = [
@@ -866,7 +965,10 @@
         <button class="btn rosso" id="cancella">Cancella il mio account</button>
         <p class="nota">Cancellando l'account le partite restano per gli altri, ma al posto del tuo nome compare «Giocatore uscito». <a href="https://quintoincampo.it/privacy.html" target="_blank" rel="noopener">Privacy</a></p>
       </div>
-      <p class="nota">Tabellino è un'app di <a href="https://quintoincampo.it" target="_blank" rel="noopener">Quinto in Campo</a>. Per installarla: dal browser, «Aggiungi a schermata Home».</p>`;
+      ${bloccoPush()}
+      ${TEL && !INSTALLATA ? `<a class="wr-invito installa-invito" href="#/installa"><span>📲</span><div><b>Metti Tabellino sulla Home</b><small>Come un'app vera, senza rifare il codice</small></div><i>›</i></a>` : ""}
+      <p class="nota">Tabellino è un'app di <a href="https://quintoincampo.it" target="_blank" rel="noopener">Quinto in Campo</a> · versione ${esc(VERSIONE)}</p>`;
+    attivaBloccoPush();
     attivaScelte(vista);
     attivaFoto(IO.profilo.nome, true);
     $("#f-prof").onsubmit = async (e) => {
@@ -896,11 +998,29 @@
       const h = q.get("p") ? "#/p/" + q.get("p") : q.get("g") ? "#/g/" + q.get("g") : "#/a/" + q.get("a");
       history.replaceState(null, "", location.pathname + h);
     }
+    const ponte = q.get("ponte");
+    if (ponte) {
+      history.replaceState(null, "", location.pathname + (location.hash && location.hash !== "#/installa" ? location.hash : "#/"));
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session && INSTALLATA) {
+        vista.innerHTML = `<p class="carico">Entro col tuo account…</p>`;
+        try {
+          const { data } = await sb.functions.invoke("ponte", { body: { codice: ponte } });
+          if (data && data.token_hash) await sb.auth.verifyOtp({ token_hash: data.token_hash, type: "magiclink" });
+        } catch (e) {}
+      }
+    }
     await carica();
     window.addEventListener("hashchange", mostra);
     sb.auth.onAuthStateChange(async (ev) => { if (ev === "SIGNED_OUT") { IO = null; } });
     mostra();
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {});
     controllaVersione();
+    // iPhone nel browser: l'indirizzo porta sempre un codice "ponte" fresco, così l'icona aggiunta alla Home entra senza rifare il codice
+    if (IOS && !INSTALLATA && IO && IO.profilo && !location.search.includes("ponte=")) {
+      rpc("crea_ponte").then((cod) => history.replaceState(null, "", location.pathname + "?ponte=" + cod + location.hash)).catch(() => {});
+    }
+    // notifiche già permesse: tengo aggiornato l'abbonamento di questo telefono
+    if (IO && IO.profilo && PUSH_OK && Notification.permission === "granted") iscriviPush().catch(() => {});
   })();
 })();

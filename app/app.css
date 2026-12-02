@@ -318,3 +318,15 @@ body.foglio-aperto{overflow:hidden}
 @keyframes velo{from{opacity:0}}
 @keyframes sale{from{transform:translateY(100%)}}
 @media (prefers-reduced-motion:reduce){.foglio,.foglio-box{animation:none}}
+
+/* ---------- metti sulla Home ---------- */
+.installa-invito{background:linear-gradient(120deg,#9fe0ff,var(--palla))}
+.passi{margin:0;padding:0;list-style:none;counter-reset:passo;display:flex;flex-direction:column;gap:14px}
+.passi li{counter-increment:passo;position:relative;padding-left:46px;font-size:17px;line-height:1.35}
+.passi li::before{content:counter(passo);position:absolute;left:0;top:-2px;width:32px;height:32px;border-radius:50%;background:var(--palla);color:var(--navy);
+  display:grid;place-items:center;font:900 italic 20px/1 var(--cond)}
+.passi small{display:block;color:var(--grigio);font-size:14px;margin-top:3px}
+.ico-ios{width:22px;height:22px;vertical-align:-4px;fill:none;stroke:#4da3ff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.freccia-giu{text-align:center;font:900 54px/1 var(--corpo);color:var(--palla);animation:giu 1.2s ease-in-out infinite}
+@keyframes giu{50%{transform:translateY(12px)}}
+@media (prefers-reduced-motion:reduce){.freccia-giu{animation:none}}
