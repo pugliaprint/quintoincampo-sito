@@ -47,8 +47,17 @@
   const VERSIONE = (($('script[src*="app.js"]') || {}).src || "").replace(/.*v=/, "");
   let promptInstalla = null;
   window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); promptInstalla = e; });
-  // su iPhone il link al manifest fa usare a Safari un indirizzo fisso: senza, l'icona sulla Home apre l'indirizzo attuale (col codice "ponte")
-  if (IOS && !INSTALLATA) { const m = $('link[rel="manifest"]'); if (m) m.remove(); }
+  // manifest solo fuori da iPhone: su iPhone fa usare a Safari un indirizzo fisso, mentre senza l'icona sulla Home apre l'indirizzo attuale (col codice "ponte")
+  if (!IOS) { const m = document.createElement("link"); m.rel = "manifest"; m.href = "manifest.webmanifest"; document.head.appendChild(m); }
+  // un solo codice "ponte" per pagina, messo nell'indirizzo che l'iPhone salverà sulla Home
+  let pontePromessa = null;
+  function assicuraPonte() {
+    if (!IOS || INSTALLATA || !IO || !IO.profilo) return Promise.resolve();
+    if (!pontePromessa) pontePromessa = rpc("crea_ponte")
+      .then((cod) => history.replaceState(null, "", location.pathname + "?ponte=" + cod + location.hash))
+      .catch(() => { pontePromessa = null; });
+    return pontePromessa;
+  }
   const vai = (h) => { if (location.hash === h) mostra(); else location.hash = h; };
   const linkPartita = (cod) => C.APP_URL + "?p=" + cod;
   const linkGiro = (cod) => C.APP_URL + "?g=" + cod;
@@ -191,6 +200,7 @@
       if (v === "a" && arg) return await vInvitoAmico(arg.toUpperCase());
       if (!IO) return vAccedi();
       if (!IO.profilo) return vProfiloNuovo();
+      assicuraPonte();
       const dopo = memo.get("dopo");
       if (dopo) { memo.set("dopo", null); return vai(dopo); }
       if (v === "nuova") return await vNuova();
@@ -755,9 +765,7 @@
         : `<div class="scheda"><ol class="passi"><li>Tocca <b>⋮</b> in alto a destra in Chrome</li><li>Scegli <b>Installa app</b> (o «Aggiungi a schermata Home»)</li><li>Conferma con <b>Installa</b></li></ol></div>`;
     } else if (IOS) {
       // codice "ponte": l'icona sulla Home apre questo indirizzo e l'app entra da sola, senza rifare il codice via email
-      if (IO && IO.profilo && !location.search.includes("ponte=")) {
-        try { const cod = await rpc("crea_ponte"); history.replaceState(null, "", location.pathname + "?ponte=" + cod + "#/installa"); } catch (e) {}
-      }
+      await assicuraPonte();
       corpo = `<div class="scheda"><ol class="passi">
           <li>Tocca il tasto <b>Condividi</b> ${ICO_CONDIVIDI} nella barra di Safari<small>Sugli iPhone più recenti è dentro il tasto <b>•••</b> in basso a destra</small></li>
           <li>Scorri e tocca <b>Aggiungi alla schermata Home</b><small>Se non lo vedi, tocca prima «Mostra altro»</small></li>
@@ -1017,9 +1025,7 @@
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {});
     controllaVersione();
     // iPhone nel browser: l'indirizzo porta sempre un codice "ponte" fresco, così l'icona aggiunta alla Home entra senza rifare il codice
-    if (IOS && !INSTALLATA && IO && IO.profilo && !location.search.includes("ponte=")) {
-      rpc("crea_ponte").then((cod) => history.replaceState(null, "", location.pathname + "?ponte=" + cod + location.hash)).catch(() => {});
-    }
+    assicuraPonte();
     // notifiche già permesse: tengo aggiornato l'abbonamento di questo telefono
     if (IO && IO.profilo && PUSH_OK && Notification.permission === "granted") iscriviPush().catch(() => {});
   })();
