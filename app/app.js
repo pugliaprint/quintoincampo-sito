@@ -41,6 +41,10 @@
   const linkGiro = (cod) => C.APP_URL + "?g=" + cod;
   const wa = (testo) => "https://wa.me/?text=" + encodeURIComponent(testo);
   const linkAmico = (cod) => C.APP_URL + "?a=" + cod;
+  const meseChiave = (d) => d.toLocaleDateString("sv-SE").slice(0, 7);
+  const mesePrima = () => { const d = new Date(); d.setDate(15); d.setMonth(d.getMonth() - 1); return meseChiave(d); };
+  const meseNome = (k) => new Date(k + "-15T12:00:00").toLocaleDateString("it-IT", { month: "long" });
+  const GIORNI = ["", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica"];
   const iniziali = (n) => String(n || "?").trim().split(/\s+/).map((x) => x[0]).slice(0, 2).join("").toUpperCase();
   const avatar = (nome, foto, cl) => (foto ? `<img class="avatar ${cl || ""}" src="${esc(foto)}" alt="" loading="lazy">` : `<span class="avatar ${cl || ""}" aria-hidden="true">${esc(iniziali(nome))}</span>`);
   // tasti di condivisione: immagine (storie, Instagram), WhatsApp, Telegram, Facebook, X, copia link
@@ -145,6 +149,8 @@
     const [v, arg] = h.split("/");
     $("#menu").hidden = !(IO && IO.profilo);
     document.body.classList.toggle("con-menu", !!(IO && IO.profilo));
+    $("#ingranaggio").hidden = !(IO && IO.profilo);
+    $("#ingranaggio").classList.toggle("attivo", v === "impostazioni");
     $$("#menu a").forEach((a) => a.classList.toggle("attivo", a.dataset.v === (v || "home")));
     window.scrollTo(0, 0);
     try {
@@ -159,6 +165,7 @@
       if (v === "profilo") return await vProfilo(arg || null);
       if (v === "giri") return await vGiri();
       if (v === "amici") return await vAmici();
+      if (v === "wrapped") return await vWrapped(arg || null);
       if (v === "giro" && arg) return await vGiro(arg);
       if (v === "impostazioni") return vImpostazioni();
       return await vHome();
@@ -264,6 +271,7 @@
     const g = IO.giocatore;
     const daFare = partite.filter((p) => ["da_confermare", "contestata"].includes(p.stato) && !p.conferme.some((c) => c.giocatore === g.id));
     const attesa = partite.filter((p) => p.stato === "da_confermare" && p.creata_da === IO.user.id);
+    const mp = mesePrima(), conWrapped = new Date().getDate() <= 10 && partite.some((p) => p.data.startsWith(mp) && ["confermata", "scaduta"].includes(p.stato));
     vista.innerHTML = `
       <div class="riga fra"><div class="riga">${avatar(IO.profilo.nome, g.foto, "medio")}<h1>Ciao<br><em>${esc(IO.profilo.nome)}</em></h1></div>
         <a class="voce" href="#/profilo" style="flex-direction:column;align-items:flex-end;gap:0"><small>Livello</small><b style="font:900 italic 34px/1 var(--cond);color:var(--palla)">${g.partite_livello >= 5 ? Math.round(g.livello) : "…"}</b><small>${g.partite_livello >= 5 ? livelloNome(g.livello) : `calibrazione ${g.partite_livello}/5`}</small></a></div>
@@ -271,6 +279,8 @@
         <p><b>Vuoi migliorare partita dopo partita?</b> Una volta a settimana l'errore da circolo da evitare e le nostre guide. Niente spam, ti cancelli quando vuoi.</p>
         <button class="btn" id="consenso-si">Sì: mandatemi ogni tanto le guide e i consigli di Quinto in Campo</button>
         <button class="btn vuoto" id="consenso-no" style="color:var(--navy);border-color:var(--navy)">No, grazie</button></div>` : ""}
+      ${!g.foto ? `<a class="wr-invito" href="#/impostazioni"><span>📷</span><div><b>Aggiungi la tua foto</b><small>La vedono gli amici e compare sulla tua carta giocatore</small></div><i>›</i></a>` : ""}
+      ${conWrapped ? `<a class="wr-invito" href="#/wrapped/${mp}"><span>🎁</span><div><b>Il tuo ${meseNome(mp)} su Tabellino</b><small>Partite, compagno del mese, bestia nera e livello: guardalo e condividilo</small></div><i>›</i></a>` : ""}
       ${daFare.length ? `<h2>Da confermare</h2><div class="lista">${daFare.map((p) => voce(p).replace('class="voce"', 'class="voce urgente"')).join("")}</div>` : ""}
       ${attesa.length ? `<h2>In attesa degli altri</h2><div class="lista">${attesa.map(voce).join("")}</div><p class="nota">Basta che confermi un avversario. Dopo 48 ore la partita conta lo stesso.</p>` : ""}
       <h2>Le tue partite</h2>
@@ -299,6 +309,7 @@
         <div class="campo"><span class="ruolo" style="font:800 italic 16px/1 var(--cond);letter-spacing:.1em;text-transform:uppercase;color:var(--grigio)">Tu giocavi a</span>
           <div class="scelte" data-campo="lato"><button type="button" data-v="destra" aria-pressed="${IO.profilo.lato === "destra"}">Destra</button><button type="button" data-v="sinistra" aria-pressed="${IO.profilo.lato === "sinistra"}">Sinistra</button></div></div>
       </form>
+      <div id="pronostico"></div>
       <div class="scheda"><div class="riga fra"><h2>Punteggio</h2><span class="nota">tocca il numero per sceglierlo</span></div><div id="sets"></div>
         <div class="riga"><button class="btn vuoto piccolo" type="button" id="piu-set">+ Set</button><button class="btn vuoto piccolo" type="button" id="meno-set">− Set</button></div></div>
       <div class="scheda">
@@ -318,6 +329,28 @@
           .map((g) => `<button type="button" class="chip${g.ospite ? " ospite" : ""}" data-id="${g.id}" aria-pressed="${sel[r] && sel[r].id === g.id}">${avatar(g.nome, g.foto, "mini")}${esc(g.nome)}${g.preferito ? " ★" : ""}</button>`).join("")
           || (q ? `<span class="nota">Nessuno in rubrica: «${esc(q)}» sarà aggiunto come nuovo giocatore.</span>` : `<span class="nota">La rubrica è vuota: scrivi il nome qui sotto.</span>`);
       });
+      aggiornaPronostico();
+    }
+    // pronostico: probabilità dai livelli (Elo del doppio) e punti in palio per te
+    function livDi(x) {
+      if (x && x.id) { const g = noti.find((y) => y.id === x.id); if (g) return { l: +(g.liv || 1000), calib: (g.partite_livello || 0) < 5, ospite: g.ospite, nome: g.nome }; }
+      return { l: 1000, calib: true, ospite: true, nome: x ? x.nome : "?" };
+    }
+    function aggiornaPronostico() {
+      const box = $("#pronostico"); if (!box) return;
+      if (!sel.compagno || !sel.a1 || !sel.a2) { box.innerHTML = ""; return; }
+      const io = { l: +IO.giocatore.livello, calib: IO.giocatore.partite_livello < 5, ospite: false }, c = livDi(sel.compagno), a1 = livDi(sel.a1), a2 = livDi(sel.a2);
+      const e = 1 / (1 + Math.pow(10, ((a1.l + a2.l) / 2 - (io.l + c.l) / 2) / 400)), pn = Math.round(e * 100);
+      const k = (IO.giocatore.partite_livello < 10 ? 40 : IO.giocatore.partite_livello < 50 ? 24 : 16) * ([c, a1, a2].some((x) => x.ospite) ? 0.5 : 1);
+      const su = Math.max(1, Math.round(k * (1 - e))), giu = Math.max(1, Math.round(k * e));
+      const noi = IO.profilo.nome + " / " + c.nome, loro = a1.nome + " / " + a2.nome;
+      const frase = pn >= 65 ? "Siete favoriti" : pn <= 35 ? "Sfavoriti: vincere sarebbe un'impresa" : "Partita aperta";
+      const testo = `Pronostico Tabellino: ${noi} ${pn}% – ${100 - pn}% ${loro}. Chi vince? 👉 ${C.APP_URL}`;
+      box.innerHTML = `<div class="scheda pron"><div class="riga fra"><h2>Pronostico</h2><span class="pron-frase">${frase}</span></div>
+        <div class="pron-barra" role="img" aria-label="Noi ${pn} per cento, loro ${100 - pn} per cento"><i style="--p:${pn}%"></i></div>
+        <div class="riga fra pron-num"><b>Noi ${pn}%</b><b>${100 - pn}% Loro</b></div>
+        <p class="nota">In palio per te: <b class="su">+${su}</b> se vincete, <b class="giu">−${giu}</b> se perdete${[io, c, a1, a2].some((x) => x.calib) ? ". Indicativo: qualcuno è ancora in calibrazione" : ""}.</p>
+        <a class="btn wa piccolo" href="${wa(testo)}" target="_blank" rel="noopener">Manda il pronostico su WhatsApp</a></div>`;
     }
     disegnaChips();
     ruoli.forEach(([r]) => {
@@ -558,6 +591,7 @@
         <div><b>${s.partite}</b><span>Partite</span></div><div><b>${s.vinte}</b><span>Vinte</span></div><div><b>${pct(s.vinte, s.partite)}%</b><span>Vittorie</span></div>
         <div><b>${s.set_vinti}-${s.set_persi}</b><span>Set</span></div><div><b>${s.game_vinti}-${s.game_persi}</b><span>Game</span></div><div><b>${s.partite ? s.serie.n : 0}</b><span>${{ vittorie: "Vittorie di fila", pareggi: "Pareggi di fila" }[s.serie.tipo] || "Sconfitte di fila"}</span></div>
       </div>
+      ${mio ? `<a class="wr-invito" href="#/wrapped/${meseChiave(new Date())}"><span>🎁</span><div><b>Il tuo mese su Tabellino</b><small>Il Wrapped di ${meseNome(meseChiave(new Date()))} e dei mesi passati</small></div><i>›</i></a>` : ""}
       <h2>Forma</h2>${forma(a)}
       <div class="scheda"><div class="riga fra"><h2>Livello</h2>${a.record ? `<span class="nota">record ${a.record}</span>` : ""}</div>${grafLivello(a)}
         <p class="nota legenda"><i class="f-V"></i> vinta <i class="f-P"></i> persa <i class="f-N"></i> pari</p></div>
@@ -645,6 +679,49 @@
       if (!IO || !IO.profilo) { memo.set("dopo", "#/g/" + cod); return vai("#/"); }
       try { const id = await rpc("entra_giro", { p_codice: cod }); avviso("Sei dentro!"); vai("#/giro/" + id); } catch (er) { avviso(errore(er), true); }
     };
+  }
+
+  // ---------- Wrapped del mese ----------
+  async function vWrapped(mese) {
+    mese = /^\d{4}-\d{2}$/.test(mese || "") ? mese : mesePrima();
+    const w = await rpc("wrapped", { p_mese: mese + "-01" });
+    const nm = meseNome(mese), d = new Date(mese + "-15T12:00:00"), prec = new Date(d), succ = new Date(d);
+    prec.setMonth(prec.getMonth() - 1); succ.setMonth(succ.getMonth() + 1);
+    const nav = `<div class="riga fra wr-nav"><a href="#/wrapped/${meseChiave(prec)}">‹ ${meseNome(meseChiave(prec))}</a>${succ <= new Date() ? `<a href="#/wrapped/${meseChiave(succ)}">${meseNome(meseChiave(succ))} ›</a>` : "<span></span>"}</div>`;
+    if (!w.partite) {
+      vista.innerHTML = `${nav}<p class="occhiello">Wrapped</p><h1>Il tuo<br><em>${nm}</em></h1><div class="scheda"><p>Nessuna partita confermata a ${nm}. Segnane una e il prossimo Wrapped sarà tuo.</p></div><a class="btn" href="#/nuova">+ Nuova partita</a>`;
+      return;
+    }
+    const pctv = pct(w.vinte, w.partite), dl = w.livello_fine != null && w.livello_inizio != null ? w.livello_fine - w.livello_inizio : null;
+    const sl = (cl, html) => `<section class="wr-slide ${cl}">${html}</section>`;
+    const persona = (x, riga) => `<div class="wr-persona">${avatar(x.nome, x.foto, "enorme")}<b>${esc(x.nome)}</b><span>${riga}</span></div>`;
+    const slides = [
+      sl("s1", `${avatar(w.nome, w.foto, "enorme")}<p class="wr-tag">Wrapped</p><h1>Il tuo<br><em>${nm}</em></h1><p class="wr-big">${w.partite}</p><p class="wr-sotto">${w.partite === 1 ? "partita giocata" : "partite giocate"} con ${w.giocati_con} ${w.giocati_con === 1 ? "persona" : "persone diverse"}</p>`),
+      sl("s2", `<p class="wr-tag">Risultati</p><p class="wr-vnp"><b class="v">${w.vinte}</b><span>V</span><b class="n">${w.pareggi}</b><span>N</span><b class="p">${w.perse}</b><span>P</span></p><p class="wr-sotto">Hai vinto il <b>${pctv}%</b> delle partite.<br>Set ${w.set_vinti}-${w.set_persi} · game ${w.game_vinti}-${w.game_persi}</p>`),
+      dl != null ? sl("s3", `<p class="wr-tag">Livello</p><p class="wr-liv"><span>${w.livello_inizio}</span><i>→</i><b>${w.livello_fine}</b></p><p class="wr-big ${dl >= 0 ? "su" : "giu"}">${dl >= 0 ? "+" : ""}${dl}</p><p class="wr-sotto">${dl > 0 ? "Un mese in salita." : dl < 0 ? "Un mese duro: il prossimo si riparte." : "Stabile come un muro."}</p>`) : "",
+      w.compagno ? sl("s4", `<p class="wr-tag">Compagno del mese</p>${persona(w.compagno, `${w.compagno.n} ${w.compagno.n === 1 ? "partita" : "partite"} insieme · ${w.compagno.v} vinte`)}`) : "",
+      w.bestia_nera || w.vittima ? sl("s5", `<p class="wr-tag">Rivali</p><div class="wr-due">${w.bestia_nera ? persona(w.bestia_nera, `bestia nera · ti ha battuto ${w.bestia_nera.p} ${w.bestia_nera.p === 1 ? "volta" : "volte"}`) : ""}${w.vittima ? persona(w.vittima, `vittima preferita · l'hai battuto ${w.vittima.v} ${w.vittima.v === 1 ? "volta" : "volte"}`) : ""}</div>`) : "",
+      sl("s6", `<p class="wr-tag">Carattere</p><p class="wr-big">${w.miglior_serie}</p><p class="wr-sotto">${w.miglior_serie === 1 ? "vittoria: la tua serie migliore" : "vittorie di fila: la tua serie migliore"}</p>${w.rimonte ? `<p class="wr-sotto"><b>${w.rimonte}</b> ${w.rimonte === 1 ? "rimonta" : "rimonte"} dopo aver perso il primo set</p>` : ""}`),
+      sl("s7", `<p class="wr-tag">Abitudini</p><h2 class="wr-h">Il ${GIORNI[w.giorno] || "weekend"} è il tuo giorno</h2>${w.circolo ? `<p class="wr-sotto">Casa tua: <b>${esc(w.circolo)}</b></p>` : ""}${w.partita_lunga ? `<p class="wr-sotto">La più lunga: <b>${w.partita_lunga.gm}-${w.partita_lunga.gl}</b> in game, il ${dataIt(w.partita_lunga.data)}${w.partita_lunga.esito === "V" ? ", e l'hai vinta" : ""}</p>` : ""}`),
+    ].filter(Boolean);
+    const cod = await rpc("mio_codice_amico");
+    const testo = `Il mio ${nm} su Tabellino: ${w.partite} partite, ${w.vinte} vinte${dl != null ? `, livello ${dl >= 0 ? "+" : ""}${dl}` : ""}. E il tuo mese com'è andato? 👉`;
+    vista.innerHTML = `${nav}<div class="wr">${slides.join("")}
+      <section class="wr-slide s8"><p class="wr-tag">Condividi</p><h2 class="wr-h">Mostra il tuo ${nm}</h2>${tastiCondividi(testo, linkAmico(cod), true)}</section></div>`;
+    $("[data-img]").onclick = () => condividiWrapped(w, nm, dl);
+  }
+  async function condividiWrapped(w, nm, dl) {
+    try { await Promise.all([document.fonts.load('900 italic 100px "Barlow Condensed"'), document.fonts.load('800 italic 40px "Barlow Condensed"')]); } catch (e) {}
+    const img = (src, cross) => new Promise((r) => { if (!src) return r(null); const im = new Image(); if (cross) im.crossOrigin = "anonymous"; im.onload = () => r(im); im.onerror = () => r(null); im.src = src; });
+    const [logo, foto] = await Promise.all([img("img/icona-192.png"), img(w.foto, true)]);
+    const cv = window.disegnaWrapped(w, { logo, foto, mese: nm, dl, giorno: GIORNI[w.giorno] });
+    const blob = await new Promise((r) => cv.toBlob(r, "image/png"));
+    const file = new File([blob], "tabellino-" + w.mese + ".png", { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], text: `Il mio ${nm} su Tabellino. ` + C.APP_URL }); return; } catch (e) { if (e.name === "AbortError") return; }
+    }
+    const l = document.createElement("a"); l.href = URL.createObjectURL(blob); l.download = file.name; l.click();
+    avviso("Immagine salvata: pubblicala nelle storie!");
   }
 
   // ---------- rubrica amici ----------

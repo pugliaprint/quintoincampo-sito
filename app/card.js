@@ -194,4 +194,53 @@
     return cv;
   };
   window.disegnaCarta.ATTR = ATTR;
+
+  // ---- Wrapped del mese (storia 1080×1920): w = risultato di wrapped(), opt = { logo, foto, mese, dl, giorno }
+  window.disegnaWrapped = function (w, opt) {
+    opt = opt || {};
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const g = cv.getContext("2d");
+    const sf = g.createLinearGradient(0, 0, W, H); sf.addColorStop(0, "#2a6cf0"); sf.addColorStop(0.5, "#12307a"); sf.addColorStop(1, NOTTE);
+    g.fillStyle = sf; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 7; i++) { g.fillStyle = `rgba(223,255,79,${0.06 - i * 0.007})`; g.beginPath(); g.moveTo(560 + i * 70, 0); g.lineTo(700 + i * 70, 0); g.lineTo(260 + i * 70, H); g.lineTo(120 + i * 70, H); g.fill(); }
+    let seme = 13; const rnd = () => ((seme = (seme * 16807) % 2147483647) / 2147483647);
+    g.fillStyle = "rgba(255,255,255,.035)"; for (let i = 0; i < 2600; i++) g.fillRect(rnd() * W, rnd() * H, 2, 2);
+    if (opt.logo) { g.save(); g.beginPath(); g.arc(118, 128, 46, 0, Math.PI * 2); g.clip(); g.drawImage(opt.logo, 72, 82, 92, 92); g.restore(); }
+    scrivi(g, "TABELLINO", 186, 136, 900, 62, BIANCO);
+    scrivi(g, "BY QUINTO IN CAMPO", 188, 172, 800, 28, PALLA);
+    // titolo e foto
+    scrivi(g, "IL MIO", 72, 330, 900, 90, BIANCO);
+    scrivi(g, (opt.mese || "").toUpperCase(), 66, 460, 900, 170, PALLA, "left", opt.foto ? 640 : W - 140, 90);
+    if (opt.foto) {
+      g.save(); g.beginPath(); g.arc(W - 200, 360, 130, 0, Math.PI * 2); g.clip(); g.drawImage(opt.foto, W - 330, 230, 260, 260); g.restore();
+      g.beginPath(); g.arc(W - 200, 360, 134, 0, Math.PI * 2); g.lineWidth = 10; g.strokeStyle = PALLA; g.stroke();
+    }
+    scrivi(g, w.nome.toUpperCase(), 72, 540, 800, 44, GRIGIO, "left", W - 144);
+    // riquadri dei numeri
+    const tiles = [
+      [String(w.partite), "PARTITE"], [String(w.vinte), "VINTE"], [Math.round((w.vinte / w.partite) * 100) + "%", "VITTORIE"],
+      [opt.dl == null ? "—" : (opt.dl >= 0 ? "+" : "") + opt.dl, "LIVELLO"], [String(w.miglior_serie), "SERIE MIGLIORE"], [`${w.set_vinti}-${w.set_persi}`, "SET"],
+    ];
+    tiles.forEach(([v, et], i) => {
+      const col = i % 3, row = Math.floor(i / 3), tw = (W - 144 - 40) / 3, x = 72 + col * (tw + 20), y = 600 + row * 250;
+      rr(g, x, y, tw, 230, 26); g.fillStyle = i === 3 && opt.dl != null ? (opt.dl >= 0 ? "rgba(59,224,143,.92)" : "rgba(255,91,74,.9)") : i === 1 ? PALLA : "rgba(5,12,32,.72)"; g.fill();
+      const scuro = i === 1 || (i === 3 && opt.dl != null);
+      scrivi(g, v, x + tw / 2, y + 140, 900, 110, scuro ? NAVY : BIANCO, "center", tw - 30, 50);
+      scrivi(g, et, x + tw / 2, y + 196, 800, 30, scuro ? NAVY : GRIGIO, "center", tw - 20, 18);
+    });
+    // persone e abitudini
+    let y = 1170;
+    const riga = (et, val) => {
+      if (!val) return;
+      rr(g, 72, y, W - 144, 110, 22); g.fillStyle = "rgba(5,12,32,.6)"; g.fill();
+      scrivi(g, et, 110, y + 46, 800, 30, GRIGIO);
+      scrivi(g, val.toUpperCase(), 110, y + 92, 900, 46, BIANCO, "left", W - 220, 26);
+      y += 128;
+    };
+    riga("COMPAGNO DEL MESE", w.compagno && `${w.compagno.nome} · ${w.compagno.v} vinte su ${w.compagno.n}`);
+    riga("BESTIA NERA", w.bestia_nera && `${w.bestia_nera.nome} · ${w.bestia_nera.p} sconfitte`);
+    riga("IL MIO GIORNO", opt.giorno && `il ${opt.giorno}${w.circolo ? " · " + w.circolo : ""}`);
+    invito(g, "E IL TUO MESE COM'È ANDATO?");
+    return cv;
+  };
 })();

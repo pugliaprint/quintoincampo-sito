@@ -235,3 +235,48 @@ input[type=search]{width:100%;min-height:52px;padding:12px 14px;border-radius:12
 .sc i{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font:900 20px/1 var(--corpo);font-style:normal;color:#fff}
 .sc-img i{background:linear-gradient(45deg,#f9a431,#e1306c 50%,#833ab4)} .sc-wa i{background:#25D366}
 .sc-tg i{background:#229ED9} .sc-fb i{background:#1877F2} .sc-x i{background:#000;border:1px solid #444} .sc-link i{background:var(--campo)}
+
+/* ---------- impostazioni sempre a portata ---------- */
+.ingranaggio{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--bordo);color:var(--grigio)}
+.ingranaggio svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ingranaggio.attivo{color:var(--navy);background:var(--palla);border-color:var(--palla)}
+
+/* ---------- pronostico ---------- */
+.pron-frase{font:800 italic 16px/1 var(--cond);letter-spacing:.06em;text-transform:uppercase;color:var(--palla)}
+.pron-barra{height:22px;border-radius:11px;background:var(--arancio);overflow:hidden;box-shadow:inset 0 0 0 2px rgba(0,0,0,.15)}
+.pron-barra i{display:block;height:100%;width:var(--p);background:linear-gradient(90deg,#b9db2a,var(--palla));border-right:3px solid var(--notte)}
+.pron-num b{font:900 italic 26px/1 var(--cond)}
+.pron-num b:first-child{color:var(--palla)} .pron-num b:last-child{color:var(--arancio)}
+.pron .su{color:var(--verde)} .pron .giu{color:var(--rosso)}
+
+/* ---------- Wrapped ---------- */
+.wr-invito{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;text-decoration:none;color:var(--navy);
+  background:linear-gradient(120deg,var(--palla),#9fe0ff);box-shadow:0 10px 30px rgba(223,255,79,.18)}
+.wr-invito span{font-size:28px}
+.wr-invito b{display:block;font:900 italic 21px/1.05 var(--cond);text-transform:uppercase}
+.wr-invito small{font-size:13px;font-weight:600}
+.wr-invito i{margin-left:auto;font:900 32px/1 var(--corpo);font-style:normal}
+.wr-nav a{color:var(--grigio);font-weight:700;text-decoration:none;text-transform:capitalize}
+.wr{display:flex;flex-direction:column;gap:14px}
+.wr-slide{min-height:68vh;border-radius:24px;padding:30px 22px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:12px;overflow:hidden;position:relative;
+  background:linear-gradient(150deg,#2a6cf0,#12307a 60%,#0B1838)}
+.wr-slide.s2{background:linear-gradient(150deg,#0f1f4a,#071026)}
+.wr-slide.s3{background:linear-gradient(150deg,#14532d,#0B1838)}
+.wr-slide.s4{background:linear-gradient(150deg,#5b2a86,#0B1838)}
+.wr-slide.s5{background:linear-gradient(150deg,#7a1f1f,#0B1838)}
+.wr-slide.s6{background:linear-gradient(150deg,#8a5a00,#0B1838)}
+.wr-slide.s7{background:linear-gradient(150deg,#0e5a73,#0B1838)}
+.wr-slide.s8{min-height:auto;background:var(--pannello)}
+.wr-tag{font:800 italic 15px/1 var(--cond);letter-spacing:.14em;text-transform:uppercase;background:var(--palla);color:var(--navy);padding:6px 10px 5px;transform:skewX(-10deg)}
+.wr-big{font:900 italic clamp(110px,34vw,170px)/.85 var(--cond);color:var(--palla);font-variant-numeric:tabular-nums}
+.wr-big.su{color:var(--verde)} .wr-big.giu{color:var(--rosso)}
+.wr-sotto{font-size:19px;color:var(--testo2)} .wr-sotto b{color:var(--bianco)}
+.wr-h{font:900 italic clamp(38px,10vw,54px)/.95 var(--cond);text-transform:uppercase}
+.wr-vnp{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.wr-vnp b{font:900 italic clamp(80px,22vw,120px)/.9 var(--cond)} .wr-vnp span{font:800 italic 26px/1 var(--cond);color:var(--grigio);margin-right:10px}
+.wr-vnp .v{color:var(--verde)} .wr-vnp .n{color:var(--arancio)} .wr-vnp .p{color:var(--rosso)}
+.wr-liv{display:flex;align-items:center;gap:14px;font:900 italic 54px/1 var(--cond)} .wr-liv span{color:var(--grigio)} .wr-liv i{font-style:normal;color:var(--grigio)}
+.wr-persona{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.wr-persona b{font:900 italic clamp(40px,11vw,58px)/.95 var(--cond);text-transform:uppercase}
+.wr-persona span{color:var(--testo2)}
+.wr-due{display:flex;flex-direction:column;gap:26px}
