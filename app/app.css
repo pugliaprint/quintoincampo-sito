@@ -346,3 +346,23 @@ body.foglio-aperto{overflow:hidden}
 .domanda.manca .scelte button{border-color:rgba(255,91,74,.6)}
 .partenza-invito{background:linear-gradient(120deg,var(--palla),#ffd36b)}
 .nota-liv{font-size:12px;color:var(--grigio)}
+
+/* ---------- obiettivi ---------- */
+.barra{height:10px;border-radius:5px;background:rgba(255,255,255,.08);overflow:hidden;margin:6px 0 2px}
+.barra i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#b9db2a,var(--palla));transition:width .6s ease}
+.barra.piccola{height:6px;width:100%;margin:6px 0 0}
+.barra-n{font-style:normal;font-size:11px;color:var(--grigio)}
+.serie-fuoco{font:900 italic 22px/1 var(--cond);color:var(--arancio);padding:4px 10px;border-radius:999px;background:rgba(255,154,77,.12)}
+.serie-fuoco.spenta{filter:grayscale(1);opacity:.6}
+.serie-rischio{color:var(--arancio);font-weight:700}
+.ob-lista{display:flex;flex-direction:column;gap:12px;margin-top:10px}
+.ob{display:flex;gap:12px;align-items:flex-start}
+.ob-ico{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--bordo);display:grid;place-items:center;color:var(--navy);font-weight:900;margin-top:2px}
+.ob.ok .ob-ico{background:var(--verde);border-color:var(--verde)}
+.ob.ok .barra i{background:var(--verde)}
+.ob-corpo{flex:1;min-width:0}
+.ob-corpo b{font-size:16px}
+.ob-corpo small{color:var(--grigio);font-size:12px}
+.ob-xp{flex:none;font:800 italic 14px/1 var(--cond);color:var(--palla);margin-left:8px}
+.ob.ok .ob-corpo b{color:var(--grigio);text-decoration:line-through}
+.ob-liv{margin-top:16px;padding-top:12px;border-top:1px solid var(--bordo);font-size:15px}

@@ -314,7 +314,7 @@
     return `<a class="voce" href="#/p/${p.codice}"><div><b>con ${esc(conMe)} vs ${esc(nomi(p, altri))}</b><small>${dataIt(p.data)}${p.circolo ? " · " + esc(p.circolo) : ""} · ${punteggio(p, m)}</small> ${p.stato !== "confermata" ? stato(p.stato) : ""}</div><span class="esito ${es}">${es === "v" ? "V" : es === "p" ? "P" : "="}</span></a>`;
   }
   async function vHome() {
-    const partite = await miePartite();
+    const [partite, ob] = await Promise.all([miePartite(), rpc("obiettivi").catch(() => null)]);
     const g = IO.giocatore;
     const daFare = partite.filter((p) => ["da_confermare", "contestata"].includes(p.stato) && !p.conferme.some((c) => c.giocatore === g.id));
     const attesa = partite.filter((p) => p.stato === "da_confermare" && p.creata_da === IO.user.id);
@@ -332,6 +332,7 @@
         <button class="btn" id="push-si">Attiva le notifiche</button><button class="btn vuoto" id="push-no" style="color:var(--navy);border-color:var(--navy)">Non ora</button></div>` : ""}
       ${!g.foto ? `<a class="wr-invito" href="#/impostazioni"><span>📷</span><div><b>Aggiungi la tua foto</b><small>La vedono gli amici e compare sulla tua carta giocatore</small></div><i>›</i></a>` : ""}
       ${conWrapped ? `<a class="wr-invito" href="#/wrapped/${mp}"><span>🎁</span><div><b>Il tuo ${meseNome(mp)} su Tabellino</b><small>Partite, compagno del mese, bestia nera e livello: guardalo e condividilo</small></div><i>›</i></a>` : ""}
+      ${obiettiviHTML(ob, g)}
       ${daFare.length ? `<h2>Da confermare</h2><div class="lista">${daFare.map((p) => voce(p).replace('class="voce"', 'class="voce urgente"')).join("")}</div>` : ""}
       ${attesa.length ? `<h2>In attesa degli altri</h2><div class="lista">${attesa.map(voce).join("")}</div><p class="nota">Basta che confermi un avversario. Dopo 48 ore la partita conta lo stesso.</p>` : ""}
       <h2>Le tue partite</h2>
@@ -625,7 +626,7 @@
     }).join("")}</div>`;
   }
   async function vProfilo(id) {
-    const [s, a, bdg] = await Promise.all([rpc("statistiche", { p_giocatore: id }), rpc("analisi", { p_giocatore: id }), rpc("badge_di", { p_giocatore: id }).catch(() => [])]);
+    const [s, a, bdg, obp] = await Promise.all([rpc("statistiche", { p_giocatore: id }), rpc("analisi", { p_giocatore: id }), rpc("badge_di", { p_giocatore: id }).catch(() => []), id ? null : rpc("obiettivi").catch(() => null)]);
     const gi = s.giocatore, mio = IO.giocatore && gi.id === IO.giocatore.id;
     const { data: fg } = await sb.from("giocatori").select("foto,rd").eq("id", gi.id).maybeSingle();
     a.giocatore.foto = fg && fg.foto; a.giocatore.rd = fg && fg.rd;
@@ -647,7 +648,7 @@
         <div><b>${s.set_vinti}-${s.set_persi}</b><span>Set</span></div><div><b>${s.game_vinti}-${s.game_persi}</b><span>Game</span></div><div><b>${s.partite ? s.serie.n : 0}</b><span>${{ vittorie: "Vittorie di fila", pareggi: "Pareggi di fila" }[s.serie.tipo] || "Sconfitte di fila"}</span></div>
       </div>
       ${mio ? `<a class="wr-invito" href="#/wrapped/${meseChiave(new Date())}"><span>🎁</span><div><b>Il tuo mese su Tabellino</b><small>Il Wrapped di ${meseNome(meseChiave(new Date()))} e dei mesi passati</small></div><i>›</i></a>` : ""}
-      ${traguardi(bdg, mio)}
+      ${traguardi(bdg, mio, obp && obp.traguardi)}
       <h2>Forma</h2>${forma(a)}
       <div class="scheda"><div class="riga fra"><h2>Livello</h2>${a.record ? `<span class="nota">record ${a.record}</span>` : ""}</div>${grafLivello(a)}
         <p class="nota legenda"><i class="f-V"></i> vinta <i class="f-P"></i> persa <i class="f-N"></i> pari</p></div>
@@ -912,15 +913,39 @@
     ["livello_avanzato", "🚀", "Livello Avanzato", "Arriva a 1250 di livello"],
     ["livello_fortissimo", "💎", "Fortissimo", "Arriva a 1400 di livello"],
   ];
-  function traguardi(bdg, mio) {
+  function traguardi(bdg, mio, prog) {
     const presi = new Map((bdg || []).map((b) => [b.tipo, b.quando]));
     const lista = mio ? BADGE : BADGE.filter((b) => presi.has(b[0]));
     if (!lista.length) return "";
     return `<div class="scheda"><div class="riga fra"><h2>Traguardi</h2><span class="nota">${presi.size} su ${BADGE.length}</span></div>
       <div class="badge-griglia">${lista.map(([k, ico, tit, desc]) => {
         const q = presi.get(k);
-        return `<div class="badge${q ? "" : " spento"}" title="${esc(desc)}"><span>${ico}</span><b>${tit}</b><small>${q ? "il " + dataIt(q.slice(0, 10)) : esc(desc)}</small></div>`;
+        const pr = !q && prog && prog[k];
+        return `<div class="badge${q ? "" : " spento"}" title="${esc(desc)}"><span>${ico}</span><b>${tit}</b><small>${q ? "il " + dataIt(q.slice(0, 10)) : esc(desc)}</small>${pr && pr[0] > 0 ? barra(pr[0], pr[1], true) : ""}</div>`;
       }).join("")}</div></div>`;
+  }
+
+  // ---------- obiettivi ----------
+  const barra = (f, t, piccola) => `<div class="barra${piccola ? " piccola" : ""}"><i style="width:${Math.min(100, Math.round((f / t) * 100))}%"></i></div>${piccola ? `<em class="barra-n">${f}/${t}</em>` : ""}`;
+  const FASCE = [[700, 900, "Intermedio"], [900, 1100, "Buono"], [1100, 1250, "Avanzato"], [1250, 1400, "Fortissimo"]];
+  function obiettiviHTML(ob, g) {
+    if (!ob) return "";
+    const fine = new Date(ob.fine_settimana + "T12:00:00").toLocaleDateString("it-IT", { weekday: "long" });
+    const fatti = ob.settimana.filter((o) => o.fatto >= o.totale).length;
+    const serie = ob.serie_settimane;
+    const avviso = serie > 0 && !ob.giocato_settimana ? `<p class="nota serie-rischio">Gioca entro ${fine} per non perdere la serie!</p>` : "";
+    const liv = Math.round(g.livello), fa = FASCE.find(([da, a]) => liv < a);
+    const prossimo = fa ? `<div class="ob-liv"><div class="riga fra"><span>Prossima fascia: <b>${fa[2]}</b> (${fa[1]})</span><span class="nota">mancano ${fa[1] - liv}</span></div>${barra(Math.max(0, liv - fa[0]), fa[1] - fa[0])}</div>` : "";
+    return `<div class="scheda obiettivi">
+      <div class="riga fra"><h2>Obiettivi della settimana</h2><span class="serie-fuoco${serie ? "" : " spenta"}" title="Settimane di fila con almeno una partita">🔥 ${serie}</span></div>
+      <p class="nota">${fatti === 3 ? "Tutti completati: grande settimana! 🎉" : `${fatti} su 3 completati · si rinnovano lunedì`} · contano le partite confermate</p>
+      ${avviso}
+      <div class="ob-lista">${ob.settimana.map((o) => {
+        const ok = o.fatto >= o.totale;
+        return `<div class="ob${ok ? " ok" : ""}"><span class="ob-ico">${ok ? "✓" : ""}</span><div class="ob-corpo"><div class="riga fra"><b>${esc(o.titolo)}</b><span class="ob-xp">+${o.xp} XP</span></div>${barra(o.fatto, o.totale)}<small>${o.fatto}/${o.totale}</small></div></div>`;
+      }).join("")}</div>
+      ${prossimo}
+    </div>`;
   }
 
   // ---------- notifiche ----------
