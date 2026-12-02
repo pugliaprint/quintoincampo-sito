@@ -224,6 +224,7 @@
       if (v === "partenza") return vPartenza();
       if (v === "pagelle") return await vPagelle();
       if (v === "admin") return await vAdmin();
+      if (v === "numeri") return await vNumeri();
       if (v === "giro" && arg) return await vGiro(arg);
       if (v === "impostazioni") return vImpostazioni();
       return await vHome();
@@ -333,7 +334,8 @@
     return `<a class="voce" href="#/p/${p.codice}"><div><b>con ${esc(conMe)} vs ${esc(nomi(p, altri))}</b><small>${dataIt(p.data)}${p.circolo ? " · " + esc(p.circolo) : ""} · ${punteggio(p, m)}</small> ${p.stato !== "confermata" ? stato(p.stato) : ""}</div><span class="esito ${es}">${es === "v" ? "V" : es === "p" ? "P" : "="}</span></a>`;
   }
   async function vHome() {
-    const [partite, ob, dv] = await Promise.all([miePartite(), rpc("obiettivi").catch(() => null), rpc("da_votare").catch(() => [])]);
+    const [partite, ob, dv, sk, inv] = await Promise.all([miePartite(), rpc("obiettivi").catch(() => null), rpc("da_votare").catch(() => []),
+      rpc("skill_di", { p_giocatore: null }).catch(() => null), rpc("miei_invitati").catch(() => [])]);
     const g = IO.giocatore;
     const daFare = partite.filter((p) => ["da_confermare", "contestata"].includes(p.stato) && !p.conferme.some((c) => c.giocatore === g.id));
     const attesa = partite.filter((p) => p.stato === "da_confermare" && p.creata_da === IO.user.id);
@@ -353,6 +355,8 @@
       ${conWrapped ? `<a class="wr-invito" href="#/wrapped/${mp}"><span>🎁</span><div><b>Il tuo ${meseNome(mp)} su Tabellino</b><small>Partite, compagno del mese, bestia nera e livello: guardalo e condividilo</small></div><i>›</i></a>` : ""}
       ${dv && dv.length ? `<a class="wr-invito pagelle-invito" href="#/pagelle"><span>📝</span><div><b>Dai le pagelle${dv.length > 1 ? ` (${dv.length})` : ""}</b><small>Voti anonimi ai giocatori delle ultime partite: così si formano le skill sulle carte</small></div><i>›</i></a>` : ""}
       ${obiettiviHTML(ob, g)}
+      ${partite.length ? consiglioQIC(sk) : ""}
+      ${(inv || []).filter((x) => x.ha_giocato).length < 3 ? `<a class="wr-invito" href="#/amici"><span>👥</span><div><b>Invita un amico · +25 XP</b><small>Quando si iscrive col tuo link e gioca la prima partita, prendete 25 XP a testa</small></div><i>›</i></a>` : ""}
       ${daFare.length ? `<h2>Da confermare</h2><div class="lista">${daFare.map((p) => voce(p).replace('class="voce"', 'class="voce urgente"')).join("")}</div>` : ""}
       ${attesa.length ? `<h2>In attesa degli altri</h2><div class="lista">${attesa.map(voce).join("")}</div><p class="nota">Basta che confermi un avversario. Dopo 48 ore la partita conta lo stesso.</p>` : ""}
       <h2>Le tue partite</h2>
@@ -524,6 +528,7 @@
       ${p.circolo ? `<p class="nota">${esc(p.circolo)}${p.giro ? " · giro " + esc(p.giro.nome) : ""}</p>` : ""}
       ${p.vincitore ? "" : `<span class="pari-msg">Pareggio</span>`}
       ${tabellone(p)}
+      ${pronosticoHTML(p)}
       <p class="nota">${confermati.length ? "Confermata da: " + confermati.map(esc).join(", ") : ""}${p.stato === "scaduta" ? " · Nessuno l'ha confermata in 48 ore: conta lo stesso." : ""}</p>
       ${azioni}
       ${appena ? `<div class="scheda"><p><b>Ora mandala agli altri:</b> basta che un avversario la confermi.</p>${tastiCondividi(testoP, linkPartita(cod), true, "Manda agli altri", giocaQui ? cod : "")}</div>` : tastiCondividi(testoP, linkPartita(cod), true, "Condividi la partita", giocaQui ? cod : "")}
@@ -564,7 +569,8 @@
   async function condividiCard(p, social, xpCod) {
     try { await Promise.all([document.fonts.load('900 italic 100px "Barlow Condensed"'), document.fonts.load('800 italic 40px "Barlow Condensed"')]); } catch (e) {}
     const logo = await new Promise((r) => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = "img/icona-192.png"; });
-    const cv = window.disegnaCard(p, { logo });
+    const pr = p.pronostico, pv = pr && pr.colpaccio ? (p.vincitore === "A" ? pr.a : pr.b) : null;
+    const cv = window.disegnaCard(p, { logo, colpaccio: pv });
     const blob = await new Promise((r) => cv.toBlob(r, "image/png"));
     const file = new File([blob], "tabellino-" + p.codice + ".png", { type: "image/png" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -707,6 +713,7 @@
       </div>
       ${s.pareggi ? `<p class="nota">Pareggi: ${s.pareggi}.</p>` : ""}
       ${s.rimonte ? `<p class="nota">Rimonte: ${s.rimonte} partite vinte dopo aver perso il primo set.</p>` : ""}
+      ${mio ? consiglioQIC(sk) : ""}
       ${mio ? consigli.map((c) => `<div class="scheda consiglio"><p>${c}</p></div>`).join("") : ""}
       ${!mio && IO && IO.profilo ? tastoSegnala({ giocatore: gi.id }) : ""}
       <h2>Ultime partite</h2>
@@ -1001,7 +1008,7 @@
   async function vAdmin() {
     const lista = await rpc("segnalazioni_aperte");
     const tipi = { nome: "Nome", foto: "Foto", partita: "Partita", altro: "Altro" };
-    vista.innerHTML = `<p class="occhiello">Solo per te</p><h1>Segnalazioni<br><em>da controllare.</em></h1>
+    vista.innerHTML = `<p class="occhiello">Solo per te</p><h1>Segnalazioni<br><em>da controllare.</em></h1><a class="btn vuoto" href="#/numeri">📊 I numeri di Tabellino</a>
       ${lista.length ? lista.map((x) => `<div class="scheda segn" data-id="${x.id}">
         <div class="riga fra"><b>${tipi[x.tipo]}${x.quante_su_questo > 1 ? ` · ${x.quante_su_questo} segnalazioni` : ""}</b><span class="nota">${dataIt(x.creata.slice(0, 10))}</span></div>
         ${x.giocatore ? `<div class="pg-chi">${avatar(x.giocatore.nome, x.giocatore.foto, "grande")}<div><b>${esc(x.giocatore.nome)}</b><p class="nota">${x.giocatore.iscritto ? "iscritto" : "non iscritto (ospite)"} · <a href="#/profilo/${x.giocatore.id}">profilo</a></p></div></div>` : ""}
@@ -1020,6 +1027,58 @@
       if (az === "elimina_partita" && !confirm("Eliminare la partita per tutti e ricalcolare i livelli?")) return;
       try { await rpc("gestisci_segnalazione", { p_id: id, p_azione: az, p_valore: val }); avviso("Fatto"); vAdmin(); } catch (er) { avviso(errore(er), true); }
     }));
+  }
+
+  // ---------- pannello numeri (solo amministratore) ----------
+  async function vNumeri() {
+    const n = await rpc("numeri_app");
+    const cella = (v, et) => `<div><b>${v}</b><span>${et}</span></div>`;
+    const pc = (x, t) => (t ? Math.round((x / t) * 100) + "%" : "—");
+    const sett = n.settimane || [], maxI = Math.max(1, ...sett.map((w) => w.iscritti)), maxP = Math.max(1, ...sett.map((w) => w.partite));
+    const colonne = (k, mx) => `<div class="colonne">${sett.map((w) => `<div><i style="height:${Math.round((w[k] / mx) * 100)}%"></i><b>${w[k]}</b><small>${dataIt(w.da).replace(/ \d{4}$/, "")}</small></div>`).join("")}</div>`;
+    const elenco = (o, nomi) => (o && Object.keys(o).length ? Object.entries(o).map(([k, v]) => `<span class="chip">${esc(nomi[k] || k)} <b>${v}</b></span>`).join(" ") : `<span class="nota">ancora nessuno</span>`);
+    vista.innerHTML = `<p class="occhiello">Solo per te</p><h1>I numeri<br><em>di Tabellino.</em></h1>
+      <div class="numeri">${cella(n.iscritti, "Iscritti")}${cella("+" + n.iscritti_7, "Ultimi 7 giorni")}${cella("+" + n.iscritti_30, "Ultimi 30 giorni")}
+        ${cella(n.attivi_7, "Attivi 7 gg")}${cella(n.attivi_30, "Attivi 30 gg")}${cella(pc(n.con_partita, n.iscritti), "Con almeno 1 partita")}</div>
+      <div class="scheda"><h2>Iscritti a settimana</h2>${colonne("iscritti", maxI)}</div>
+      <div class="scheda"><h2>Partite a settimana</h2>${colonne("partite", maxP)}<p class="nota">${n.partite} partite contate · ${n.partite_aperte} in attesa di conferma</p></div>
+      <div class="scheda"><h2>Da dove entrano</h2><p>${elenco(n.accesso, { email: "Email", google: "Google" })}</p>
+        <p class="nota">${n.da_invito} iscritti con l'invito di un amico · ${n.ospiti} ospiti segnati nelle partite (possibili nuovi iscritti)</p></div>
+      <div class="scheda"><h2>Quanto si muovono</h2><p>${elenco(n.condivisioni, { instagram: "Condivisioni Instagram", tiktok: "Condivisioni TikTok" })}</p>
+        <div class="numeri">${cella(n.pagelle, "Pagelle")}${cella(n.giri, "Giri")}${cella(n.push, "Notifiche attive")}${cella(n.consenso_email, "Iscritti email")}</div></div>
+      <a class="btn vuoto" href="#/admin">Segnalazioni</a>`;
+  }
+
+  // ---------- consiglio di Quinto in Campo: il reel giusto per la skill più bassa ----------
+  const REEL = (id) => "https://www.instagram.com/reel/" + id + "/";
+  const CONSIGLI_QIC = {
+    ret: ["il gioco a rete", [["La volée: corta, ferma, davanti", REEL("DfILgHfgYiv")], ["Palla bassa e tiri forte? In rete", REEL("DgLILLvqMOe")]]],
+    fon: ["il gioco da fondo", [["Lungo linea? Punto loro. Gioca al centro", REEL("DgA0-bjgjbh")], ["La risposta al servizio: dove la giochi?", REEL("DfkuCFvDqRh")]]],
+    sma: ["lo smash", [["Smash o bandeja? Come scegliere in un secondo", REEL("DffWqIKgZpu")], ["Il tuo smash torna sempre dal vetro?", REEL("DgLV4iDpykC")]]],
+    dif: ["la difesa", [["Uscita dal vetro di fondo: non inseguire la palla", REEL("Df2hxpeDqO_")], ["Corri verso il vetro? Lascia lavorare la palla", REEL("DfDCKZRmCCN")], ["La guida ai vetri", "https://quintoincampo.it/vetri/"]]],
+    tat: ["la tattica", [["Palla in mezzo e vi guardate? Punto loro", REEL("Df2vir-Dnkj")], ["La terra di nessuno: dove perdi i punti", REEL("DfaNC_-HQ7U")], ["La guida alle posizioni", "https://quintoincampo.it/posizioni/"]]],
+    ten: ["la tenuta mentale", [["Le 6 frasi dopo un punto perso", REEL("Df7radzD-ri")], ["Seconda di servizio forte? Doppio fallo", REEL("Dfxl5_liZCY")]]],
+  };
+  function consiglioQIC(sk) {
+    const chiavi = Object.keys(CONSIGLI_QIC);
+    const votate = sk ? chiavi.filter((k) => sk[k] && sk[k].fonte === "voti") : [];
+    const sett = Math.floor((Date.now() / 864e5 + 3) / 7);
+    let k, perche;
+    if (votate.length) { k = votate.reduce((m, x) => (sk[x].v < sk[m].v ? x : m)); perche = `Dalle pagelle, la skill su cui puoi crescere di più è ${CONSIGLI_QIC[k][0]} (${sk[k].v}).`; }
+    else { k = chiavi[sett % chiavi.length]; perche = `Questa settimana lavoriamo su ${CONSIGLI_QIC[k][0]}.`; }
+    const [, voci] = CONSIGLI_QIC[k], v = voci[sett % voci.length];
+    return `<a class="wr-invito qic-invito" href="${v[1]}" target="_blank" rel="noopener"><span>🎬</span><div><b>Il consiglio di Quinto in Campo</b><small>${perche} Guarda: «${esc(v[0])}»</small></div><i>›</i></a>`;
+  }
+
+  // ---------- pronostico ----------
+  function pronosticoHTML(p) {
+    const pr = p.pronostico; if (!pr || p.posti.length < 4) return "";
+    const chiusa = ["confermata", "scaduta"].includes(p.stato);
+    const vinc = p.vincitore, pv = vinc === "A" ? pr.a : vinc === "B" ? pr.b : null;
+    return `<div class="pron"><div class="riga fra"><span class="nota">${chiusa ? "Il pronostico prima della partita" : "Il pronostico di Tabellino"}</span>${pr.colpaccio ? `<b class="colpaccio">💥 Colpaccio</b>` : ""}</div>
+      <div class="pron-barra"><i style="width:${pr.a}%"><b>${pr.a}%</b></i><i style="width:${pr.b}%"><b>${pr.b}%</b></i></div>
+      <div class="riga fra nota"><span>${esc(nomi(p, "A"))}</span><span>${esc(nomi(p, "B"))}</span></div>
+      ${pr.colpaccio ? `<p class="nota">Hanno vinto da sfavoriti: avevano il ${pv}% di possibilità. +10 XP a chi ha fatto il colpaccio.</p>` : ""}</div>`;
   }
 
   // ---------- XP e gradi ----------
@@ -1171,13 +1230,14 @@
 
   // ---------- rubrica amici ----------
   async function vAmici() {
-    const [lista, cod] = await Promise.all([rpc("rubrica"), rpc("mio_codice_amico")]);
+    const [lista, cod, inv] = await Promise.all([rpc("rubrica"), rpc("mio_codice_amico"), rpc("miei_invitati").catch(() => [])]);
     const testo = "Segniamo le nostre partite di padel su Tabellino: livello, statistiche e chi vince di più. Aggiungimi qui 👉";
     vista.innerHTML = `
       <p class="occhiello">Amici</p>
       <h1>La tua<br><em>rubrica.</em></h1>
       <p class="sotto">Chi hai incontrato in partita c'è già. Con la stella metti i preferiti: li trovi per primi quando segni una partita.</p>
-      <div class="scheda"><h2>Invita un amico</h2><p class="nota">Chi apre il tuo link entra nella tua rubrica, e tu nella sua.</p>${tastiCondividi(testo, linkAmico(cod), false, "Invia l'invito")}</div>
+      <div class="scheda"><h2>Invita un amico · +25 XP</h2><p class="nota">Chi apre il tuo link entra nella tua rubrica, e tu nella sua. Se è nuovo su Tabellino, alla sua prima partita prendete <b>25 XP a testa</b>.</p>${tastiCondividi(testo, linkAmico(cod), false, "Invia l'invito")}
+        ${inv.length ? `<h3 class="inv-tit">Chi hai portato (${inv.length})</h3>${inv.map((x) => `<div class="riga inv">${avatar(x.nome, x.foto, "")}<a href="#/profilo/${x.id}">${esc(x.nome)}</a><span class="nota">${x.ha_giocato ? "✅ +25 XP" : "⏳ aspetta la prima partita"}</span></div>`).join("")}` : ""}</div>
       <input type="search" id="cerca" placeholder="Cerca un amico" aria-label="Cerca un amico">
       <div class="lista" id="lista-amici"></div>
       <form class="scheda" id="f-ospite"><label class="campo">Aggiungi chi non usa ancora l'app<input type="text" name="nome" maxlength="40" required placeholder="Nome e cognome"></label><button class="btn vuoto" type="submit">Aggiungi alla rubrica</button></form>`;
@@ -1231,6 +1291,7 @@
         <button class="btn vuoto" id="esci">Esci</button>
         <button class="btn rosso" id="cancella">Cancella il mio account</button>
         <a class="btn vuoto" id="admin-link" href="#/admin" hidden>Segnalazioni (amministratore)</a>
+        <a class="btn vuoto" id="numeri-link" href="#/numeri" hidden>I numeri di Tabellino (amministratore)</a>
         <p class="nota">Cancellando l'account le partite restano per gli altri, ma al posto del tuo nome compare «Giocatore uscito». <a href="https://quintoincampo.it/privacy.html" target="_blank" rel="noopener">Privacy</a></p>
       </div>
       ${bloccoPush()}
@@ -1250,7 +1311,7 @@
       } catch (er) { avviso(errore(er), true); }
     };
     $("#esci").onclick = async () => { await sb.auth.signOut(); IO = null; vai("#/"); };
-    rpc("sono_admin").then((x) => { if (x && $("#admin-link")) $("#admin-link").hidden = false; }).catch(() => {});
+    rpc("sono_admin").then((x) => { if (x && $("#admin-link")) { $("#admin-link").hidden = false; $("#numeri-link").hidden = false; } }).catch(() => {});
     $("#cancella").onclick = async () => {
       if (!confirm("Vuoi davvero cancellare il tuo account?\n\nCancelliamo email, foto, livello, XP, traguardi, le pagelle che hai ricevuto e il contatto per le email. Le partite restano per gli altri con «Giocatore uscito» al posto del tuo nome.\n\nNon si può annullare.")) return;
       try {

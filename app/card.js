@@ -57,9 +57,10 @@
     // ---- vincitori in grande
     const tagY = 300;
     g.save(); g.translate(72, tagY); g.transform(1, 0, -0.18, 1, 0, 0);
-    const tag = vinc ? "VINCONO" : "PAREGGIO", tw = (g.font = F(900, 44), g.measureText(tag).width) + 44;
-    g.fillStyle = vinc ? VERDE : ARANCIO; g.fillRect(0, -48, tw, 62); g.restore();
+    const tag = vinc ? (opt.colpaccio != null ? "COLPACCIO" : "VINCONO") : "PAREGGIO", tw = (g.font = F(900, 44), g.measureText(tag).width) + 44;
+    g.fillStyle = vinc ? (opt.colpaccio != null ? ARANCIO : VERDE) : ARANCIO; g.fillRect(0, -48, tw, 62); g.restore();
     scrivi(g, tag, 94, tagY, 900, 44, NAVY);
+    if (vinc && opt.colpaccio != null) scrivi(g, `DATI AL ${opt.colpaccio}% DAL PRONOSTICO`, 94 + tw + 10, tagY, 800, 34, ARANCIO, "left", W - 200 - tw, 22);
     const big = vinc ? nomiV : [A.join(" / "), B.join(" / ")];
     big.forEach((n, i) => scrivi(g, n.toUpperCase(), 66, 440 + i * 128, 900, 136, i === 0 || !vinc ? PALLA : PALLA, "left", W - 132, 70));
     scrivi(g, vinc ? `${setV > setB ? setV : setB}-${setV > setB ? setB : setV} NEI SET` + (setV === setB ? " · DECIDONO I GAME" : "") : "TUTTO PARI, ANCHE I GAME", 70, 668, 800, 40, BIANCO);

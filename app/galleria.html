@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Galleria immagini · Tabellino</title>
-<link rel="stylesheet" href="app.css?v=19">
+<link rel="stylesheet" href="app.css?v=22">
 <style>
   body{padding:16px;max-width:1200px;margin:0 auto}
   h1{margin:8px 0 4px} .sez{margin:28px 0 8px}
@@ -19,7 +19,7 @@
 <h1>Galleria <em>immagini</em></h1>
 <p class="sotto">Tutte le immagini che Tabellino crea per le storie, con dati di esempio. Tocca un'immagine per aprirla grande.</p>
 <div id="g"></div>
-<script src="card.js?v=11"></script>
+<script src="card.js?v=12"></script>
 <script>
 (async function () {
   try { await Promise.all([document.fonts.load('900 italic 100px "Barlow Condensed"'), document.fonts.load('800 italic 40px "Barlow Condensed"')]); } catch (e) {}
@@ -35,6 +35,7 @@
   const posti = [{ nome: "Marco Rossi", coppia: "A" }, { nome: "Luca Bianchi", coppia: "A" }, { nome: "Paolo Verdi", coppia: "B" }, { nome: "Gianni Neri", coppia: "B" }];
   sezione("Partita", [
     [disegnaCard({ data: "2026-12-02", circolo: "Padel Club", vincitore: "A", set: [[6, 4], [3, 6], [7, 6, 7, 5]], posti }, { logo }), "Vittoria al terzo set"],
+    [disegnaCard({ data: "2026-12-02", circolo: "Padel Club", vincitore: "A", set: [[6, 4], [6, 3]], posti }, { logo, colpaccio: 31 }), "Colpaccio (vinta da sfavoriti)"],
     [disegnaCard({ data: "2026-12-02", circolo: "Padel Club", vincitore: null, set: [[6, 4], [4, 6]], posti }, { logo }), "Pareggio"],
   ]);
   const att = { mentalita: 71, rimonta: 84, dominio: 66, costanza: 78, intesa: 70, esperienza: 52 };
