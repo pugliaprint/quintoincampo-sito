@@ -1263,6 +1263,18 @@
   // ---------- avvio ----------
   (async function avvio() {
     const q = new URLSearchParams(location.search);
+    // ritorno da Google: i dati di accesso arrivano nell'indirizzo (#access_token=… oppure ?error=…)
+    if (/access_token=|error_description=/.test(location.hash) || q.get("error_description")) {
+      const h = new URLSearchParams(location.hash.replace(/^#/, ""));
+      const err = h.get("error_description") || q.get("error_description");
+      history.replaceState(null, "", location.pathname + "#/");
+      if (err) setTimeout(() => avviso("Accesso con Google non riuscito: " + err, true), 300);
+      else if (h.get("access_token") && h.get("refresh_token")) {
+        vista.innerHTML = `<p class="carico">Entro col tuo account Google…</p>`;
+        const { error } = await sb.auth.setSession({ access_token: h.get("access_token"), refresh_token: h.get("refresh_token") });
+        if (error) setTimeout(() => avviso("Accesso con Google non riuscito: " + error.message, true), 300);
+      }
+    }
     if (q.get("p") || q.get("g") || q.get("a")) {
       const h = q.get("p") ? "#/p/" + q.get("p") : q.get("g") ? "#/g/" + q.get("g") : "#/a/" + q.get("a");
       history.replaceState(null, "", location.pathname + h);
