@@ -267,11 +267,19 @@
     vista.innerHTML = `
       <div class="riga fra"><div class="riga">${avatar(IO.profilo.nome, g.foto, "medio")}<h1>Ciao<br><em>${esc(IO.profilo.nome)}</em></h1></div>
         <a class="voce" href="#/profilo" style="flex-direction:column;align-items:flex-end;gap:0"><small>Livello</small><b style="font:900 italic 34px/1 var(--cond);color:var(--palla)">${g.partite_livello >= 5 ? Math.round(g.livello) : "…"}</b><small>${g.partite_livello >= 5 ? livelloNome(g.livello) : `calibrazione ${g.partite_livello}/5`}</small></a></div>
+      ${!IO.profilo.consenso_email && !memo.get("consenso_no") && partite.some((p) => ["confermata", "scaduta"].includes(p.stato)) ? `<div class="scheda chiara" id="chiedi-consenso">
+        <p><b>Vuoi migliorare partita dopo partita?</b> Una volta a settimana l'errore da circolo da evitare e le nostre guide. Niente spam, ti cancelli quando vuoi.</p>
+        <button class="btn" id="consenso-si">Sì: mandatemi ogni tanto le guide e i consigli di Quinto in Campo</button>
+        <button class="btn vuoto" id="consenso-no" style="color:var(--navy);border-color:var(--navy)">No, grazie</button></div>` : ""}
       ${daFare.length ? `<h2>Da confermare</h2><div class="lista">${daFare.map((p) => voce(p).replace('class="voce"', 'class="voce urgente"')).join("")}</div>` : ""}
       ${attesa.length ? `<h2>In attesa degli altri</h2><div class="lista">${attesa.map(voce).join("")}</div><p class="nota">Basta che confermi un avversario. Dopo 48 ore la partita conta lo stesso.</p>` : ""}
       <h2>Le tue partite</h2>
       ${partite.length ? `<div class="lista">${partite.filter((p) => !daFare.includes(p) && !attesa.includes(p)).map(voce).join("")}</div>` : `<div class="scheda"><p>Non hai ancora partite. Segna la prima: ci vogliono 30 secondi, e gli amici che non sono iscritti li aggiungi solo col nome.</p></div>`}
       <div class="fisso"><a class="btn" href="#/nuova">+ Nuova partita</a></div>`;
+    const si = $("#consenso-si"); if (si) {
+      si.onclick = async () => { try { await rpc("registra_consenso", { p_consenso: true, p_fonte: "dopo_partita" }); await carica(); avviso("Fatto! Il primo consiglio arriva presto."); mostra(); } catch (er) { avviso(errore(er), true); } };
+      $("#consenso-no").onclick = () => { memo.set("consenso_no", "1"); $("#chiedi-consenso").remove(); };
+    }
   }
 
   // ---------- nuova partita ----------
