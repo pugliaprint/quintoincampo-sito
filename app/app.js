@@ -35,6 +35,7 @@
   const dataIt = (d, lungo) => new Date(d + "T12:00:00").toLocaleDateString("it-IT", lungo ? { weekday: "long", day: "numeric", month: "long" } : { day: "numeric", month: "short" });
   const oggi = () => new Date().toLocaleDateString("sv-SE");
   const pct = (v, n) => (n ? Math.round((v / n) * 100) : 0);
+  const incertezza = (rd) => Math.max(10, Math.round((+rd || 280) / 10) * 10);
   const livelloNome = (l) => (l < 900 ? "Principiante" : l < 1100 ? "Intermedio" : l < 1250 ? "Buono" : l < 1400 ? "Avanzato" : "Fortissimo");
   // ---------- dove gira l'app ----------
   const UA = navigator.userAgent;
@@ -176,7 +177,7 @@
     if (!session) { IO = null; return; }
     const [{ data: prof }, { data: gioc }] = await Promise.all([
       sb.from("profili").select("*").eq("id", session.user.id).maybeSingle(),
-      sb.from("giocatori").select("id,nome,livello,partite_livello,foto").eq("profilo_id", session.user.id).maybeSingle(),
+      sb.from("giocatori").select("id,nome,livello,partite_livello,foto,rd,partenza_fatta").eq("profilo_id", session.user.id).maybeSingle(),
     ]);
     IO = { user: session.user, profilo: prof, giocatore: gioc };
   }
@@ -210,6 +211,7 @@
       if (v === "wrapped") return await vWrapped(arg || null);
       if (v === "notifiche") return await vNotifiche();
       if (v === "installa") return await vInstalla();
+      if (v === "partenza") return vPartenza();
       if (v === "giro" && arg) return await vGiro(arg);
       if (v === "impostazioni") return vImpostazioni();
       return await vHome();
@@ -293,7 +295,7 @@
         await rpc("salva_profilo", leggiProfilo(e.target)); await carica();
         if (foto.blob) { try { await caricaFoto(foto.blob); } catch (er) { avviso("Profilo pronto, ma la foto non è stata caricata: riprova dalle impostazioni.", true); } }
         avviso("Profilo pronto!");
-        if (TEL && !INSTALLATA && !memo.get("dopo")) vai("#/installa"); else mostra();
+        if (!memo.get("dopo")) vai("#/partenza"); else mostra();
       } catch (er) { avviso(errore(er), true); }
     };
   }
@@ -319,7 +321,8 @@
     const mp = mesePrima(), conWrapped = new Date().getDate() <= 10 && partite.some((p) => p.data.startsWith(mp) && ["confermata", "scaduta"].includes(p.stato));
     vista.innerHTML = `
       <div class="riga fra"><div class="riga">${avatar(IO.profilo.nome, g.foto, "medio")}<h1>Ciao<br><em>${esc(IO.profilo.nome)}</em></h1></div>
-        <a class="voce" href="#/profilo" style="flex-direction:column;align-items:flex-end;gap:0"><small>Livello</small><b style="font:900 italic 34px/1 var(--cond);color:var(--palla)">${g.partite_livello >= 5 ? Math.round(g.livello) : "…"}</b><small>${g.partite_livello >= 5 ? livelloNome(g.livello) : `calibrazione ${g.partite_livello}/5`}</small></a></div>
+        <a class="voce" href="#/profilo" style="flex-direction:column;align-items:flex-end;gap:0"><small>Livello</small><b style="font:900 italic 34px/1 var(--cond);color:var(--palla)">${g.partite_livello >= 5 ? Math.round(g.livello) : "…"}</b><small>${g.partite_livello >= 5 ? `${livelloNome(g.livello)} · ±${incertezza(g.rd)}` : `calibrazione ${g.partite_livello}/5`}</small></a></div>
+      ${!g.partenza_fatta ? `<a class="wr-invito partenza-invito" href="#/partenza"><span>🎯</span><div><b>Dicci come giochi</b><small>Un minuto di domande per partire dal livello giusto</small></div><i>›</i></a>` : ""}
       ${!IO.profilo.consenso_email && !memo.get("consenso_no") && partite.some((p) => ["confermata", "scaduta"].includes(p.stato)) ? `<div class="scheda chiara" id="chiedi-consenso">
         <p><b>Vuoi migliorare partita dopo partita?</b> Una volta a settimana l'errore da circolo da evitare e le nostre guide. Niente spam, ti cancelli quando vuoi.</p>
         <button class="btn" id="consenso-si">Sì: mandatemi ogni tanto le guide e i consigli di Quinto in Campo</button>
@@ -385,15 +388,17 @@
     }
     // pronostico: probabilità dai livelli (Elo del doppio) e punti in palio per te
     function livDi(x) {
-      if (x && x.id) { const g = noti.find((y) => y.id === x.id); if (g) return { l: +(g.liv || 1000), calib: (g.partite_livello || 0) < 5, ospite: g.ospite, nome: g.nome }; }
-      return { l: 1000, calib: true, ospite: true, nome: x ? x.nome : "?" };
+      if (x && x.id) { const g = noti.find((y) => y.id === x.id); if (g) return { l: +(g.liv || 1000), rd: +(g.rd || 280), calib: (g.partite_livello || 0) < 5, ospite: g.ospite, nome: g.nome }; }
+      return { l: 1000, rd: 280, calib: true, ospite: true, nome: x ? x.nome : "?" };
     }
     function aggiornaPronostico() {
       const box = $("#pronostico"); if (!box) return;
       if (!sel.compagno || !sel.a1 || !sel.a2) { box.innerHTML = ""; return; }
-      const io = { l: +IO.giocatore.livello, calib: IO.giocatore.partite_livello < 5, ospite: false }, c = livDi(sel.compagno), a1 = livDi(sel.a1), a2 = livDi(sel.a2);
-      const e = 1 / (1 + Math.pow(10, ((a1.l + a2.l) / 2 - (io.l + c.l) / 2) / 400)), pn = Math.round(e * 100);
-      const k = (IO.giocatore.partite_livello < 10 ? 40 : IO.giocatore.partite_livello < 50 ? 24 : 16) * ([c, a1, a2].some((x) => x.ospite) ? 0.5 : 1);
+      const io = { l: +IO.giocatore.livello, rd: +(IO.giocatore.rd || 280), calib: IO.giocatore.partite_livello < 5, ospite: false }, c = livDi(sel.compagno), a1 = livDi(sel.a1), a2 = livDi(sel.a2);
+      const gq = (rd) => 1 / Math.sqrt(1 + 3 * Math.pow(Math.LN10 / 400, 2) * rd * rd / (Math.PI * Math.PI));
+      const gl = gq(Math.sqrt((a1.rd * a1.rd + a2.rd * a2.rd) / 2));
+      const e = 1 / (1 + Math.pow(10, -gl * ((io.l + c.l) / 2 - (a1.l + a2.l) / 2) / 400)), pn = Math.round(e * 100);
+      const k = Math.min(64, Math.max(16, 16 + (io.rd - 50) * 48 / 250)) * (gl / gq(50)) * ([c, a1, a2].some((x) => x.ospite) ? 0.5 : 1);
       const su = Math.max(1, Math.round(k * (1 - e))), giu = Math.max(1, Math.round(k * e));
       const noi = IO.profilo.nome + " / " + c.nome, loro = a1.nome + " / " + a2.nome;
       const frase = pn >= 65 ? "Siete favoriti" : pn <= 35 ? "Sfavoriti: vincere sarebbe un'impresa" : "Partita aperta";
@@ -558,7 +563,7 @@
     return `<div class="carta">
       <div class="carta-sup"><div class="carta-ovr"><b>${calib ? "?" : OVR(g.livello)}</b><span>${POS[g.lato] || "PADEL"}</span></div>${g.foto ? avatar(g.nome, g.foto, "carta-foto") : `<img src="img/icona-192.png" alt="" width="64" height="64">`}</div>
       <div class="carta-nome">${esc(g.nome)}</div>
-      <div class="carta-liv">${calib ? `In calibrazione · ${g.partite_livello}/5 partite` : `${livelloNome(g.livello)} · livello ${g.livello}`}</div>
+      <div class="carta-liv">${calib ? `In calibrazione · ${g.partite_livello}/5 partite` : `${livelloNome(g.livello)} · livello ${g.livello}${g.rd ? ` ±${incertezza(g.rd)}` : ""}`}</div>
       <div class="carta-attr">${attr}</div>
       <div class="carta-pie">Tabellino · by Quinto in Campo</div>
     </div>`;
@@ -622,8 +627,8 @@
   async function vProfilo(id) {
     const [s, a, bdg] = await Promise.all([rpc("statistiche", { p_giocatore: id }), rpc("analisi", { p_giocatore: id }), rpc("badge_di", { p_giocatore: id }).catch(() => [])]);
     const gi = s.giocatore, mio = IO.giocatore && gi.id === IO.giocatore.id;
-    const { data: fg } = await sb.from("giocatori").select("foto").eq("id", gi.id).maybeSingle();
-    a.giocatore.foto = fg && fg.foto;
+    const { data: fg } = await sb.from("giocatori").select("foto,rd").eq("id", gi.id).maybeSingle();
+    a.giocatore.foto = fg && fg.foto; a.giocatore.rd = fg && fg.rd;
     const invito = mio ? linkAmico(await rpc("mio_codice_amico")) : C.APP_URL;
     const voto = a.giocatore.partite_livello < 5 ? "in calibrazione" : "voto " + OVR(a.giocatore.livello);
     const ds = s.lati.destra, sn = s.lati.sinistra;
@@ -748,6 +753,73 @@
   }
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") controllaVersione(); });
   window.addEventListener("pageshow", (e) => { if (e.persisted) controllaVersione(); });
+
+  // ---------- livello di partenza (questionario) ----------
+  const COLPI = [
+    ["bandeja", "Bandeja", "il colpo sopra la testa per tenere la rete"],
+    ["vibora", "Víbora", "la bandeja con effetto laterale, più aggressiva"],
+    ["parete", "Uscita dal vetro", "giocare la palla dopo che è rimbalzata sulla parete di fondo"],
+    ["chiquita", "Chiquita", "la palla lenta e bassa ai piedi di chi sta a rete"],
+    ["smash", "Smash per 3 o per 4", "lo smash che fa uscire la palla dal campo"],
+    ["bajada", "Bajada", "attaccare la palla alta che esce dal vetro"],
+    ["volee", "Volée bassa", "la volée sotto la rete, senza regalare il punto"],
+    ["pallonetto", "Pallonetto in difesa", "il globo per riconquistare la rete"],
+  ];
+  function vPartenza() {
+    if (IO.giocatore.partenza_fatta) { vista.innerHTML = `<div class="scheda"><p>Il tuo livello di partenza è già stato scelto: ora lo decidono le partite.</p></div><a class="btn" href="#/">Torna alle partite</a>`; return; }
+    const sc = (nome, opz) => `<div class="scelte scelte-col" data-campo="${nome}">${opz.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="false">${t}</button>`).join("")}</div>`;
+    const dom = (n, testo, nome, opz, nota) => `<div class="domanda" data-dom="${nome}"><p class="dom-t"><span>${n}</span>${testo}</p>${nota ? `<p class="nota">${nota}</p>` : ""}${sc(nome, opz)}</div>`;
+    const pt = [`<option value="">Non ce l'ho</option>`].concat(Array.from({ length: 15 }, (_, i) => `<option value="${i / 2}">${String(i / 2).replace(".", ",")}</option>`)).join("");
+    vista.innerHTML = `<p class="occhiello">Livello di partenza</p><h1>Come<br><em>giochi?</em></h1>
+      <p class="sotto">Un minuto di domande per farti partire dal livello giusto. Rispondi sinceramente: dopo qualche partita conteranno solo i risultati, e chi si sopravvaluta scende in fretta.</p>
+      <div class="scheda"><h2>Hai già un livello?</h2>
+        <label class="campo">Livello Playtomic<select id="q-playtomic">${pt}</select></label>
+        <label class="campo">Classifica FITP<select id="q-fitp"><option value="">Nessuna</option><option value="4.NC">4.NC</option><option value="4.6-4.4">da 4.6 a 4.4</option><option value="4.3-4.1">da 4.3 a 4.1</option><option value="3">3ª categoria</option><option value="2">2ª categoria o superiore</option></select></label>
+        <p class="nota">Se ce l'hai, partiamo da lì e puoi saltare le altre domande.</p></div>
+      <div id="questionario">
+        <div class="scheda">
+          ${dom(1, "Da quanto giochi a padel?", "anni", [[0, "Meno di 6 mesi"], [1, "Da 6 mesi a 1 anno"], [2, "Da 1 a 2 anni"], [3, "Da 2 a 4 anni"], [4, "Più di 4 anni"]])}
+          ${dom(2, "Quanto spesso giochi?", "freq", [[0, "Meno di una volta a settimana"], [1, "Una volta a settimana"], [2, "Due volte a settimana"], [3, "Tre volte o più"]])}
+          ${dom(3, "Hai preso lezioni?", "lezioni", [[0, "Mai"], [1, "Qualche lezione (meno di 10)"], [2, "Un corso, o da 10 a 30 lezioni"], [3, "Più di 30, o seguo un maestro con costanza"]])}
+          ${dom(4, "Vieni da altri sport di racchetta?", "sport", [[0, "No"], [1, "Sì, tennis o altro da amatore"], [2, "Sì, tennis a livello agonistico"]])}
+          ${dom(5, "Hai fatto tornei di padel?", "tornei", [[0, "Mai"], [1, "Sì, di circolo o amatoriali"], [2, "Sì, e arrivo spesso in fondo"], [3, "Sì, tornei FITP"]])}
+          ${dom(6, "In campo sai quando salire a rete e quando restare dietro, muovendoti insieme al compagno?", "tattica", [[0, "Non ancora"], [1, "Più o meno"], [2, "Sì, quasi sempre"]])}
+          ${dom(7, "Nelle partite con gli amici di solito…", "vinci", [[0, "Perdo più spesso"], [1, "Metà e metà"], [2, "Vinco più spesso"]])}
+        </div>
+        <div class="scheda"><h2>I tuoi colpi</h2><p class="nota">Per ognuno: quanto ti senti sicuro?</p>
+          ${COLPI.map(([k, nome, desc]) => `<div class="domanda colpo" data-dom="colpo_${k}"><p class="dom-t"><b>${nome}</b><small>${desc}</small></p>
+            <div class="scelte scelte-3" data-campo="colpo_${k}"><button type="button" data-v="0" aria-pressed="false">Non lo faccio</button><button type="button" data-v="1" aria-pressed="false">A volte</button><button type="button" data-v="2" aria-pressed="false">Sicuro</button></div></div>`).join("")}
+        </div>
+      </div>
+      <button class="btn" id="partenza-ok">Calcola il mio livello</button>
+      <button class="btn vuoto" id="partenza-nonso">Non so rispondere: partite da 1000</button>`;
+    attivaScelte(vista);
+    const conLivello = () => $("#q-playtomic").value !== "" || $("#q-fitp").value !== "";
+    const aggiorna = () => { $("#questionario").hidden = conLivello(); };
+    $("#q-playtomic").onchange = aggiorna; $("#q-fitp").onchange = aggiorna;
+    const invia = async (dati) => {
+      const b = $("#partenza-ok"); b.disabled = true;
+      try {
+        const r = await rpc("imposta_partenza", { p: dati });
+        await carica();
+        avviso(`Si parte da ${r.livello}: ${livelloNome(r.livello)}`);
+        vai(TEL && !INSTALLATA ? "#/installa" : "#/");
+      } catch (e) { b.disabled = false; avviso(errore(e), true); }
+    };
+    $("#partenza-nonso").onclick = () => invia({ nonso: true });
+    $("#partenza-ok").onclick = () => {
+      if (conLivello()) return invia({ playtomic: $("#q-playtomic").value, fitp: $("#q-fitp").value || null });
+      const dati = { colpi: {} }, mancano = [];
+      $$("#questionario .scelte").forEach((g) => {
+        const sel = $('button[aria-pressed="true"]', g), campo = g.dataset.campo;
+        if (!sel) { mancano.push(g.closest(".domanda")); return; }
+        if (campo.startsWith("colpo_")) dati.colpi[campo.slice(6)] = +sel.dataset.v; else dati[campo] = +sel.dataset.v;
+      });
+      $$(".domanda.manca").forEach((d) => d.classList.remove("manca"));
+      if (mancano.length) { mancano.forEach((d) => d.classList.add("manca")); mancano[0].scrollIntoView({ behavior: "smooth", block: "center" }); return avviso(`Manca${mancano.length > 1 ? "no" : ""} ${mancano.length} rispost${mancano.length > 1 ? "e" : "a"}`, true); }
+      invia(dati);
+    };
+  }
 
   // ---------- metti l'app sulla Home ----------
   const ICO_CONDIVIDI = `<svg class="ico-ios" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M6 10H5v11h14V10h-1"/></svg>`;

@@ -330,3 +330,18 @@ body.foglio-aperto{overflow:hidden}
 .freccia-giu{text-align:center;font:900 54px/1 var(--corpo);color:var(--palla);animation:giu 1.2s ease-in-out infinite}
 @keyframes giu{50%{transform:translateY(12px)}}
 @media (prefers-reduced-motion:reduce){.freccia-giu{animation:none}}
+
+/* ---------- questionario di partenza ---------- */
+.domanda{padding:14px 0;border-top:1px solid var(--bordo)}
+.domanda:first-of-type{border-top:0;padding-top:0}
+.dom-t{margin:0 0 10px;font-weight:700;font-size:17px;display:flex;gap:10px;align-items:baseline}
+.dom-t span{flex:none;width:26px;height:26px;border-radius:50%;background:var(--palla);color:var(--navy);display:grid;place-items:center;font:900 italic 16px/1 var(--cond)}
+.colpo .dom-t{flex-direction:column;gap:2px}
+.colpo .dom-t small{font-weight:500;font-size:14px;color:var(--grigio)}
+.scelte-col{grid-template-columns:1fr}
+.scelte-col button{text-align:left;padding:10px 14px}
+.scelte-3{grid-template-columns:repeat(3,1fr)}
+.scelte-3 button{font-size:14px;padding:6px 4px}
+.domanda.manca .dom-t{color:var(--rosso)}
+.domanda.manca .scelte button{border-color:rgba(255,91,74,.6)}
+.partenza-invito{background:linear-gradient(120deg,var(--palla),#ffd36b)}
