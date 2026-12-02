@@ -302,7 +302,7 @@
     vista.innerHTML = `
       <p class="occhiello">Ci siamo quasi</p>
       <h1>Il tuo<br><em>profilo.</em></h1>
-      <form class="scheda" id="f-prof">${fotoCampo("", null)}${moduloProfilo({})}
+      <form class="scheda" id="f-prof">${fotoCampo("", null)}${moduloProfilo({ nome: ((IO && IO.user && IO.user.user_metadata && (IO.user.user_metadata.full_name || IO.user.user_metadata.name)) || "").slice(0, 40) })}
         <label class="spunta"><input type="checkbox" name="eta" required><span>Ho almeno 14 anni.</span></label>
         <button class="btn" type="submit">Iniziamo</button>
       </form>`;
