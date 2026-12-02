@@ -48,17 +48,33 @@
   const iniziali = (n) => String(n || "?").trim().split(/\s+/).map((x) => x[0]).slice(0, 2).join("").toUpperCase();
   const avatar = (nome, foto, cl) => (foto ? `<img class="avatar ${cl || ""}" src="${esc(foto)}" alt="" loading="lazy">` : `<span class="avatar ${cl || ""}" aria-hidden="true">${esc(iniziali(nome))}</span>`);
   // tasti di condivisione: immagine (storie, Instagram), WhatsApp, Telegram, Facebook, X, copia link
-  function tastiCondividi(testo, url, conImmagine) {
+  // un solo tasto "Condividi": le app si aprono in un pannello che sale dal basso
+  function tastiCondividi(testo, url, conImmagine, etichetta) {
     const t = encodeURIComponent(testo), u = encodeURIComponent(url), tu = encodeURIComponent(testo + " " + url);
-    return `<div class="condividi">
+    return `<button type="button" class="btn condividi-apri" data-apri-condividi><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>${etichetta || "Condividi"}</button>
+    <div class="foglio" hidden role="dialog" aria-modal="true" aria-label="Condividi"><div class="foglio-box">
+      <div class="riga fra"><h2>Condividi</h2><button type="button" class="foglio-x" data-chiudi aria-label="Chiudi">✕</button></div>
+      <div class="condividi">
       ${conImmagine ? `<button type="button" class="sc sc-img" data-img><i>📸</i><span>Storie e foto</span></button>` : ""}
       <a class="sc sc-wa" href="https://wa.me/?text=${tu}" target="_blank" rel="noopener"><i>W</i><span>WhatsApp</span></a>
       <a class="sc sc-tg" href="https://t.me/share/url?url=${u}&text=${t}" target="_blank" rel="noopener"><i>T</i><span>Telegram</span></a>
       <a class="sc sc-fb" href="https://www.facebook.com/sharer/sharer.php?u=${u}" target="_blank" rel="noopener"><i>f</i><span>Facebook</span></a>
       <a class="sc sc-x" href="https://twitter.com/intent/tweet?text=${t}&url=${u}" target="_blank" rel="noopener"><i>X</i><span>X</span></a>
       <button type="button" class="sc sc-link" data-copia="${esc(url)}"><i>🔗</i><span>Copia link</span></button>
-    </div>`;
+      ${navigator.share ? `<button type="button" class="sc sc-altro" data-nativo="${esc(testo)}" data-url="${esc(url)}"><i>•••</i><span>Altre app</span></button>` : ""}
+    </div></div></div>`;
   }
+  const chiudiFoglio = () => { $$(".foglio").forEach((f) => (f.hidden = true)); document.body.classList.remove("foglio-aperto"); };
+  document.addEventListener("click", async (e) => {
+    const apri = e.target.closest("[data-apri-condividi]");
+    if (apri) { const f = apri.nextElementSibling; f.hidden = false; document.body.classList.add("foglio-aperto"); return; }
+    if (e.target.classList.contains("foglio") || e.target.closest("[data-chiudi]")) return chiudiFoglio();
+    const n = e.target.closest("[data-nativo]");
+    if (n) { chiudiFoglio(); try { await navigator.share({ text: n.dataset.nativo, url: n.dataset.url }); } catch (er) {} return; }
+    if (e.target.closest(".foglio .sc")) setTimeout(chiudiFoglio, 50);
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") chiudiFoglio(); });
+  window.addEventListener("hashchange", chiudiFoglio);
   document.addEventListener("click", async (e) => {
     const b = e.target.closest("[data-copia]"); if (!b) return;
     try { await navigator.clipboard.writeText(b.dataset.copia); avviso("Link copiato"); } catch (er) { prompt("Copia il link:", b.dataset.copia); }
@@ -349,12 +365,12 @@
       const su = Math.max(1, Math.round(k * (1 - e))), giu = Math.max(1, Math.round(k * e));
       const noi = IO.profilo.nome + " / " + c.nome, loro = a1.nome + " / " + a2.nome;
       const frase = pn >= 65 ? "Siete favoriti" : pn <= 35 ? "Sfavoriti: vincere sarebbe un'impresa" : "Partita aperta";
-      const testo = `Pronostico Tabellino: ${noi} ${pn}% – ${100 - pn}% ${loro}. Chi vince? 👉 ${C.APP_URL}`;
+      const testo = `Pronostico Tabellino: ${noi} ${pn}% – ${100 - pn}% ${loro}. Chi vince? 👉`;
       box.innerHTML = `<div class="scheda pron"><div class="riga fra"><h2>Pronostico</h2><span class="pron-frase">${frase}</span></div>
         <div class="pron-barra" role="img" aria-label="Noi ${pn} per cento, loro ${100 - pn} per cento"><i style="--p:${pn}%"></i></div>
         <div class="riga fra pron-num"><b>Noi ${pn}%</b><b>${100 - pn}% Loro</b></div>
         <p class="nota">In palio per te: <b class="su">+${su}</b> se vincete, <b class="giu">−${giu}</b> se perdete${[io, c, a1, a2].some((x) => x.calib) ? ". Indicativo: qualcuno è ancora in calibrazione" : ""}.</p>
-        <a class="btn wa piccolo" href="${wa(testo)}" target="_blank" rel="noopener">Manda il pronostico su WhatsApp</a></div>`;
+        ${tastiCondividi(testo, C.APP_URL, false, "Condividi il pronostico")}</div>`;
     }
     disegnaChips();
     ruoli.forEach(([r]) => {
@@ -431,7 +447,6 @@
     const ospiti = p.posti.filter((x) => x.ospite);
     const appena = memo.get("appena") === cod; if (appena) memo.set("appena", null);
     const testoP = `Partita del ${dataIt(p.data)}: ${nomi(p, "A")} ${punteggio(p, "A")} ${nomi(p, "B")}. ${aperta ? "Confermi il risultato su Tabellino? 👉" : "Guardala su Tabellino 👉"}`;
-    const msg = testoP + " " + linkPartita(cod);
     const confermati = p.conferme.filter((c) => c.esito === "conferma").map((c) => (p.posti.find((x) => x.id === c.giocatore) || {}).nome).filter(Boolean);
 
     let azioni = "";
@@ -451,8 +466,7 @@
       ${tabellone(p)}
       <p class="nota">${confermati.length ? "Confermata da: " + confermati.map(esc).join(", ") : ""}${p.stato === "scaduta" ? " · Nessuno l'ha confermata in 48 ore: conta lo stesso." : ""}</p>
       ${azioni}
-      ${appena ? `<div class="scheda"><p><b>Ora mandala agli altri:</b> basta che un avversario la confermi.</p><a class="btn wa" href="${wa(msg)}" target="_blank" rel="noopener">Manda su WhatsApp</a></div>` : ""}
-      <h2>Condividi</h2>${tastiCondividi(testoP, linkPartita(cod), true)}
+      ${appena ? `<div class="scheda"><p><b>Ora mandala agli altri:</b> basta che un avversario la confermi.</p>${tastiCondividi(testoP, linkPartita(cod), true, "Manda agli altri")}</div>` : tastiCondividi(testoP, linkPartita(cod), true, "Condividi la partita")}
       ${p.creata_da_me && aperta ? `<button class="btn rosso" id="elimina">Elimina e rifalla</button>` : ""}
       ${IO && IO.profilo ? `<a class="btn vuoto" href="#/">Torna alle partite</a>` : ""}`;
 
@@ -659,11 +673,11 @@
     if (!g) { vista.innerHTML = `<p class="vuoto-msg">Giro non trovato.</p>`; return; }
     const cl = await rpc("classifica_giro", { p_giro: id });
     const mese = new Date().toLocaleDateString("it-IT", { month: "long" });
-    const msg = `Entra nel nostro giro "${g.nome}" su Tabellino: segniamo le partite e vediamo chi va più forte 👉 ${linkGiro(g.codice)}`;
+    const msg = `Entra nel nostro giro "${g.nome}" su Tabellino: segniamo le partite e vediamo chi va più forte 👉`;
     vista.innerHTML = `
       <p class="occhiello">Giro</p>
       <h1>${esc(g.nome)}</h1>
-      <a class="btn wa" href="${wa(msg)}" target="_blank" rel="noopener">Invita su WhatsApp</a>
+      ${tastiCondividi(msg, linkGiro(g.codice), false, "Invita nel giro")}
       <h2>Classifica di ${mese}</h2>
       <div class="lista classifica">${cl.length ? cl.map((r) => `<a class="voce" href="#/profilo/${r.id}"><span class="nome"><b>${esc(r.nome)}</b><small>${r.vinte} vinte su ${r.partite}${r.livello ? " · livello " + r.livello : ""}</small></span><span class="esito v">${pct(r.vinte, r.partite)}%</span></a>`).join("") : `<p class="vuoto-msg">Nessuna partita del giro questo mese. Contano le partite segnate nel giro e quelle tra membri del giro.</p>`}</div>
       <button class="btn rosso" id="esci">Esci dal giro</button>`;
@@ -685,6 +699,22 @@
       try { const id = await rpc("entra_giro", { p_codice: cod }); avviso("Sei dentro!"); vai("#/giro/" + id); } catch (er) { avviso(errore(er), true); }
     };
   }
+
+  // ---------- aggiornamento automatico ----------
+  // L'app salvata sulla Home (iPhone) quando la riapri riprende da dov'era: qui controlliamo se è uscita una versione nuova e, se sì, ricarichiamo.
+  const versione = (src) => ((src || "").match(/app\.js\?v=(\d+)/) || [])[1];
+  async function controllaVersione() {
+    try {
+      const html = await (await fetch("index.html", { cache: "no-store" })).text();
+      const nuova = versione(html), mia = versione(($('script[src*="app.js"]') || {}).src);
+      if (nuova && mia && nuova !== mia && !document.querySelector("input:focus,textarea:focus")) {
+        const reg = "serviceWorker" in navigator && (await navigator.serviceWorker.getRegistration());
+        if (reg) await reg.update().catch(() => {});
+        location.reload();
+      }
+    } catch (e) {}
+  }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") controllaVersione(); });
 
   // ---------- traguardi ----------
   const BADGE = [
@@ -781,7 +811,7 @@
       <p class="occhiello">Amici</p>
       <h1>La tua<br><em>rubrica.</em></h1>
       <p class="sotto">Chi hai incontrato in partita c'è già. Con la stella metti i preferiti: li trovi per primi quando segni una partita.</p>
-      <div class="scheda"><h2>Invita un amico</h2><p class="nota">Chi apre il tuo link entra nella tua rubrica, e tu nella sua.</p>${tastiCondividi(testo, linkAmico(cod), false)}</div>
+      <div class="scheda"><h2>Invita un amico</h2><p class="nota">Chi apre il tuo link entra nella tua rubrica, e tu nella sua.</p>${tastiCondividi(testo, linkAmico(cod), false, "Invia l'invito")}</div>
       <input type="search" id="cerca" placeholder="Cerca un amico" aria-label="Cerca un amico">
       <div class="lista" id="lista-amici"></div>
       <form class="scheda" id="f-ospite"><label class="campo">Aggiungi chi non usa ancora l'app<input type="text" name="nome" maxlength="40" required placeholder="Nome e cognome"></label><button class="btn vuoto" type="submit">Aggiungi alla rubrica</button></form>`;
@@ -870,6 +900,7 @@
     window.addEventListener("hashchange", mostra);
     sb.auth.onAuthStateChange(async (ev) => { if (ev === "SIGNED_OUT") { IO = null; } });
     mostra();
-    if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {});
+    controllaVersione();
   })();
 })();

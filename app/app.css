@@ -17,14 +17,16 @@ html,body,button,a,select,input,label{touch-action:manipulation}
 button{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html{background:var(--notte)}
 body{background:var(--notte);color:var(--bianco);font:500 17px/1.45 var(--corpo);-webkit-font-smoothing:antialiased;min-height:100vh;
-  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+  padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 a{color:var(--palla)}
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--palla);outline-offset:2px}
 [hidden]{display:none!important}
 
 .testata{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;
-  background:rgba(7,16,38,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--bordo)}
+  background:var(--notte);border-bottom:1px solid var(--bordo);
+  /* su iPhone (app sulla Home) la barra parte sotto l'ora e la batteria: niente alone trasparente */
+  padding-top:calc(10px + env(safe-area-inset-top));margin:0 calc(-1 * env(safe-area-inset-right)) 0 calc(-1 * env(safe-area-inset-left));padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right))}
 .marchio{display:flex;align-items:center;gap:9px;text-decoration:none;color:var(--bianco)}
 .marchio img{border-radius:8px}
 .marchio span{font:900 italic 22px/1 var(--cond);text-transform:uppercase;letter-spacing:.01em}
@@ -301,3 +303,18 @@ input[type=search]{width:100%;min-height:52px;padding:12px 14px;border-radius:12
 .badge.spento{background:transparent;border-color:var(--bordo)}
 .badge.spento span{filter:grayscale(1);opacity:.35}
 .badge.spento b{color:var(--grigio)}
+
+/* ---------- tasto Condividi e pannello ---------- */
+.condividi-apri{display:flex;align-items:center;justify-content:center;gap:10px}
+.condividi-apri svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.foglio{position:fixed;inset:0;z-index:50;background:rgba(3,8,22,.72);display:flex;align-items:flex-end;justify-content:center;animation:velo .18s ease}
+.foglio-box{width:100%;max-width:560px;background:var(--pannello);border:1px solid var(--bordo);border-bottom:0;border-radius:22px 22px 0 0;
+  padding:18px 16px calc(20px + env(safe-area-inset-bottom));animation:sale .22s cubic-bezier(.2,.8,.2,1)}
+.foglio-box h2{margin:0}
+.foglio-x{width:38px;height:38px;border-radius:50%;border:1px solid var(--bordo);background:transparent;color:var(--grigio);font-size:18px;cursor:pointer}
+.foglio .condividi{margin-top:14px}
+.sc-altro i{background:#5b6b92;font-size:16px;letter-spacing:1px}
+body.foglio-aperto{overflow:hidden}
+@keyframes velo{from{opacity:0}}
+@keyframes sale{from{transform:translateY(100%)}}
+@media (prefers-reduced-motion:reduce){.foglio,.foglio-box{animation:none}}
