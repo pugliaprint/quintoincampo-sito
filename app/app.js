@@ -321,7 +321,7 @@
     const mp = mesePrima(), conWrapped = new Date().getDate() <= 10 && partite.some((p) => p.data.startsWith(mp) && ["confermata", "scaduta"].includes(p.stato));
     vista.innerHTML = `
       <div class="riga fra"><div class="riga">${avatar(IO.profilo.nome, g.foto, "medio")}<h1>Ciao<br><em>${esc(IO.profilo.nome)}</em></h1></div>
-        <a class="voce" href="#/profilo" style="flex-direction:column;align-items:flex-end;gap:0"><small>Livello</small><b style="font:900 italic 34px/1 var(--cond);color:var(--palla)">${g.partite_livello >= 5 ? Math.round(g.livello) : "…"}</b><small>${g.partite_livello >= 5 ? `${livelloNome(g.livello)} · ±${incertezza(g.rd)}` : `calibrazione ${g.partite_livello}/5`}</small></a></div>
+        <a class="voce" href="#/profilo" style="flex-direction:column;align-items:flex-end;gap:0"><small>Livello</small><b style="font:900 italic 34px/1 var(--cond);color:var(--palla)">${Math.round(g.livello)}</b><small>${livelloNome(g.livello)}</small><small class="nota-liv">${g.partite_livello >= 5 ? `±${incertezza(g.rd)}` : `provvisorio · ${g.partite_livello}/5 partite`}</small></a></div>
       ${!g.partenza_fatta ? `<a class="wr-invito partenza-invito" href="#/partenza"><span>🎯</span><div><b>Dicci come giochi</b><small>Un minuto di domande per partire dal livello giusto</small></div><i>›</i></a>` : ""}
       ${!IO.profilo.consenso_email && !memo.get("consenso_no") && partite.some((p) => ["confermata", "scaduta"].includes(p.stato)) ? `<div class="scheda chiara" id="chiedi-consenso">
         <p><b>Vuoi migliorare partita dopo partita?</b> Una volta a settimana l'errore da circolo da evitare e le nostre guide. Niente spam, ti cancelli quando vuoi.</p>
@@ -563,7 +563,7 @@
     return `<div class="carta">
       <div class="carta-sup"><div class="carta-ovr"><b>${calib ? "?" : OVR(g.livello)}</b><span>${POS[g.lato] || "PADEL"}</span></div>${g.foto ? avatar(g.nome, g.foto, "carta-foto") : `<img src="img/icona-192.png" alt="" width="64" height="64">`}</div>
       <div class="carta-nome">${esc(g.nome)}</div>
-      <div class="carta-liv">${calib ? `In calibrazione · ${g.partite_livello}/5 partite` : `${livelloNome(g.livello)} · livello ${g.livello}${g.rd ? ` ±${incertezza(g.rd)}` : ""}`}</div>
+      <div class="carta-liv">${calib ? `${livelloNome(g.livello)} · livello ${Math.round(g.livello)} provvisorio · ${g.partite_livello}/5 partite` : `${livelloNome(g.livello)} · livello ${g.livello}${g.rd ? ` ±${incertezza(g.rd)}` : ""}`}</div>
       <div class="carta-attr">${attr}</div>
       <div class="carta-pie">Tabellino · by Quinto in Campo</div>
     </div>`;
