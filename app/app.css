@@ -373,3 +373,5 @@ body.foglio-aperto{overflow:hidden}
 .sc-tiktok i{background:#000;border:1px solid #333}
 .sc{position:relative}
 .sc-xp{position:absolute;top:-4px;right:2px;font:800 italic 11px/1 var(--cond);background:var(--palla);color:var(--navy);padding:3px 5px;border-radius:6px}
+.ob-perfetta{margin-top:16px;padding:14px;border-radius:16px;background:rgba(223,255,79,.1);border:1px solid rgba(223,255,79,.4)}
+.ob-perfetta p{margin:0 0 10px}

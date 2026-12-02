@@ -50,7 +50,7 @@
     // ---- testata
     if (opt.logo) { g.save(); g.beginPath(); g.arc(118, 128, 46, 0, Math.PI * 2); g.clip(); g.drawImage(opt.logo, 72, 82, 92, 92); g.restore(); }
     scrivi(g, "TABELLINO", 186, 136, 900, 62, BIANCO);
-    scrivi(g, "BY QUINTO IN CAMPO", 188, 172, 800, 28, PALLA);
+    scrivi(g, "BY @QUINTOINCAMPO", 188, 172, 800, 28, PALLA);
     const quando = (dataLunga(p.data) + (p.circolo ? "  ·  " + p.circolo : "")).toUpperCase();
     scrivi(g, quando, W - 72, 150, 800, 34, GRIGIO, "right", 520, 22);
 
@@ -136,7 +136,7 @@
     const iy = 1745;
     rr(g, 60, iy, W - 120, 120, 60); g.fillStyle = PALLA; g.fill();
     scrivi(g, riga1 || "SEGNA ANCHE TU LE TUE PARTITE", W / 2, iy + 56, 900, 44, NAVY, "center", W - 200);
-    scrivi(g, "QUINTOINCAMPO.IT/APP", W / 2, iy + 100, 800, 34, NAVY, "center");
+    scrivi(g, "QUINTOINCAMPO.IT/APP  ·  SEGUI @QUINTOINCAMPO", W / 2, iy + 100, 800, 34, NAVY, "center", W - 200, 24);
   }
 
   // ---- carta giocatore (stile figurina): a = risultato di analisi(), opt = { logo, ovr, calib }
@@ -152,7 +152,7 @@
     g.fillStyle = "rgba(255,255,255,.035)"; for (let i = 0; i < 2600; i++) g.fillRect(rnd() * W, rnd() * H, 2, 2);
     if (opt.logo) { g.save(); g.beginPath(); g.arc(118, 128, 46, 0, Math.PI * 2); g.clip(); g.drawImage(opt.logo, 72, 82, 92, 92); g.restore(); }
     scrivi(g, "TABELLINO", 186, 136, 900, 62, BIANCO);
-    scrivi(g, "BY QUINTO IN CAMPO", 188, 172, 800, 28, PALLA);
+    scrivi(g, "BY @QUINTOINCAMPO", 188, 172, 800, 28, PALLA);
     scrivi(g, "LA MIA CARTA", W / 2, 300, 900, 64, BIANCO, "center");
 
     // la carta
@@ -207,7 +207,7 @@
     g.fillStyle = "rgba(255,255,255,.035)"; for (let i = 0; i < 2600; i++) g.fillRect(rnd() * W, rnd() * H, 2, 2);
     if (opt.logo) { g.save(); g.beginPath(); g.arc(118, 128, 46, 0, Math.PI * 2); g.clip(); g.drawImage(opt.logo, 72, 82, 92, 92); g.restore(); }
     scrivi(g, "TABELLINO", 186, 136, 900, 62, BIANCO);
-    scrivi(g, "BY QUINTO IN CAMPO", 188, 172, 800, 28, PALLA);
+    scrivi(g, "BY @QUINTOINCAMPO", 188, 172, 800, 28, PALLA);
     // titolo e foto
     scrivi(g, "IL MIO", 72, 330, 900, 90, BIANCO);
     scrivi(g, (opt.mese || "").toUpperCase(), 66, 460, 900, 170, PALLA, "left", opt.foto ? 640 : W - 140, 90);
@@ -241,6 +241,72 @@
     riga("BESTIA NERA", w.bestia_nera && `${w.bestia_nera.nome} · ${w.bestia_nera.p} sconfitte`);
     riga("IL MIO GIORNO", opt.giorno && `il ${opt.giorno}${w.circolo ? " · " + w.circolo : ""}`);
     invito(g, "E IL TUO MESE COM'È ANDATO?");
+    return cv;
+  };
+  // ---- Settimana perfetta (storia 1080×1920): ob = risultato di obiettivi(), opt = { logo, foto, nome }
+  window.disegnaSettimana = function (ob, opt) {
+    opt = opt || {};
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const g = cv.getContext("2d");
+    g.fillStyle = NOTTE; g.fillRect(0, 0, W, H);
+    let rg = g.createRadialGradient(W / 2, 560, 40, W / 2, 560, 900); rg.addColorStop(0, "rgba(223,255,79,.38)"); rg.addColorStop(0.45, "rgba(30,91,216,.35)"); rg.addColorStop(1, "rgba(5,12,32,0)");
+    g.fillStyle = rg; g.fillRect(0, 0, W, H);
+    // raggi di luce dal centro
+    g.save(); g.translate(W / 2, 560);
+    for (let i = 0; i < 18; i++) { g.rotate((Math.PI * 2) / 18); g.fillStyle = "rgba(223,255,79,.045)"; g.beginPath(); g.moveTo(0, 0); g.lineTo(-60, -1300); g.lineTo(60, -1300); g.fill(); }
+    g.restore();
+    // coriandoli (deterministici)
+    let seme = 17; const rnd = () => ((seme = (seme * 16807) % 2147483647) / 2147483647);
+    const colori = [PALLA, VERDE, ARANCIO, "#8FE3FF", BIANCO];
+    for (let i = 0; i < 140; i++) {
+      const x = rnd() * W, y = 220 + rnd() * 760; g.save(); g.translate(x, y); g.rotate(rnd() * Math.PI);
+      g.fillStyle = colori[i % colori.length]; g.globalAlpha = 0.35 + rnd() * 0.5; g.fillRect(-9, -4, 18, 8); g.restore();
+    }
+    g.globalAlpha = 1;
+    g.fillStyle = "rgba(255,255,255,.035)"; for (let i = 0; i < 2600; i++) g.fillRect(rnd() * W, rnd() * H, 2, 2);
+    if (opt.logo) { g.save(); g.beginPath(); g.arc(118, 128, 46, 0, Math.PI * 2); g.clip(); g.drawImage(opt.logo, 72, 82, 92, 92); g.restore(); }
+    scrivi(g, "TABELLINO", 186, 136, 900, 62, BIANCO);
+    scrivi(g, "BY @QUINTOINCAMPO", 188, 172, 800, 28, PALLA);
+    const gm = (d) => new Date(d + "T12:00:00").toLocaleDateString("it-IT", { day: "numeric", month: "long" });
+    scrivi(g, `${gm(ob.inizio_settimana)} – ${gm(ob.fine_settimana)}`.toUpperCase(), W - 72, 150, 800, 34, GRIGIO, "right");
+
+    // titolo
+    scrivi(g, "SETTIMANA", W / 2, 370, 900, 130, BIANCO, "center");
+    g.save(); g.shadowColor = PALLA; g.shadowBlur = 40; scrivi(g, "PERFETTA", W / 2, 560, 900, 230, PALLA, "center"); g.restore();
+    // giocatore
+    let ny = 690;
+    if (opt.foto) {
+      g.save(); g.beginPath(); g.arc(W / 2, 760, 96, 0, Math.PI * 2); g.clip(); g.drawImage(opt.foto, W / 2 - 96, 664, 192, 192); g.restore();
+      g.beginPath(); g.arc(W / 2, 760, 100, 0, Math.PI * 2); g.lineWidth = 8; g.strokeStyle = PALLA; g.stroke();
+      ny = 920;
+    }
+    scrivi(g, (opt.nome || "").toUpperCase(), W / 2, ny, 900, 64, BIANCO, "center", W - 200, 36);
+    scrivi(g, "TUTTI GLI OBIETTIVI COMPLETATI", W / 2, ny + 52, 800, 34, VERDE, "center");
+
+    // obiettivi
+    let y = ny + 110;
+    ob.settimana.forEach((o) => {
+      rr(g, 72, y, W - 144, 128, 26); g.fillStyle = "rgba(5,12,32,.78)"; g.fill();
+      g.lineWidth = 3; g.strokeStyle = "rgba(59,224,143,.55)"; g.stroke();
+      g.beginPath(); g.arc(142, y + 64, 34, 0, Math.PI * 2); g.fillStyle = VERDE; g.fill();
+      g.strokeStyle = NAVY; g.lineWidth = 9; g.lineCap = "round"; g.lineJoin = "round";
+      g.beginPath(); g.moveTo(126, y + 65); g.lineTo(138, y + 78); g.lineTo(160, y + 50); g.stroke(); g.lineCap = "butt";
+      scrivi(g, o.titolo.toUpperCase(), 200, y + 80, 900, 46, BIANCO, "left", W - 144 - 128 - 190, 26);
+      scrivi(g, `+${o.xp} XP`, W - 104, y + 78, 900, 42, PALLA, "right");
+      y += 146;
+    });
+
+    // numeri della settimana
+    const xp = ob.settimana.reduce((t, o) => t + o.xp, 0);
+    const tiles = [[String(ob.partite_sett || 0), "PARTITE"], [String(ob.vinte_sett || 0), "VINTE"], ["+" + xp, "XP"], [String(ob.serie_settimane || 0), ob.serie_settimane === 1 ? "SETTIMANA DI FILA" : "SETTIMANE DI FILA"]];
+    const tw = (W - 144 - 3 * 18) / 4;
+    tiles.forEach(([v, et], i) => {
+      const x = 72 + i * (tw + 18);
+      rr(g, x, y + 10, tw, 200, 24); g.fillStyle = i === 2 ? PALLA : "rgba(5,12,32,.78)"; g.fill();
+      scrivi(g, v, x + tw / 2, y + 130, 900, 96, i === 2 ? NAVY : BIANCO, "center", tw - 20, 50);
+      scrivi(g, et, x + tw / 2, y + 180, 800, 26, i === 2 ? NAVY : GRIGIO, "center", tw - 16, 16);
+    });
+    invito(g, "E LA TUA SETTIMANA COM'È ANDATA?");
     return cv;
   };
 })();

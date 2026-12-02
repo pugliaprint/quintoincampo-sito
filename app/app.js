@@ -352,6 +352,7 @@
       $("#push-si").onclick = async () => { if (await attivaPush()) $("#chiedi-push").remove(); };
       $("#push-no").onclick = () => { memo.set("push_no", "1"); $("#chiedi-push").remove(); };
     }
+    $$("[data-img]").forEach((b) => (b.onclick = () => condividiSettimana(ob)));
     const si = $("#consenso-si"); if (si) {
       si.onclick = async () => { try { await rpc("registra_consenso", { p_consenso: true, p_fonte: "dopo_partita" }); await carica(); avviso("Fatto! Il primo consiglio arriva presto."); mostra(); } catch (er) { avviso(errore(er), true); } };
       $("#consenso-no").onclick = () => { memo.set("consenso_no", "1"); $("#chiedi-consenso").remove(); };
@@ -963,8 +964,23 @@
         const ok = o.fatto >= o.totale;
         return `<div class="ob${ok ? " ok" : ""}"><span class="ob-ico">${ok ? "✓" : ""}</span><div class="ob-corpo"><div class="riga fra"><b>${esc(o.titolo)}</b><span class="ob-xp">+${o.xp} XP</span></div>${barra(o.fatto, o.totale)}<small>${o.fatto}/${o.totale}</small></div></div>`;
       }).join("")}</div>
+      ${fatti === 3 ? `<div class="ob-perfetta"><p><b>🏆 Settimana perfetta!</b> Mostrala nelle storie.</p>${tastiCondividi("Settimana perfetta su Tabellino: tutti gli obiettivi completati 🏆 E la tua? 👉", C.APP_URL, true, "Condividi la settimana perfetta")}</div>` : ""}
       ${prossimo}
     </div>`;
+  }
+
+  async function condividiSettimana(ob) {
+    try { await Promise.all([document.fonts.load('900 italic 100px "Barlow Condensed"'), document.fonts.load('800 italic 40px "Barlow Condensed"')]); } catch (e) {}
+    const img = (src, cross) => new Promise((r) => { if (!src) return r(null); const im = new Image(); if (cross) im.crossOrigin = "anonymous"; im.onload = () => r(im); im.onerror = () => r(null); im.src = src; });
+    const [logo, foto] = await Promise.all([img("img/icona-192.png"), img(IO.giocatore.foto, true)]);
+    const cv = window.disegnaSettimana(ob, { logo, foto, nome: IO.giocatore.nome });
+    const blob = await new Promise((r) => cv.toBlob(r, "image/png"));
+    const file = new File([blob], "settimana-perfetta.png", { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], text: "Settimana perfetta su Tabellino 🏆 " + C.APP_URL }); return; } catch (e) { if (e.name === "AbortError") return; }
+    }
+    const l = document.createElement("a"); l.href = URL.createObjectURL(blob); l.download = file.name; l.click();
+    avviso("Immagine salvata: pubblicala nelle storie!");
   }
 
   // ---------- notifiche ----------
