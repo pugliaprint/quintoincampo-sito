@@ -229,6 +229,8 @@ input[type=search]{width:100%;min-height:52px;padding:12px 14px;border-radius:12
 .amico button{width:40px;height:40px;border-radius:50%;border:2px solid var(--bordo);background:transparent;font-size:20px;color:var(--grigio);cursor:pointer;flex:none}
 .amico .stella[aria-pressed=true]{color:var(--navy);background:var(--palla);border-color:var(--palla)}
 .amico .togli{font-size:15px}
+.amico .invita-wa{border-color:#25d366;background:#25d366;display:grid;place-items:center;padding:0}
+.amico .invita-wa svg{width:20px;height:20px;fill:#fff}
 
 /* ---------- tasti di condivisione ---------- */
 .condividi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}

@@ -64,6 +64,7 @@
   const linkGiro = (cod) => C.APP_URL + "?g=" + cod;
   const wa = (testo) => "https://wa.me/?text=" + encodeURIComponent(testo);
   const linkAmico = (cod) => C.APP_URL + "?a=" + cod;
+  const linkOspite = (cod) => C.APP_URL + "?o=" + cod;
   const meseChiave = (d) => d.toLocaleDateString("sv-SE").slice(0, 7);
   const mesePrima = () => { const d = new Date(); d.setDate(15); d.setMonth(d.getMonth() - 1); return meseChiave(d); };
   const meseNome = (k) => new Date(k + "-15T12:00:00").toLocaleDateString("it-IT", { month: "long" });
@@ -209,6 +210,7 @@
       if (v === "p" && arg) return await vPartita(arg.toUpperCase());
       if (v === "g" && arg) return await vInvitoGiro(arg.toUpperCase());
       if (v === "a" && arg) return await vInvitoAmico(arg.toUpperCase());
+      if (v === "o" && arg) return await vInvitoOspite(arg.toUpperCase());
       if (v === "guida") return vGuida(arg);
       if (!IO) return vAccedi();
       if (!IO.profilo) return vProfiloNuovo();
@@ -522,7 +524,7 @@
       azioni = `<div class="scheda chiara"><p><b>Hai giocato questa partita?</b> Entra per confermare il risultato: le partite finiscono nel tuo profilo con il tuo livello.</p><button class="btn" id="entra">Entra e conferma</button></div>`;
     } else if (io && aperta && !giaConf) {
       azioni = `<div class="scheda chiara"><p><b>Il risultato è giusto?</b></p><button class="btn verde" id="ok">Confermo</button><button class="btn rosso" id="no">C'è un errore</button></div>`;
-    } else if (!io && aperta && ospiti.length) {
+    } else if (!io && ospiti.length) {
       azioni = `<div class="scheda chiara"><p><b>Sei uno di questi giocatori?</b> Tocca il tuo nome: questa partita, e tutte quelle giocate da ospite, passano sul tuo profilo.</p>
         ${ospiti.map((x) => `<button class="btn vuoto" data-ospite="${x.id}" style="color:var(--navy);border-color:var(--navy)">Sono ${esc(x.nome)}</button>`).join("")}</div>`;
     }
@@ -690,6 +692,7 @@
     vista.innerHTML = `
       ${cartaHTML(a)}
       ${tastiCondividi(mio ? `La mia carta su Tabellino: ${voto}. E la tua quanto vale? Aggiungimi qui 👉` : `La carta di ${gi.nome} su Tabellino: ${voto} 👉`, invito, true)}
+      ${!mio && gi.ospite ? `<a class="wr-invito" href="#" id="invita-ospite"><span>💬</span><div><b>Invita ${esc(gi.nome)} su WhatsApp</b><small>Non è ancora iscritto: col link si iscrive e queste partite passano sul suo profilo</small></div><i>›</i></a>` : ""}
       ${mio ? gradoHTML(a.xp) : `<a class="wr-invito" href="#/h2h/${gi.id}"><span>⚔️</span><div><b>Testa a testa</b><small>Tutte le partite tra te e ${esc(gi.nome)}: contro e insieme</small></div><i>›</i></a>`}
       <div class="numeri">
         <div><b>${s.partite}</b><span>Partite</span></div><div><b>${s.vinte}</b><span>Vinte</span></div><div><b>${pct(s.vinte, s.partite)}%</b><span>Vittorie</span></div>
@@ -724,6 +727,7 @@
       <div class="lista">${s.ultime.length ? s.ultime.map((u) => `<a class="voce" href="#/p/${u.codice}"><div><b>${dataIt(u.data, true)}</b>${u.stato !== "confermata" ? stato(u.stato) : ""}</div><span class="esito ${(u.esito || (u.vinta ? "V" : "P")).toLowerCase()}">${u.esito === "N" ? "=" : u.esito || (u.vinta ? "V" : "P")}</span></a>`).join("") : `<p class="vuoto-msg">Ancora nessuna partita.</p>`}</div>
       ${mio ? `<a class="btn vuoto" href="#/impostazioni">Impostazioni</a>` : ""}`;
     $$("[data-img]").forEach((b) => (b.onclick = () => condividiCarta(a)));
+    const iv = $("#invita-ospite"); if (iv) iv.onclick = (e) => { e.preventDefault(); invitaOspite(gi); };
   }
   async function condividiCarta(a) {
     try { await Promise.all([document.fonts.load('900 italic 100px "Barlow Condensed"'), document.fonts.load('800 italic 40px "Barlow Condensed"')]); } catch (e) {}
@@ -1067,7 +1071,7 @@
         <p>Tocca <b>+ Nuova partita</b>, scegli i 4 giocatori e scrivi il punteggio set per set. Chi non usa ancora l'app lo aggiungi con il nome: è un <b>ospite</b>.</p>
         <p>Poi mandi il link agli altri. <b>Basta che un avversario confermi</b> e la partita conta. Se nessuno risponde entro <b>48 ore</b> conta lo stesso.</p>
         <p>Se il punteggio è sbagliato, chi gioca può toccare <b>«C'è un errore»</b>: chi l'ha creata la elimina e la rifà giusta.</p>
-        <p>Un ospite che si iscrive tocca «Sono io» sulla partita e tutte le sue partite passano sul suo profilo.</p>`],
+        <p>Per farlo iscrivere: in <b>Amici</b> tocca il tasto verde di WhatsApp accanto al suo nome (o «Invita su WhatsApp» nel suo profilo). Lui apre il link, entra, tocca «Sono io» e tutte le partite giocate da ospite passano sul suo profilo.</p>`],
       ["livello", "📈", "Il livello", `
         <p>È il numero che dice <b>quanto sei forte</b>. Si parte da 1000, oppure dal livello che esce dal <b>questionario iniziale</b> (o da Playtomic / classifica FITP). Poi lo decidono solo le partite.</p>
         ${tab([["<b>Fascia</b>", "<b>Livello</b>"], ["Principiante", "sotto 900"], ["Intermedio", "900 – 1099"], ["Buono", "1100 – 1249"], ["Avanzato", "1250 – 1399"], ["Fortissimo", "1400 e oltre"]])}
@@ -1355,12 +1359,15 @@
       const q = $("#cerca").value.trim().toLowerCase(), l = lista.filter((x) => x.nome.toLowerCase().includes(q));
       $("#lista-amici").innerHTML = l.length ? l.map((x) => `<div class="amico">${avatar(x.nome, x.foto, "medio")}
           <a href="#/profilo/${x.id}" class="chi"><b>${esc(x.nome)}</b><small>${x.ospite ? "non ancora iscritto" : x.livello ? "livello " + x.livello : "in calibrazione"}${x.n ? ` · ${x.n} ${x.n === 1 ? "partita" : "partite"} insieme` : ""}</small></a>
+          ${x.ospite ? `<button type="button" class="invita-wa" data-invita="${x.id}" aria-label="Invita ${esc(x.nome)} su WhatsApp">${logo("whatsapp")}</button>` : ""}
           <button type="button" class="stella" data-stella="${x.id}" aria-pressed="${x.preferito}" aria-label="Preferito">★</button>
           <button type="button" class="togli" data-togli="${x.id}" aria-label="Togli dalla rubrica">✕</button></div>`).join("")
         : `<p class="vuoto-msg">${lista.length ? "Nessuno con questo nome." : "La rubrica è vuota: invita i tuoi amici o segna una partita."}</p>`;
     };
     disegna(); $("#cerca").oninput = disegna;
     $("#lista-amici").onclick = async (e) => {
+      const iv = e.target.closest("[data-invita]");
+      if (iv) return invitaOspite(lista.find((y) => y.id === iv.dataset.invita));
       const st = e.target.closest("[data-stella]"), tg = e.target.closest("[data-togli]");
       if (!st && !tg) return;
       const x = lista.find((y) => y.id === (st || tg).dataset[st ? "stella" : "togli"]);
@@ -1386,6 +1393,36 @@
     $("#accetta").onclick = async () => {
       if (!IO || !IO.profilo) { memo.set("dopo", "#/a/" + cod); return vai("#/"); }
       try { await rpc("aggiungi_con_codice", { p_codice: cod }); avviso(`Tu e ${a.nome} siete in rubrica!`); vai("#/amici"); } catch (er) { avviso(errore(er), true); }
+    };
+  }
+
+  // ---------- invito a un ospite: si iscrive e prende il suo nome ----------
+  async function invitaOspite(x) {
+    if (!x) return;
+    try {
+      const cod = await rpc("codice_ospite", { p_giocatore: x.id });
+      const testo = `Ciao ${x.nome.split(" ")[0]}! Segno le nostre partite di padel su Tabellino e tu ci sei già come "${x.nome}". Iscriviti da qui e le partite passano sul tuo profilo, con livello e statistiche 👉 ${linkOspite(cod)}`;
+      location.href = wa(testo);
+    } catch (er) { avviso(errore(er), true); }
+  }
+  async function vInvitoOspite(cod) {
+    const o = await rpc("vedi_invito_ospite", { p_codice: cod });
+    if (!o || o.preso) { vista.innerHTML = `<p class="vuoto-msg">${o ? "Questo nome è già stato preso da un giocatore iscritto." : "Invito non valido."}</p><a class="btn vuoto" href="./">Vai a Tabellino</a>`; return; }
+    const n = +o.partite || 0;
+    vista.innerHTML = `
+      <div class="invito">${avatar(o.nome, null, "enorme")}</div>
+      <p class="occhiello">Invito${o.da ? " di " + esc(o.da) : ""}</p>
+      <h1>Sei tu<br><em>${esc(o.nome)}?</em></h1>
+      <p class="sotto">${o.da ? esc(o.da) + " ti ha già segnato" : "Sei già segnato"} ${n ? `in <b>${n} ${n === 1 ? "partita" : "partite"}</b>` : "nella sua rubrica"}. Entra e tocca «Sono io»: ${n ? (n === 1 ? "la partita passa" : "le partite passano") : "il nome passa"} sul tuo profilo, con livello e statistiche.</p>
+      <button class="btn" id="sono-io">${IO && IO.profilo ? "Sono io, " + esc(o.nome.split(" ")[0]) : "Entra e prendi il tuo nome"}</button>`;
+    $("#sono-io").onclick = async () => {
+      if (!IO || !IO.profilo) { memo.set("dopo", "#/o/" + cod); return vai("#/"); }
+      try {
+        const r = await rpc("prendi_ospite", { p_codice: cod });
+        await carica();
+        avviso(r.partite ? `Fatto! ${r.partite} ${r.partite === 1 ? "partita è passata" : "partite sono passate"} sul tuo profilo.` : "Fatto! Ora siete in rubrica.");
+        vai("#/profilo");
+      } catch (er) { avviso(errore(er), true); }
     };
   }
 
@@ -1447,8 +1484,8 @@
         if (error) setTimeout(() => avviso("Accesso con Google non riuscito: " + error.message, true), 300);
       }
     }
-    if (q.get("p") || q.get("g") || q.get("a")) {
-      const h = q.get("p") ? "#/p/" + q.get("p") : q.get("g") ? "#/g/" + q.get("g") : "#/a/" + q.get("a");
+    if (q.get("p") || q.get("g") || q.get("a") || q.get("o")) {
+      const h = q.get("p") ? "#/p/" + q.get("p") : q.get("g") ? "#/g/" + q.get("g") : q.get("a") ? "#/a/" + q.get("a") : "#/o/" + q.get("o");
       history.replaceState(null, "", location.pathname + h);
     }
     const ponte = q.get("ponte");
