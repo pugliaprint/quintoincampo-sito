@@ -221,6 +221,7 @@ body.con-menu .fisso{bottom:calc(62px + env(safe-area-inset-bottom));padding-bot
 .foto-campo{display:flex;align-items:center;gap:16px}
 .foto-campo label.btn{cursor:pointer}
 .tabellone .gioc{display:flex;align-items:center}
+.tabellone .gioc-link{color:inherit;text-decoration:underline;text-decoration-color:rgba(255,255,255,.35);text-underline-offset:3px}
 .chip{display:inline-flex;align-items:center}
 .invito{display:flex;justify-content:center;margin-top:10px}
 

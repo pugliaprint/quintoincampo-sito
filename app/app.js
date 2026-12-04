@@ -176,7 +176,9 @@
   const punteggio = (p, mia) => p.set.map((s) => (mia === "B" ? `${s[1]}-${s[0]}` : `${s[0]}-${s[1]}`)).join(" ");
   const mia = (p) => { const m = p.posti.find((x) => x.io); return m ? m.coppia : null; };
 
-  function tabellone(p, conInvito) {
+  // conLink: i nomi aprono il profilo del giocatore
+  function tabellone(p, conInvito, conLink) {
+    const nome = (x) => conLink ? `<a class="gioc-link" href="#/profilo${x.io ? "" : "/" + x.id}">${esc(x.nome)}</a>` : esc(x.nome);
     const s = p.set.length;
     const riga = (c, ult) => {
       const vince = p.vincitore === c;
@@ -184,7 +186,7 @@
         const g = c === "A" ? x[0] : x[1], h = c === "A" ? x[1] : x[0], tb = c === "A" ? x[2] : x[3];
         return `<div class="g${g > h ? " vinto" : ""}${ult ? " ult" : ""}">${g}${tb != null ? `<sup>${tb}</sup>` : ""}</div>`;
       }).join("");
-      return `<div class="nomi${ult ? " ult" : ""}${vince ? " vince" : ""}">${coppia(p, c).map((x) => `<span class="gioc">${avatar(x.nome, x.foto, "mini")}${x.ospite && conInvito ? `<span class="gn">${esc(x.nome)} <button type="button" class="invita-mini" data-invita-ospite="${x.id}" aria-label="Invita ${esc(x.nome)} su WhatsApp">${logo("whatsapp")}Invita</button></span>` : esc(x.nome) + (x.ospite ? " <small>ospite</small>" : "")}${x.io ? " <small>(tu)</small>" : ""}</span>`).join("")}</div>${celle}`;
+      return `<div class="nomi${ult ? " ult" : ""}${vince ? " vince" : ""}">${coppia(p, c).map((x) => `<span class="gioc">${avatar(x.nome, x.foto, "mini")}${x.ospite && conInvito ? `<span class="gn">${nome(x)} <button type="button" class="invita-mini" data-invita-ospite="${x.id}" aria-label="Invita ${esc(x.nome)} su WhatsApp">${logo("whatsapp")}Invita</button></span>` : nome(x) + (x.ospite ? " <small>ospite</small>" : "")}${x.io ? " <small>(tu)</small>" : ""}</span>`).join("")}</div>${celle}`;
     };
     return `<div class="tabellone" style="--s:${s}">${riga("A", false)}${riga("B", true)}</div>`;
   }
@@ -227,6 +229,7 @@
       const dopo = memo.get("dopo");
       if (dopo) { memo.set("dopo", null); return vai(dopo); }
       if (v === "nuova") return await vNuova();
+      if (v === "modifica" && arg) return await vNuova(arg.toUpperCase());
       if (v === "profilo") return await vProfilo(arg || null);
       if (v === "giri") return await vGiri();
       if (v === "amici") return await vAmici();
@@ -381,7 +384,7 @@
       $("#push-si").onclick = async () => { if (await attivaPush()) $("#chiedi-push").remove(); };
       $("#push-no").onclick = () => { memo.set("push_no", "1"); $("#chiedi-push").remove(); };
     }
-    $$("[data-img]").forEach((b) => (b.onclick = () => condividiSettimana(ob)));
+    $$("[data-img]").forEach((b) => (b.onclick = () => condividiSettimana(ob, b.dataset.social)));
     const si = $("#consenso-si"); if (si) {
       si.onclick = async () => { try { await rpc("registra_consenso", { p_consenso: true, p_fonte: "dopo_partita" }); await carica(); avviso("Fatto! Il primo consiglio arriva presto."); mostra(); } catch (er) { avviso(errore(er), true); } };
       $("#consenso-no").onclick = () => { memo.set("consenso_no", "1"); $("#chiedi-consenso").remove(); };
@@ -389,31 +392,54 @@
   }
 
   // ---------- nuova partita ----------
-  async function vNuova() {
+  // codMod: codice della partita da modificare (solo chi l'ha creata, finché non è confermata)
+  async function vNuova(codMod) {
     const noti = await rpc("rubrica"); // preferiti, poi chi hai incontrato più di recente
     const { data: giri } = await sb.from("giri").select("id,nome").order("nome");
     const circoli = JSON.parse(memo.get("circoli") || "[]");
     const sel = { compagno: null, a1: null, a2: null };
     let sets = [[0, 0], [0, 0]];
     const ruoli = [["compagno", "Il tuo compagno"], ["a1", "Avversario 1"], ["a2", "Avversario 2"]];
+    let pm = null, latoMio = IO.profilo.lato;
+    if (codMod) {
+      pm = await rpc("vedi_partita", { p_codice: codMod });
+      if (!pm || !pm.creata_da_me || !["da_confermare", "contestata"].includes(pm.stato)) {
+        vista.innerHTML = `<p class="vuoto-msg">${pm ? "Questa partita non si può più modificare: è già confermata." : "Partita non trovata."}</p><a class="btn vuoto" href="#/">Torna alle partite</a>`; return;
+      }
+      const io = pm.posti.find((x) => x.io), altri = pm.posti.filter((x) => !x.io);
+      const comp = altri.find((x) => x.coppia === io.coppia), avv = altri.filter((x) => x.coppia !== io.coppia);
+      [["compagno", comp], ["a1", avv[0]], ["a2", avv[1]]].forEach(([r, x]) => {
+        if (!x) return;
+        sel[r] = { id: x.id };
+        // in cima alla rubrica, così il giocatore scelto si vede subito
+        const i = noti.findIndex((g) => g.id === x.id), g = i >= 0 ? noti.splice(i, 1)[0] : { id: x.id, nome: x.nome, foto: x.foto, ospite: x.ospite, liv: x.livello };
+        noti.unshift(g);
+      });
+      const mioA = io.coppia === "A";
+      sets = (pm.set || []).map((s) => { const v = mioA ? [s[0], s[1], s[2], s[3]] : [s[1], s[0], s[3], s[2]]; return v[2] == null && v[3] == null ? [v[0], v[1]] : v; });
+      if (!sets.length) sets = [[0, 0]];
+      if (io.lato) latoMio = io.lato;
+    }
     vista.innerHTML = `
-      <p class="occhiello">Nuova partita</p>
-      <h1>Com'è<br><em>finita?</em></h1>
+      <p class="occhiello">${pm ? "Modifica partita" : "Nuova partita"}</p>
+      <h1>${pm ? "Correggi<br><em>la partita</em>" : "Com'è<br><em>finita?</em>"}</h1>
+      ${pm ? `<p class="nota">Dopo il salvataggio gli altri la devono confermare di nuovo e le 48 ore ripartono.</p>` : ""}
       <form class="scheda" id="f-nuova">
         ${ruoli.map(([r, t]) => `<div class="giocatore" data-r="${r}"><span class="ruolo">${t}</span><div class="chips"></div>
           <input type="text" maxlength="40" placeholder="Cerca in rubrica o scrivi un nome nuovo" data-nuovo></div>`).join("")}
         <div class="campo"><span class="ruolo" style="font:800 italic 16px/1 var(--cond);letter-spacing:.1em;text-transform:uppercase;color:var(--grigio)">Tu giocavi a</span>
-          <div class="scelte" data-campo="lato"><button type="button" data-v="destra" aria-pressed="${IO.profilo.lato === "destra"}">Destra</button><button type="button" data-v="sinistra" aria-pressed="${IO.profilo.lato === "sinistra"}">Sinistra</button></div></div>
+          <div class="scelte" data-campo="lato"><button type="button" data-v="destra" aria-pressed="${latoMio === "destra"}">Destra</button><button type="button" data-v="sinistra" aria-pressed="${latoMio === "sinistra"}">Sinistra</button></div></div>
       </form>
       <div id="pronostico"></div>
       <div class="scheda"><div class="riga fra"><h2>Punteggio</h2><span class="nota">tocca il numero per sceglierlo</span></div><div id="sets"></div>
         <div class="riga"><button class="btn vuoto piccolo" type="button" id="piu-set">+ Set</button><button class="btn vuoto piccolo" type="button" id="meno-set">− Set</button></div></div>
       <div class="scheda">
-        <label class="campo">Data<input type="date" id="data" value="${oggi()}" max="${oggi()}"></label>
-        <label class="campo">Circolo (facoltativo)<input type="text" id="circolo" maxlength="60" list="circoli" placeholder="Es. Padel Club Bari"><datalist id="circoli">${circoli.map((c) => `<option value="${esc(c)}">`).join("")}</datalist></label>
-        ${giri && giri.length ? `<label class="campo">Giro<select id="giro"><option value="">Nessuno</option>${giri.map((g) => `<option value="${g.id}">${esc(g.nome)}</option>`).join("")}</select></label>` : ""}
+        <label class="campo">Data<input type="date" id="data" value="${pm ? pm.data : oggi()}" max="${oggi()}"></label>
+        <label class="campo">Circolo (facoltativo)<input type="text" id="circolo" maxlength="60" list="circoli" placeholder="Es. Padel Club Bari" value="${pm && pm.circolo ? esc(pm.circolo) : ""}"><datalist id="circoli">${circoli.map((c) => `<option value="${esc(c)}">`).join("")}</datalist></label>
+        ${giri && giri.length ? `<label class="campo">Giro<select id="giro"><option value="">Nessuno</option>${giri.map((g) => `<option value="${g.id}"${pm && pm.giro && pm.giro.id === g.id ? " selected" : ""}>${esc(g.nome)}</option>`).join("")}</select></label>` : ""}
       </div>
-      <div class="fisso"><button class="btn" id="salva">Salva e manda agli altri</button></div>`;
+      ${pm ? `<a class="btn vuoto" href="#/p/${pm.codice}">Annulla, lascia com'era</a>` : ""}
+      <div class="fisso"><button class="btn" id="salva">${pm ? "Salva le modifiche" : "Salva e manda agli altri"}</button></div>`;
     attivaScelte(vista);
 
     function disegnaChips() {
@@ -506,9 +532,10 @@
       };
       const b = $("#salva"); b.disabled = true;
       try {
-        const cod = await rpc("crea_partita", { p });
+        const cod = pm ? await rpc("modifica_partita", { p_codice: pm.codice, p }) : await rpc("crea_partita", { p });
         if (circolo) memo.set("circoli", JSON.stringify([circolo, ...circoli.filter((c) => c !== circolo)].slice(0, 6)));
         memo.set("appena", cod);
+        if (pm) avviso("Partita modificata: ora gli altri la devono confermare");
         vai("#/p/" + cod);
       } catch (er) { b.disabled = false; avviso(errore(er), true); }
     };
@@ -542,12 +569,13 @@
       <div class="riga fra"><h2>${dataIt(p.data, true)}</h2>${stato(p.stato)}</div>
       ${p.circolo ? `<p class="nota">${esc(p.circolo)}${p.giro ? " · giro " + esc(p.giro.nome) : ""}</p>` : ""}
       ${p.vincitore ? "" : `<span class="pari-msg">Pareggio</span>`}
-      ${tabellone(p, !!(IO && IO.profilo))}
+      ${tabellone(p, !!(IO && IO.profilo), !!(IO && IO.profilo && (io || p.giro)))}
       ${pronosticoHTML(p)}
       <p class="nota">${confermati.length ? "Confermata da: " + confermati.map(esc).join(", ") : ""}${p.stato === "scaduta" ? " · Nessuno l'ha confermata in 48 ore: conta lo stesso." : ""}</p>
       ${azioni}
       ${appena ? `<div class="scheda"><p><b>Ora mandala agli altri:</b> basta che un avversario la confermi.</p>${tastiCondividi(testoP, linkPartita(cod), true, "Manda agli altri", giocaQui ? cod : "")}</div>` : tastiCondividi(testoP, linkPartita(cod), true, "Condividi la partita", giocaQui ? cod : "")}
-      ${p.creata_da_me && aperta ? `<button class="btn rosso" id="elimina">Elimina e rifalla</button>` : ""}
+      ${p.creata_da_me && aperta ? `<div class="scheda"><p><b>L'hai segnata tu</b> e non è ancora confermata: puoi correggerla o cancellarla. Dopo la conferma non si potrà più.</p>
+        <a class="btn vuoto" href="#/modifica/${cod}" style="margin-bottom:10px">✏️ Modifica partita</a><button class="btn rosso" id="elimina">Elimina partita</button></div>` : ""}
       ${IO && IO.profilo && !p.creata_da_me ? tastoSegnala({ codice: cod }) : ""}
       ${IO && IO.profilo ? `<a class="btn vuoto" href="#/">Torna alle partite</a>` : ""}`;
 
@@ -570,8 +598,8 @@
     $$("[data-invita-ospite]").forEach((b) => (b.onclick = () => invitaOspite(p.posti.find((x) => x.id === b.dataset.invitaOspite))));
     $$("[data-img]").forEach((b) => (b.onclick = () => condividiCard(p, b.dataset.social, b.dataset.xp)));
     const el = $("#elimina"); if (el) el.onclick = async () => {
-      if (!confirm("Eliminare questa partita? Poi la puoi segnare di nuovo giusta.")) return;
-      try { await rpc("elimina_partita", { p_codice: cod }); avviso("Partita eliminata"); vai("#/nuova"); } catch (er) { avviso(errore(er), true); }
+      if (!confirm("Eliminare del tutto questa partita? Sparisce per tutti i giocatori.")) return;
+      try { await rpc("elimina_partita", { p_codice: cod }); avviso("Partita eliminata"); vai("#/"); } catch (er) { avviso(errore(er), true); }
     };
   }
 
@@ -582,6 +610,29 @@
       if (r && r.nuovi) avviso(`+1 XP per la condivisione su ${social === "tiktok" ? "TikTok" : "Instagram"} · totale ${r.totale} XP`);
     } catch (er) {}
   }
+  // Instagram: un sito non può aprire l'app con l'immagine già dentro (serve un'app nativa con chiave Meta).
+  // Android: l'immagine si salva nella galleria e si apre subito la fotocamera delle storie di Instagram,
+  // dove è la prima foto in basso. iPhone: il menu di sistema è l'unica strada per passare l'immagine;
+  // mandiamo solo l'immagine (col testo Instagram spesso non compare) e diciamo cosa toccare.
+  // TikTok resta col menu di sistema: lì TikTok riceve già l'immagine.
+  const APRI_APP = { instagram: "intent://story-camera#Intent;scheme=instagram;package=com.instagram.android;end" };
+  async function versoSocial(blob, file, social, fatto) {
+    if (!APRI_APP[social] || IN_APP) return false;
+    const nomeApp = "Instagram";
+    if (ANDROID) {
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+      avviso(`Immagine salvata: in ${nomeApp} sceglila dalla galleria (è la prima)`);
+      setTimeout(() => { location.href = APRI_APP[social]; fatto && fatto(); }, 900);
+      return true;
+    }
+    if (IOS && navigator.canShare && navigator.canShare({ files: [file] })) {
+      avviso("Nel menu tocca Instagram, poi «Storia»");
+      try { await navigator.share({ files: [file] }); fatto && fatto(); } catch (e) {}
+      return true;
+    }
+    return false;
+  }
+
   // ---------- card da condividere (1080×1920, per storie e WhatsApp) ----------
   async function condividiCard(p, social, xpCod) {
     try { await Promise.all([document.fonts.load('900 italic 100px "Barlow Condensed"'), document.fonts.load('800 italic 40px "Barlow Condensed"')]); } catch (e) {}
@@ -590,6 +641,7 @@
     const cv = window.disegnaCard(p, { logo, colpaccio: pv });
     const blob = await new Promise((r) => cv.toBlob(r, "image/png"));
     const file = new File([blob], "tabellino-" + p.codice + ".png", { type: "image/png" });
+    if (await versoSocial(blob, file, social, () => xpCondivisione(xpCod, social))) return;
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file], text: "Su Tabellino: " + linkPartita(p.codice) }); await xpCondivisione(xpCod, social); return; } catch (e) { if (e.name === "AbortError") return; }
     }
@@ -737,16 +789,17 @@
       <h2>Ultime partite</h2>
       <div class="lista">${s.ultime.length ? s.ultime.map((u) => `<a class="voce" href="#/p/${u.codice}"><div><b>${dataIt(u.data, true)}</b>${u.stato !== "confermata" ? stato(u.stato) : ""}</div><span class="esito ${(u.esito || (u.vinta ? "V" : "P")).toLowerCase()}">${u.esito === "N" ? "=" : u.esito || (u.vinta ? "V" : "P")}</span></a>`).join("") : `<p class="vuoto-msg">Ancora nessuna partita.</p>`}</div>
       ${mio ? `<a class="btn vuoto" href="#/impostazioni">Impostazioni</a>` : ""}`;
-    $$("[data-img]").forEach((b) => (b.onclick = () => condividiCarta(a)));
+    $$("[data-img]").forEach((b) => (b.onclick = () => condividiCarta(a, b.dataset.social)));
     const iv = $("#invita-ospite"); if (iv) iv.onclick = (e) => { e.preventDefault(); invitaOspite(gi); };
   }
-  async function condividiCarta(a) {
+  async function condividiCarta(a, social) {
     try { await Promise.all([document.fonts.load('900 italic 100px "Barlow Condensed"'), document.fonts.load('800 italic 40px "Barlow Condensed"')]); } catch (e) {}
     const logo = await new Promise((r) => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = "img/icona-192.png"; });
     const foto = a.giocatore.foto ? await new Promise((r) => { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => r(im); im.onerror = () => r(null); im.src = a.giocatore.foto; }) : null;
     const cv = window.disegnaCarta(a, { logo, foto, ovr: OVR(a.giocatore.livello), calib: a.giocatore.partite_livello < 5, tema: window.temaCarta(OVR(a.giocatore.livello), a.speciale, a.giocatore.partite_livello < 5) });
     const blob = await new Promise((r) => cv.toBlob(r, "image/png"));
     const file = new File([blob], "carta-tabellino.png", { type: "image/png" });
+    if (await versoSocial(blob, file, social)) return;
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file], text: "La mia carta Tabellino. E la tua quanto vale? " + C.APP_URL }); return; } catch (e) { if (e.name === "AbortError") return; }
     }
@@ -1081,6 +1134,7 @@
       ["partite", "🎾", "Segnare una partita", `
         <p>Tocca <b>+ Nuova partita</b>, scegli i 4 giocatori e scrivi il punteggio set per set. Chi non usa ancora l'app lo aggiungi con il nome: è un <b>ospite</b>.</p>
         <p>Poi mandi il link agli altri. <b>Basta che un avversario confermi</b> e la partita conta. Se nessuno risponde entro <b>48 ore</b> conta lo stesso.</p>
+        <p>Hai sbagliato qualcosa? Finché la partita non è confermata, chi l'ha segnata la può <b>modificare</b> o <b>eliminare</b> dalla pagina della partita. Dopo la conferma resta così.</p>
         <p>Se il punteggio è sbagliato, chi gioca può toccare <b>«C'è un errore»</b>: chi l'ha creata la elimina e la rifà giusta.</p>
         <p>Per farlo iscrivere: in <b>Amici</b> tocca il tasto verde di WhatsApp accanto al suo nome (o il tasto «Invita» accanto al suo nome in una partita). Lui apre il link, entra, tocca «Sono io» e tutte le partite giocate da ospite passano sul suo profilo.</p>`],
       ["livello", "📈", "Il livello", `
@@ -1280,13 +1334,14 @@
     </div>`;
   }
 
-  async function condividiSettimana(ob) {
+  async function condividiSettimana(ob, social) {
     try { await Promise.all([document.fonts.load('900 italic 100px "Barlow Condensed"'), document.fonts.load('800 italic 40px "Barlow Condensed"')]); } catch (e) {}
     const img = (src, cross) => new Promise((r) => { if (!src) return r(null); const im = new Image(); if (cross) im.crossOrigin = "anonymous"; im.onload = () => r(im); im.onerror = () => r(null); im.src = src; });
     const [logo, foto] = await Promise.all([img("img/icona-192.png"), img(IO.giocatore.foto, true)]);
     const cv = window.disegnaSettimana(ob, { logo, foto, nome: IO.giocatore.nome });
     const blob = await new Promise((r) => cv.toBlob(r, "image/png"));
     const file = new File([blob], "settimana-perfetta.png", { type: "image/png" });
+    if (await versoSocial(blob, file, social)) return;
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file], text: "Settimana perfetta su Tabellino 🏆 " + C.APP_URL }); return; } catch (e) { if (e.name === "AbortError") return; }
     }
@@ -1337,15 +1392,16 @@
     const testo = `Il mio ${nm} su Tabellino: ${w.partite} partite, ${w.vinte} vinte${dl != null ? `, livello ${dl >= 0 ? "+" : ""}${dl}` : ""}. E il tuo mese com'è andato? 👉`;
     vista.innerHTML = `${nav}<div class="wr">${slides.join("")}
       <section class="wr-slide s8"><p class="wr-tag">Condividi</p><h2 class="wr-h">Mostra il tuo ${nm}</h2>${tastiCondividi(testo, linkAmico(cod), true)}</section></div>`;
-    $$("[data-img]").forEach((b) => (b.onclick = () => condividiWrapped(w, nm, dl)));
+    $$("[data-img]").forEach((b) => (b.onclick = () => condividiWrapped(w, nm, dl, b.dataset.social)));
   }
-  async function condividiWrapped(w, nm, dl) {
+  async function condividiWrapped(w, nm, dl, social) {
     try { await Promise.all([document.fonts.load('900 italic 100px "Barlow Condensed"'), document.fonts.load('800 italic 40px "Barlow Condensed"')]); } catch (e) {}
     const img = (src, cross) => new Promise((r) => { if (!src) return r(null); const im = new Image(); if (cross) im.crossOrigin = "anonymous"; im.onload = () => r(im); im.onerror = () => r(null); im.src = src; });
     const [logo, foto] = await Promise.all([img("img/icona-192.png"), img(w.foto, true)]);
     const cv = window.disegnaWrapped(w, { logo, foto, mese: nm, dl, giorno: GIORNI[w.giorno] });
     const blob = await new Promise((r) => cv.toBlob(r, "image/png"));
     const file = new File([blob], "tabellino-" + w.mese + ".png", { type: "image/png" });
+    if (await versoSocial(blob, file, social)) return;
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file], text: `Il mio ${nm} su Tabellino. ` + C.APP_URL }); return; } catch (e) { if (e.name === "AbortError") return; }
     }

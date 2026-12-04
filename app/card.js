@@ -50,7 +50,7 @@
     // ---- testata
     if (opt.logo) { g.save(); g.beginPath(); g.arc(118, 128, 46, 0, Math.PI * 2); g.clip(); g.drawImage(opt.logo, 72, 82, 92, 92); g.restore(); }
     scrivi(g, "TABELLINO", 186, 136, 900, 62, BIANCO);
-    scrivi(g, "BY @QUINTOINCAMPO", 188, 172, 800, 28, PALLA);
+    scrivi(g, "PADEL · BY @QUINTOINCAMPO", 188, 172, 800, 28, PALLA, "left", 300, 20);
     const quando = (dataLunga(p.data) + (p.circolo ? "  ·  " + p.circolo : "")).toUpperCase();
     scrivi(g, quando, W - 72, 150, 800, 34, GRIGIO, "right", 520, 22);
 
@@ -136,8 +136,8 @@
   function invito(g, riga1) {
     const iy = 1745;
     rr(g, 60, iy, W - 120, 120, 60); g.fillStyle = PALLA; g.fill();
-    scrivi(g, riga1 || "SEGNA ANCHE TU LE TUE PARTITE", W / 2, iy + 56, 900, 44, NAVY, "center", W - 200);
-    scrivi(g, "QUINTOINCAMPO.IT/APP  ·  SEGUI @QUINTOINCAMPO", W / 2, iy + 100, 800, 34, NAVY, "center", W - 200, 24);
+    scrivi(g, riga1 || "SEGNA ANCHE TU LE TUE PARTITE DI PADEL", W / 2, iy + 56, 900, 44, NAVY, "center", W - 200);
+    scrivi(g, "L'APP GRATIS PER CHI GIOCA A PADEL  ·  QUINTOINCAMPO.IT/APP", W / 2, iy + 100, 800, 34, NAVY, "center", W - 200, 24);
   }
 
   // voci sulla carta: le 6 skill (pagelle) se ci sono, altrimenti gli attributi dai risultati
@@ -183,7 +183,7 @@
     g.fillStyle = "rgba(255,255,255,.035)"; for (let i = 0; i < 2600; i++) g.fillRect(rnd() * W, rnd() * H, 2, 2);
     if (opt.logo) { g.save(); g.beginPath(); g.arc(118, 128, 46, 0, Math.PI * 2); g.clip(); g.drawImage(opt.logo, 72, 82, 92, 92); g.restore(); }
     scrivi(g, "TABELLINO", 186, 136, 900, 62, BIANCO);
-    scrivi(g, "BY @QUINTOINCAMPO", 188, 172, 800, 28, PALLA);
+    scrivi(g, "PADEL · BY @QUINTOINCAMPO", 188, 172, 800, 28, PALLA, "left", 300, 20);
     const T = opt.tema || window.temaCarta(opt.ovr || 60, a.speciale);
     scrivi(g, T.speciale ? "CARTA " + T.nome : "LA MIA CARTA " + T.nome, W / 2, 300, 900, 64, T.speciale ? T.bordo : BIANCO, "center", W - 160);
 
@@ -239,7 +239,7 @@
     });
     if (opt.calib && !T.speciale) scrivi(g, `VOTO E COLORE (BRONZO, ARGENTO O ORO) DOPO 5 PARTITE · ORA ${a.giocatore.partite_livello}/5`, W / 2, 1662, 800, 28, PALLA, "center", W - 160);
     if (voci.some((vo) => vo.stima)) scrivi(g, "* STIMA DAL QUESTIONARIO, DA CONFERMARE CON LE PAGELLE", W / 2, 1700, 800, 26, GRIGIO, "center", W - 160);
-    invito(g, "E LA TUA CARTA QUANTO VALE?");
+    invito(g, "E LA TUA CARTA DI PADEL QUANTO VALE?");
     return cv;
   };
   window.disegnaCarta.ATTR = ATTR;
@@ -257,7 +257,7 @@
     g.fillStyle = "rgba(255,255,255,.035)"; for (let i = 0; i < 2600; i++) g.fillRect(rnd() * W, rnd() * H, 2, 2);
     if (opt.logo) { g.save(); g.beginPath(); g.arc(118, 128, 46, 0, Math.PI * 2); g.clip(); g.drawImage(opt.logo, 72, 82, 92, 92); g.restore(); }
     scrivi(g, "TABELLINO", 186, 136, 900, 62, BIANCO);
-    scrivi(g, "BY @QUINTOINCAMPO", 188, 172, 800, 28, PALLA);
+    scrivi(g, "PADEL · BY @QUINTOINCAMPO", 188, 172, 800, 28, PALLA, "left", 300, 20);
     // titolo e foto
     scrivi(g, "IL MIO", 72, 330, 900, 90, BIANCO);
     scrivi(g, (opt.mese || "").toUpperCase(), 66, 460, 900, 170, PALLA, "left", opt.foto ? 640 : W - 140, 90);
@@ -290,7 +290,7 @@
     riga("COMPAGNO DEL MESE", w.compagno && `${w.compagno.nome} · ${w.compagno.v} vinte su ${w.compagno.n}`);
     riga("BESTIA NERA", w.bestia_nera && `${w.bestia_nera.nome} · ${w.bestia_nera.p} sconfitte`);
     riga("IL MIO GIORNO", opt.giorno && `il ${opt.giorno}${w.circolo ? " · " + w.circolo : ""}`);
-    invito(g, "E IL TUO MESE COM'È ANDATO?");
+    invito(g, "E IL TUO MESE DI PADEL COM'È ANDATO?");
     return cv;
   };
   // ---- Settimana perfetta (storia 1080×1920): ob = risultato di obiettivi(), opt = { logo, foto, nome }
@@ -316,7 +316,7 @@
     g.fillStyle = "rgba(255,255,255,.035)"; for (let i = 0; i < 2600; i++) g.fillRect(rnd() * W, rnd() * H, 2, 2);
     if (opt.logo) { g.save(); g.beginPath(); g.arc(118, 128, 46, 0, Math.PI * 2); g.clip(); g.drawImage(opt.logo, 72, 82, 92, 92); g.restore(); }
     scrivi(g, "TABELLINO", 186, 136, 900, 62, BIANCO);
-    scrivi(g, "BY @QUINTOINCAMPO", 188, 172, 800, 28, PALLA);
+    scrivi(g, "PADEL · BY @QUINTOINCAMPO", 188, 172, 800, 28, PALLA, "left", 300, 20);
     const gm = (d) => new Date(d + "T12:00:00").toLocaleDateString("it-IT", { day: "numeric", month: "long" });
     scrivi(g, `${gm(ob.inizio_settimana)} – ${gm(ob.fine_settimana)}`.toUpperCase(), W - 72, 150, 800, 34, GRIGIO, "right");
 
@@ -356,7 +356,7 @@
       scrivi(g, v, x + tw / 2, y + 130, 900, 96, i === 2 ? NAVY : BIANCO, "center", tw - 20, 50);
       scrivi(g, et, x + tw / 2, y + 180, 800, 26, i === 2 ? NAVY : GRIGIO, "center", tw - 16, 16);
     });
-    invito(g, "E LA TUA SETTIMANA COM'È ANDATA?");
+    invito(g, "E LA TUA SETTIMANA DI PADEL COM'È ANDATA?");
     return cv;
   };
 })();
