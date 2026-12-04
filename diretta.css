@@ -373,3 +373,7 @@ body.pagina{background:var(--notte)}
 .tb-pop-box{max-height:100vh;overflow:auto}
 .tb-pop-box img{display:block;margin:0 auto}
 .tb-pop-box h2.mega{font-size:clamp(30px,8vw,40px);line-height:1}
+/* guide storiche lette online (pagine del PDF) */
+.gp-lettura{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.gp-pag{width:100%;height:auto;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.35);display:block}
+.guida .tb-striscia{margin-top:18px}
