@@ -330,3 +330,23 @@ body.pagina{background:var(--notte)}
 .qz-dati dd{margin:0;font-weight:700}
 .qz-esito .btn.vuoto{color:var(--navy);border-color:var(--navy)}
 @media(max-width:560px){.qz-ris{grid-template-columns:80px 1fr;gap:14px}}
+/* guide dei video (guide_video.py, 4/12/26) */
+.gv-pdf{margin-top:18px}
+.gv-punto{margin-top:46px;padding-top:26px;border-top:1px solid #22356a}
+.gv-num{font:900 italic 54px/1 var(--cond);color:var(--palla);margin:0!important}
+.gv-media{display:grid;grid-template-columns:minmax(0,400px) minmax(0,230px);gap:18px;align-items:start;margin:18px 0 10px}
+@media(max-width:700px){.gv-media{grid-template-columns:1fr}.gv-foto{max-width:260px}}
+.gv-schema,.gv-foto{margin:0}
+.gv-schema svg{display:block;width:100%;height:auto}
+.gv-foto img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid rgba(244,247,255,.18)}
+.gv-schema figcaption,.gv-foto figcaption{margin-top:8px;font-size:14px;color:var(--grigio)}
+.gv-bm{list-style:none;padding:0;margin-top:12px;display:grid;gap:8px}
+.gv-bm li{padding:10px 14px;border-radius:10px;background:#0d1c44}
+.gv-bm li.ok{border-left:6px solid var(--verde)}.gv-bm li.ko{border-left:6px solid var(--rosso)}
+.gv-bm b{display:block;font:800 15px/1.2 var(--cond);letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px}
+.gv-bm li.ok b{color:var(--verde)}.gv-bm li.ko b{color:var(--rosso)}
+.gv-lista{padding-left:20px;display:grid;gap:10px}
+.gv-fonti{margin-top:34px;font-size:14px;color:var(--grigio)}
+.tabellino-banner{background:linear-gradient(140deg,#1E5BD8,#0B1838)}
+.tb{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:24px}
+.tb .lead b{color:var(--palla)}
