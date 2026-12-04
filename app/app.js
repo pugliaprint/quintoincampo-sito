@@ -65,6 +65,15 @@
   const wa = (testo) => "https://wa.me/?text=" + encodeURIComponent(testo);
   const linkAmico = (cod) => C.APP_URL + "?a=" + cod;
   const linkOspite = (cod) => C.APP_URL + "?o=" + cod;
+  // dopo aver accettato un invito: chi non ha fatto il quiz del livello ci va (una volta sola), sennò si prosegue
+  const vaiDopoInvito = (h, msg) => {
+    if (IO && IO.giocatore && !IO.giocatore.partenza_fatta && !memo.get("partenza_proposta")) {
+      memo.set("partenza_proposta", "1");
+      avviso(msg + " Ora un minuto di domande per partire dal livello giusto.");
+      return vai("#/partenza");
+    }
+    avviso(msg); vai(h);
+  };
   const meseChiave = (d) => d.toLocaleDateString("sv-SE").slice(0, 7);
   const mesePrima = () => { const d = new Date(); d.setDate(15); d.setMonth(d.getMonth() - 1); return meseChiave(d); };
   const meseNome = (k) => new Date(k + "-15T12:00:00").toLocaleDateString("it-IT", { month: "long" });
@@ -546,8 +555,9 @@
       try {
         const r = await rpc("conferma_partita", { p_codice: cod, p_esito: esito, p_nota: nota || null, p_ospite: ospite || null });
         await carica();
-        avviso(r === "confermata" ? "Confermata! Il tuo profilo è aggiornato." : esito === "contesta" ? "Segnalato: chi l'ha creata la correggerà." : "Fatto");
-        mostra();
+        const msg = r === "confermata" ? "Confermata! Il tuo profilo è aggiornato." : esito === "contesta" ? "Segnalato: chi l'ha creata la correggerà." : "Fatto";
+        if (esito === "conferma") return vaiDopoInvito("#/p/" + cod, msg);
+        avviso(msg); mostra();
       } catch (er) { avviso(errore(er), true); }
     };
     const e = $("#entra"); if (e) e.onclick = () => { memo.set("dopo", "#/p/" + cod); vai("#/"); };
@@ -789,7 +799,7 @@
       <button class="btn" id="entra">Entra nel giro</button>`;
     $("#entra").onclick = async () => {
       if (!IO || !IO.profilo) { memo.set("dopo", "#/g/" + cod); return vai("#/"); }
-      try { const id = await rpc("entra_giro", { p_codice: cod }); avviso("Sei dentro!"); vai("#/giro/" + id); } catch (er) { avviso(errore(er), true); }
+      try { const id = await rpc("entra_giro", { p_codice: cod }); await carica(); vaiDopoInvito("#/giro/" + id, "Sei dentro!"); } catch (er) { avviso(errore(er), true); }
     };
   }
 
@@ -1393,7 +1403,7 @@
       <button class="btn" id="accetta">${IO && IO.profilo ? "Aggiungi alla rubrica" : "Accetta ed entra"}</button>`;
     $("#accetta").onclick = async () => {
       if (!IO || !IO.profilo) { memo.set("dopo", "#/a/" + cod); return vai("#/"); }
-      try { await rpc("aggiungi_con_codice", { p_codice: cod }); avviso(`Tu e ${a.nome} siete in rubrica!`); vai("#/amici"); } catch (er) { avviso(errore(er), true); }
+      try { await rpc("aggiungi_con_codice", { p_codice: cod }); await carica(); vaiDopoInvito("#/amici", `Tu e ${a.nome} siete in rubrica!`); } catch (er) { avviso(errore(er), true); }
     };
   }
 
@@ -1421,8 +1431,7 @@
       try {
         const r = await rpc("prendi_ospite", { p_codice: cod });
         await carica();
-        avviso(r.partite ? `Fatto! ${r.partite} ${r.partite === 1 ? "partita è passata" : "partite sono passate"} sul tuo profilo.` : "Fatto! Ora siete in rubrica.");
-        vai("#/profilo");
+        vaiDopoInvito("#/profilo", r.partite ? `Fatto! ${r.partite} ${r.partite === 1 ? "partita è passata" : "partite sono passate"} sul tuo profilo.` : "Fatto! Ora siete in rubrica.");
       } catch (er) { avviso(errore(er), true); }
     };
   }
