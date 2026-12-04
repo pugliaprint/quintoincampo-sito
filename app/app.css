@@ -97,6 +97,8 @@ input:focus,select:focus{border-color:var(--palla);outline:none}
 .tabellone>div{padding:12px 10px;border-bottom:1px solid var(--bordo);display:flex;align-items:center}
 .tabellone .nomi{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;font-weight:700;font-size:16px;line-height:1.2}
 .tabellone .nomi small{color:var(--grigio);font-weight:500;font-size:13px}
+.tabellone .invita-mini{display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:4px 9px 4px 7px;border:0;border-radius:999px;background:#25d366;color:#fff;font-family:inherit;font-weight:700;font-size:12px;line-height:1;cursor:pointer;flex:none}
+.tabellone .invita-mini svg{width:13px;height:13px;fill:#fff}
 .tabellone .g{justify-content:center;font:900 italic 30px/1 var(--cond);font-variant-numeric:tabular-nums;color:var(--grigio)}
 .tabellone .g.vinto{color:var(--palla)}
 .tabellone .g sup{font-size:13px;margin-left:1px}

@@ -167,7 +167,7 @@
   const punteggio = (p, mia) => p.set.map((s) => (mia === "B" ? `${s[1]}-${s[0]}` : `${s[0]}-${s[1]}`)).join(" ");
   const mia = (p) => { const m = p.posti.find((x) => x.io); return m ? m.coppia : null; };
 
-  function tabellone(p) {
+  function tabellone(p, conInvito) {
     const s = p.set.length;
     const riga = (c, ult) => {
       const vince = p.vincitore === c;
@@ -175,7 +175,7 @@
         const g = c === "A" ? x[0] : x[1], h = c === "A" ? x[1] : x[0], tb = c === "A" ? x[2] : x[3];
         return `<div class="g${g > h ? " vinto" : ""}${ult ? " ult" : ""}">${g}${tb != null ? `<sup>${tb}</sup>` : ""}</div>`;
       }).join("");
-      return `<div class="nomi${ult ? " ult" : ""}${vince ? " vince" : ""}">${coppia(p, c).map((x) => `<span class="gioc">${avatar(x.nome, x.foto, "mini")}${esc(x.nome)}${x.ospite ? " <small>ospite</small>" : ""}${x.io ? " <small>(tu)</small>" : ""}</span>`).join("")}</div>${celle}`;
+      return `<div class="nomi${ult ? " ult" : ""}${vince ? " vince" : ""}">${coppia(p, c).map((x) => `<span class="gioc">${avatar(x.nome, x.foto, "mini")}${esc(x.nome)}${x.ospite ? (conInvito ? ` <button type="button" class="invita-mini" data-invita-ospite="${x.id}" aria-label="Invita ${esc(x.nome)} su WhatsApp">${logo("whatsapp")}Invita</button>` : " <small>ospite</small>") : ""}${x.io ? " <small>(tu)</small>" : ""}</span>`).join("")}</div>${celle}`;
     };
     return `<div class="tabellone" style="--s:${s}">${riga("A", false)}${riga("B", true)}</div>`;
   }
@@ -533,7 +533,7 @@
       <div class="riga fra"><h2>${dataIt(p.data, true)}</h2>${stato(p.stato)}</div>
       ${p.circolo ? `<p class="nota">${esc(p.circolo)}${p.giro ? " · giro " + esc(p.giro.nome) : ""}</p>` : ""}
       ${p.vincitore ? "" : `<span class="pari-msg">Pareggio</span>`}
-      ${tabellone(p)}
+      ${tabellone(p, !!(IO && IO.profilo))}
       ${pronosticoHTML(p)}
       <p class="nota">${confermati.length ? "Confermata da: " + confermati.map(esc).join(", ") : ""}${p.stato === "scaduta" ? " · Nessuno l'ha confermata in 48 ore: conta lo stesso." : ""}</p>
       ${azioni}
@@ -557,6 +557,7 @@
       if (nota !== null) conferma("contesta", nota);
     };
     $$("[data-ospite]").forEach((b) => (b.onclick = () => conferma("conferma", null, b.dataset.ospite)));
+    $$("[data-invita-ospite]").forEach((b) => (b.onclick = () => invitaOspite(p.posti.find((x) => x.id === b.dataset.invitaOspite))));
     $$("[data-img]").forEach((b) => (b.onclick = () => condividiCard(p, b.dataset.social, b.dataset.xp)));
     const el = $("#elimina"); if (el) el.onclick = async () => {
       if (!confirm("Eliminare questa partita? Poi la puoi segnare di nuovo giusta.")) return;
@@ -1071,7 +1072,7 @@
         <p>Tocca <b>+ Nuova partita</b>, scegli i 4 giocatori e scrivi il punteggio set per set. Chi non usa ancora l'app lo aggiungi con il nome: è un <b>ospite</b>.</p>
         <p>Poi mandi il link agli altri. <b>Basta che un avversario confermi</b> e la partita conta. Se nessuno risponde entro <b>48 ore</b> conta lo stesso.</p>
         <p>Se il punteggio è sbagliato, chi gioca può toccare <b>«C'è un errore»</b>: chi l'ha creata la elimina e la rifà giusta.</p>
-        <p>Per farlo iscrivere: in <b>Amici</b> tocca il tasto verde di WhatsApp accanto al suo nome (o «Invita su WhatsApp» nel suo profilo). Lui apre il link, entra, tocca «Sono io» e tutte le partite giocate da ospite passano sul suo profilo.</p>`],
+        <p>Per farlo iscrivere: in <b>Amici</b> tocca il tasto verde di WhatsApp accanto al suo nome (o il tasto «Invita» accanto al suo nome in una partita). Lui apre il link, entra, tocca «Sono io» e tutte le partite giocate da ospite passano sul suo profilo.</p>`],
       ["livello", "📈", "Il livello", `
         <p>È il numero che dice <b>quanto sei forte</b>. Si parte da 1000, oppure dal livello che esce dal <b>questionario iniziale</b> (o da Playtomic / classifica FITP). Poi lo decidono solo le partite.</p>
         ${tab([["<b>Fascia</b>", "<b>Livello</b>"], ["Principiante", "sotto 900"], ["Intermedio", "900 – 1099"], ["Buono", "1100 – 1249"], ["Avanzato", "1250 – 1399"], ["Fortissimo", "1400 e oltre"]])}
