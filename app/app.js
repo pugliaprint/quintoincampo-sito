@@ -175,7 +175,7 @@
         const g = c === "A" ? x[0] : x[1], h = c === "A" ? x[1] : x[0], tb = c === "A" ? x[2] : x[3];
         return `<div class="g${g > h ? " vinto" : ""}${ult ? " ult" : ""}">${g}${tb != null ? `<sup>${tb}</sup>` : ""}</div>`;
       }).join("");
-      return `<div class="nomi${ult ? " ult" : ""}${vince ? " vince" : ""}">${coppia(p, c).map((x) => `<span class="gioc">${avatar(x.nome, x.foto, "mini")}${esc(x.nome)}${x.ospite ? (conInvito ? ` <button type="button" class="invita-mini" data-invita-ospite="${x.id}" aria-label="Invita ${esc(x.nome)} su WhatsApp">${logo("whatsapp")}Invita</button>` : " <small>ospite</small>") : ""}${x.io ? " <small>(tu)</small>" : ""}</span>`).join("")}</div>${celle}`;
+      return `<div class="nomi${ult ? " ult" : ""}${vince ? " vince" : ""}">${coppia(p, c).map((x) => `<span class="gioc">${avatar(x.nome, x.foto, "mini")}${x.ospite && conInvito ? `<span class="gn">${esc(x.nome)} <button type="button" class="invita-mini" data-invita-ospite="${x.id}" aria-label="Invita ${esc(x.nome)} su WhatsApp">${logo("whatsapp")}Invita</button></span>` : esc(x.nome) + (x.ospite ? " <small>ospite</small>" : "")}${x.io ? " <small>(tu)</small>" : ""}</span>`).join("")}</div>${celle}`;
     };
     return `<div class="tabellone" style="--s:${s}">${riga("A", false)}${riga("B", true)}</div>`;
   }
