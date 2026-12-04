@@ -122,8 +122,30 @@
     btn.disabled = true; btn.textContent = "Invio…";
     var dati = new FormData(form); dati.set("locale", "it"); dati.set("html_type", "simple"); dati.delete("OPT_IN");
     fetch(C.BREVO_FORM_URL, { method: "POST", body: dati, mode: "no-cors" })
-      .then(function () { esito.innerHTML = "Fatto! Ti abbiamo scritto: <b>clicca il link di conferma</b> e scarichi subito tutte e 4 le guide. Non la trovi? Guarda in Spam o Promozioni."; esito.classList.add("ok"); form.reset(); })
+      .then(function () { esito.innerHTML = "Fatto! Ti abbiamo scritto: <b>clicca il link di conferma</b> e scarichi subito tutte le guide in PDF. Non la trovi? Guarda in Spam o Promozioni."; esito.classList.add("ok"); form.reset(); })
       .catch(function () { esito.textContent = "Qualcosa non è andato. Riprova tra poco."; esito.classList.add("ko"); })
       .finally(function () { btn.disabled = false; btn.textContent = "Mandamele"; });
   });
+})();
+
+// ---- popup Tabellino nelle guide: compare dopo un po' di lettura, una volta ogni 3 giorni
+(function () {
+  var pop = document.getElementById("tb-pop");
+  if (!pop) return;
+  var K = "qic-tb-pop", ora = Date.now();
+  try { if (ora - (+localStorage.getItem(K) || 0) < 3 * 864e5) return; } catch (e) {}
+  var aperto = false;
+  function apri() {
+    if (aperto) return; aperto = true;
+    window.removeEventListener("scroll", guarda);
+    try { localStorage.setItem(K, String(Date.now())); } catch (e) {}
+    pop.hidden = false; requestAnimationFrame(function () { pop.classList.add("su"); });
+    pop.querySelector(".btn").focus({ preventScroll: true });
+  }
+  function chiudi() { pop.classList.remove("su"); setTimeout(function () { pop.hidden = true; }, 300); document.removeEventListener("keydown", esc); }
+  function esc(e) { if (e.key === "Escape") chiudi(); }
+  function guarda() { if (window.scrollY > Math.min(900, document.body.scrollHeight * 0.22)) apri(); }
+  window.addEventListener("scroll", guarda, { passive: true });
+  document.addEventListener("keydown", esc);
+  pop.addEventListener("click", function (e) { if (e.target === pop || e.target.closest(".tb-pop-x,.tb-pop-dopo")) chiudi(); });
 })();
