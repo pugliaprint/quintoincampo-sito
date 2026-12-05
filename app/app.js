@@ -443,6 +443,7 @@
       <div class="fisso"><button class="btn" id="salva">${pm ? "Salva le modifiche" : "Salva e manda agli altri"}</button></div>`;
     attivaScelte(vista);
 
+    const _iscrittiTrovati = {};
     function disegnaChips() {
       const presi = Object.entries(sel).filter(([, v]) => v && v.id).map(([k, v]) => [k, v.id]);
       ruoli.forEach(([r]) => {
@@ -451,6 +452,14 @@
         box.innerHTML = noti.filter((g) => !presi.some(([k, id]) => k !== r && id === g.id) && (!q || g.nome.toLowerCase().includes(q))).slice(0, q ? 30 : 12)
           .map((g) => `<button type="button" class="chip${g.ospite ? " ospite" : ""}" data-id="${g.id}" aria-pressed="${sel[r] && sel[r].id === g.id}">${avatar(g.nome, g.foto, "mini")}${esc(g.nome)}${g.preferito ? " ★" : ""}</button>`).join("")
           || (q ? `<span class="nota">Nessuno in rubrica: «${esc(q)}» sarà aggiunto come nuovo giocatore.</span>` : `<span class="nota">La rubrica è vuota: scrivi il nome qui sotto.</span>`);
+        if (q.length >= 2) cercaIscritti(q, (res) => {
+          if ((($(`[data-r=${r}] [data-nuovo]`) || {}).value || "").trim().toLowerCase() !== q) return;
+          const fuori = res.filter((x) => !noti.some((y) => y.id === x.id) && !presi.some(([, id]) => id === x.id));
+          if (!fuori.length) return;
+          if (!box.querySelector(".chip")) box.innerHTML = "";
+          box.insertAdjacentHTML("beforeend", `<span class="nota" style="flex-basis:100%">Su Tabellino:</span>` + fuori.map((x) => `<button type="button" class="chip" data-id="${x.id}" data-iscritto="1">${avatar(x.nome, x.foto, "mini")}${esc(x.nome)} <small>+</small></button>`).join(""));
+          fuori.forEach((x) => { _iscrittiTrovati[x.id] = x; });
+        });
       });
       aggiornaPronostico();
     }
@@ -480,8 +489,14 @@
     disegnaChips();
     ruoli.forEach(([r]) => {
       const b = $(`[data-r=${r}]`);
-      b.addEventListener("click", (e) => {
+      b.addEventListener("click", async (e) => {
         const c = e.target.closest(".chip"); if (!c) return;
+        if (c.dataset.iscritto) {
+          const x = _iscrittiTrovati[c.dataset.id]; c.disabled = true;
+          try { await rpc("aggiungi_amico", { p_giocatore: x.id }); svuotaCercati(); } catch (er) { c.disabled = false; return avviso(errore(er), true); }
+          noti.push({ id: x.id, nome: x.nome, foto: x.foto, ospite: false, livello: x.livello, liv: x.livello || 1000, partite_livello: x.livello ? 5 : 0, rd: 280, n: 0, preferito: false });
+          avviso(x.nome + " aggiunto alla rubrica");
+        }
         sel[r] = sel[r] && sel[r].id === c.dataset.id ? null : { id: c.dataset.id };
         $("[data-nuovo]", b).value = ""; disegnaChips();
       });
@@ -1466,6 +1481,16 @@
     avviso("Immagine salvata: pubblicala nelle storie!");
   }
 
+  // ---------- ricerca iscritti per nome (5/12) ----------
+  const _cercati = {};
+  function cercaIscritti(q, fatto) {
+    q = q.trim().toLowerCase(); if (q.length < 2) return fatto([]);
+    if (_cercati[q]) return fatto(_cercati[q]);
+    clearTimeout(cercaIscritti.t);
+    cercaIscritti.t = setTimeout(async () => { try { _cercati[q] = await rpc("cerca_giocatori", { p_q: q }); fatto(_cercati[q]); } catch (e) { fatto([]); } }, 300);
+  }
+  const svuotaCercati = () => Object.keys(_cercati).forEach((k) => delete _cercati[k]);
+
   // ---------- rubrica amici ----------
   async function vAmici() {
     const [lista, cod, inv] = await Promise.all([rpc("rubrica"), rpc("mio_codice_amico"), rpc("miei_invitati").catch(() => [])]);
@@ -1476,8 +1501,9 @@
       <p class="sotto">Chi hai incontrato in partita c'è già. Con la stella metti i preferiti: li trovi per primi quando segni una partita.</p>
       <div class="scheda"><h2>Invita un amico · +25 XP</h2><p class="nota">Chi apre il tuo link entra nella tua rubrica, e tu nella sua. Se è nuovo su Tabellino, alla sua prima partita prendete <b>25 XP a testa</b>.</p>${tastiCondividi(testo, linkAmico(cod), false, "Invia l'invito")}
         ${inv.length ? `<h3 class="inv-tit">Chi hai portato (${inv.length})</h3>${inv.map((x) => `<div class="riga inv">${avatar(x.nome, x.foto, "")}<a href="#/profilo/${x.id}">${esc(x.nome)}</a><span class="nota">${x.ha_giocato ? "✅ +25 XP" : "⏳ aspetta la prima partita"}</span></div>`).join("")}` : ""}</div>
-      <input type="search" id="cerca" placeholder="Cerca un amico" aria-label="Cerca un amico">
+      <input type="search" id="cerca" placeholder="Cerca un amico o un iscritto a Tabellino" aria-label="Cerca un amico o un iscritto">
       <div class="lista" id="lista-amici"></div>
+      <div id="iscritti"></div>
       <form class="scheda" id="f-ospite"><label class="campo">Aggiungi chi non usa ancora l'app<input type="text" name="nome" maxlength="40" required placeholder="Nome e cognome"></label><button class="btn vuoto" type="submit">Aggiungi alla rubrica</button></form>`;
     const disegna = () => {
       const q = $("#cerca").value.trim().toLowerCase(), l = lista.filter((x) => x.nome.toLowerCase().includes(q));
@@ -1486,7 +1512,21 @@
           ${x.ospite ? `<button type="button" class="invita-wa" data-invita="${x.id}" aria-label="Invita ${esc(x.nome)} su WhatsApp">${logo("whatsapp")}</button>` : ""}
           <button type="button" class="stella" data-stella="${x.id}" aria-pressed="${x.preferito}" aria-label="Preferito">★</button>
           <button type="button" class="togli" data-togli="${x.id}" aria-label="Togli dalla rubrica">✕</button></div>`).join("")
-        : `<p class="vuoto-msg">${lista.length ? "Nessuno con questo nome." : "La rubrica è vuota: invita i tuoi amici o segna una partita."}</p>`;
+        : `<p class="vuoto-msg">${q.length >= 2 ? "Nessuno in rubrica con questo nome." : lista.length ? "Nessuno con questo nome." : "La rubrica è vuota: cerca i tuoi amici qui sopra, invitali o segna una partita."}</p>`;
+      $("#iscritti").innerHTML = q.length >= 2 ? `<p class="nota">Cerco su Tabellino…</p>` : "";
+      cercaIscritti(q, (r) => {
+        if ($("#cerca").value.trim().toLowerCase() !== q) return;
+        const altri = r.filter((x) => !lista.some((y) => y.id === x.id));
+        $("#iscritti").innerHTML = q.length < 2 ? "" : `<h3 class="inv-tit">Iscritti a Tabellino</h3>` + (altri.length ? `<div class="lista">${altri.map((x) => `<div class="amico">${avatar(x.nome, x.foto, "medio")}
+          <span class="chi"><b>${esc(x.nome)}</b><small>${x.livello ? "livello " + x.livello : "in calibrazione"}</small></span>
+          <button type="button" class="btn vuoto piccolo" data-aggiungi="${x.id}">+ Aggiungi</button></div>`).join("")}</div>`
+          : `<p class="nota">Nessun iscritto con questo nome. Se non usa ancora l'app, invitalo col tuo link o aggiungilo qui sotto.</p>`);
+      });
+    };
+    $("#iscritti").onclick = async (e) => {
+      const b = e.target.closest("[data-aggiungi]"); if (!b) return;
+      b.disabled = true;
+      try { await rpc("aggiungi_amico", { p_giocatore: b.dataset.aggiungi }); svuotaCercati(); avviso("Aggiunto alla rubrica"); mostra(); } catch (er) { b.disabled = false; avviso(errore(er), true); }
     };
     disegna(); $("#cerca").oninput = disegna;
     $("#lista-amici").onclick = async (e) => {
