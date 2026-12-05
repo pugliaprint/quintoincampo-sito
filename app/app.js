@@ -572,6 +572,7 @@
       ${p.vincitore ? "" : `<span class="pari-msg">Pareggio</span>`}
       ${tabellone(p, !!(IO && IO.profilo), !!(IO && IO.profilo && (io || p.giro)))}
       ${pronosticoHTML(p)}
+      <div id="stato-pagelle"></div>
       <p class="nota">${confermati.length ? "Confermata da: " + confermati.map(esc).join(", ") : ""}${p.stato === "scaduta" ? " · Nessuno l'ha confermata in 48 ore: conta lo stesso." : ""}</p>
       ${azioni}
       ${appena ? `<div class="scheda"><p><b>Ora mandala agli altri:</b> basta che un avversario la confermi.</p>${tastiCondividi(testoP, linkPartita(cod), true, "Manda agli altri", giocaQui ? cod : "")}</div>` : tastiCondividi(testoP, linkPartita(cod), true, "Condividi la partita", giocaQui ? cod : "")}
@@ -598,6 +599,15 @@
     $$("[data-ospite]").forEach((b) => (b.onclick = () => conferma("conferma", null, b.dataset.ospite)));
     $$("[data-invita-ospite]").forEach((b) => (b.onclick = () => invitaOspite(p.posti.find((x) => x.id === b.dataset.invitaOspite))));
     $$("[data-img]").forEach((b) => (b.onclick = () => condividiCard(p, b.dataset.social, b.dataset.xp)));
+    // pagelle: a che punto sono gli altri (solo per chi ha giocato, partita chiusa da meno di 14 giorni)
+    if (io && IO && IO.profilo && ["confermata", "scaduta"].includes(p.stato) && (Date.now() - new Date(p.data + "T12:00:00")) / 864e5 <= 14) {
+      rpc("stato_pagelle", { p_codice: cod }).then((sp) => {
+        const box = $("#stato-pagelle"); if (!box || !sp || !sp.totali) return;
+        box.innerHTML = `<div class="scheda"><div class="riga fra"><h2>📝 Pagelle</h2><b>${sp.fatte} su ${sp.totali}</b></div>
+          <p class="nota">${sp.fatte >= sp.totali ? "Hanno votato tutti: le skill sono aggiornate." : "Voti anonimi dati dai giocatori iscritti di questa partita."}${sp.mie_mancanti ? "" : " Le tue le hai già date."}</p>
+          ${sp.mie_mancanti ? `<a class="btn" href="#/pagelle">Dai le tue pagelle (${sp.mie_mancanti})</a>` : ""}</div>`;
+      }).catch(() => {});
+    }
     const el = $("#elimina"); if (el) el.onclick = async () => {
       if (!confirm("Eliminare del tutto questa partita? Sparisce per tutti i giocatori.")) return;
       try { await rpc("elimina_partita", { p_codice: cod }); avviso("Partita eliminata"); vai("#/"); } catch (er) { avviso(errore(er), true); }
@@ -1204,6 +1214,7 @@
         <p>Il voto <b>non</b> è la media delle skill: viene dal livello, cioè dai risultati. Le skill dicono <i>come</i> giochi.</p>`],
       ["pagelle", "📝", "Skill e pagelle", `
         <p>Dopo una partita puoi dare le <b>pagelle</b> agli altri giocatori iscritti: un voto da 1 a 5 su sei skill.</p>
+        <p>Quando qualcuno ti vota ti arriva una notifica (senza dire chi è stato), e un'altra quando hanno votato tutti. Se dopo un giorno non hai ancora dato le tue, te lo ricordiamo noi.</p>
         ${tab([["Rete", "volée e gioco vicino alla rete"], ["Fondo", "colpi da fondo campo"], ["Smash", "smash, bandeja e colpi sopra la testa"], ["Difesa", "difesa e uscite dai vetri"], ["Tattica", "posizione e scelte in campo"], ["Mentale", "tenuta nei punti importanti"]])}
         <p>I voti sono <b>anonimi</b>: nessuno vede chi li ha dati, nemmeno chi li riceve. Sulla carta compare solo la media, quando hanno votato <b>almeno 2 persone</b>.</p>
         <p>Finché non ci sono abbastanza voti, la skill è una <b>stima dal questionario</b> e ha l'asterisco *.</p>`],
@@ -1403,7 +1414,7 @@
   async function vNotifiche() {
     const { data, error } = await sb.from("notifiche").select("*").order("creata", { ascending: false }).limit(50);
     if (error) throw error;
-    const ico = { da_confermare: "⏳", confermata: "✅", contestata: "⚠️", badge: "🏆", amico: "🤝" };
+    const ico = { da_confermare: "⏳", confermata: "✅", contestata: "⚠️", badge: "🏆", amico: "🤝", pagella: "📝", pagelle_complete: "🗳️" };
     const quando = (t) => { const m = Math.round((Date.now() - new Date(t)) / 60000); return m < 60 ? Math.max(1, m) + " min fa" : m < 1440 ? Math.round(m / 60) + " ore fa" : dataIt(t.slice(0, 10)); };
     vista.innerHTML = `<p class="occhiello">Avvisi</p><h1>Notifiche</h1>
       ${data.length ? `<div class="notifiche">${data.map((n) => `<a class="notifica${n.letta ? "" : " nuova"}" href="${esc(n.link || "#/")}"><span>${ico[n.tipo] || "🔔"}</span><div><p>${esc(n.testo)}</p><small>${quando(n.creata)}</small></div></a>`).join("")}</div>`
