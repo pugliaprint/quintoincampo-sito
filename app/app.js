@@ -207,7 +207,7 @@
   // ---------- router ----------
   async function mostra() {
     const h = location.hash.replace(/^#\/?/, "");
-    const [v, arg] = h.split("/");
+    const [v, arg, arg2] = h.split("/");
     $("#menu").hidden = !(IO && IO.profilo);
     document.body.classList.toggle("con-menu", !!(IO && IO.profilo));
     $("#ingranaggio").hidden = !(IO && IO.profilo);
@@ -241,6 +241,7 @@
       if (v === "admin") return await vAdmin();
       if (v === "numeri") return await vNumeri();
       if (v === "h2h" && arg) return await vTestaATesta(arg);
+      if (v === "giro" && arg && arg2) return await vGiroGiocatore(arg, arg2);
       if (v === "giro" && arg) return await vGiro(arg);
       if (v === "impostazioni") return vImpostazioni();
       return await vHome();
@@ -823,24 +824,69 @@
       catch (er) { avviso(errore(er), true); }
     };
   }
+  // periodo scelto per ogni giro: "YYYY-MM" oppure "sempre" (di default il mese in corso)
+  const periodoGiro = {};
+  const pMese = (per) => (per === "sempre" ? null : per + "-01");
+  const etichettaPer = (per) => (per === "sempre" ? "di sempre" : per === meseChiave(new Date()) ? "di " + meseNome(per) : "di " + meseNome(per) + " " + per.slice(0, 4));
+  function sceltaPeriodo(per, mesi) {
+    const ora = meseChiave(new Date()), lista = [...new Set([ora, ...(mesi || [])])].sort().reverse();
+    return `<label class="campo">Periodo<select id="periodo"><option value="sempre"${per === "sempre" ? " selected" : ""}>Di sempre</option>${lista.map((m) => `<option value="${m}"${m === per ? " selected" : ""}>${meseNome(m).replace(/^./, (c) => c.toUpperCase())} ${m.slice(0, 4)}</option>`).join("")}</select></label>`;
+  }
+  const punti = (set) => (set || []).map((x) => `${x[0]}-${x[1]}`).join(" ");
   async function vGiro(id) {
     const { data: g, error } = await sb.from("giri").select("id,nome,codice").eq("id", id).maybeSingle();
     if (error) throw error;
     if (!g) { vista.innerHTML = `<p class="vuoto-msg">Giro non trovato.</p>`; return; }
-    const cl = await rpc("classifica_giro", { p_giro: id });
-    const mese = new Date().toLocaleDateString("it-IT", { month: "long" });
-    const msg = `Entra nel nostro giro "${g.nome}" su Tabellino: segniamo le partite e vediamo chi va più forte 👉`;
+    const per = periodoGiro[id] || meseChiave(new Date());
+    const d = await rpc("giro_dettaglio", { p_giro: id, p_mese: pMese(per) });
+    const msg = `Entra nel nostro giro di padel "${g.nome}" su Tabellino: segniamo le partite e vediamo chi va più forte 👉`;
+    const cl = d.classifica;
     vista.innerHTML = `
       <p class="occhiello">Giro</p>
       <h1>${esc(g.nome)}</h1>
       ${tastiCondividi(msg, linkGiro(g.codice), false, "Invita nel giro")}
-      <h2>Classifica di ${mese}</h2>
-      <div class="lista classifica">${cl.length ? cl.map((r) => `<a class="voce" href="#/profilo/${r.id}"><span class="nome"><b>${esc(r.nome)}</b><small>${r.vinte} vinte su ${r.partite}${r.livello ? " · livello " + r.livello : ""}</small></span><span class="esito v">${pct(r.vinte, r.partite)}%</span></a>`).join("") : `<p class="vuoto-msg">Nessuna partita del giro questo mese. Contano le partite segnate nel giro e quelle tra membri del giro.</p>`}</div>
+      <div class="scheda">${sceltaPeriodo(per, d.mesi)}<p class="nota">${d.partite} ${d.partite === 1 ? "partita" : "partite"} del giro ${etichettaPer(per)}. Contano le partite segnate nel giro e quelle giocate solo tra membri.</p></div>
+      <h2>Classifica ${etichettaPer(per)}</h2>
+      <div class="lista classifica">${cl.length ? cl.map((r) => `<a class="voce" href="#/giro/${id}/${r.id}"><span class="nome"><b>${esc(r.nome)}</b><small>${r.vinte} vinte su ${r.partite}${r.pari ? ` · ${r.pari} pari` : ""} · set ${r.set_vinti}-${r.set_persi}${r.livello ? " · livello " + r.livello : ""}</small></span><span class="esito v">${pct(r.vinte, r.partite)}%</span></a>`).join("") : `<p class="vuoto-msg">Nessuna partita del giro in questo periodo.</p>`}</div>
+      ${cl.length ? `<p class="nota">Tocca un nome per vedere i suoi numeri solo nel giro.</p>` : ""}
+      ${d.coppie.length ? `<h2>Coppie migliori</h2><div class="lista">${d.coppie.map((c) => `<div class="voce"><span class="nome"><b>${esc(c.a.nome)} / ${esc(c.b.nome)}</b><small>${c.v} vinte su ${c.n} insieme</small></span><span class="esito v">${pct(c.v, c.n)}%</span></div>`).join("")}</div>` : ""}
+      ${d.ultime.length ? `<h2>Ultime partite del giro</h2><div class="lista">${d.ultime.map((u) => `<a class="voce" href="#/p/${u.codice}"><div><b>${esc(u.a)} vs ${esc(u.b)}</b><small>${dataIt(u.data)} · ${punti(u.set)}${u.vincitore ? "" : " · pari"}</small></div><span class="esito ${u.vincitore === "A" ? "v" : u.vincitore === "B" ? "p" : "n"}">${u.vincitore ? (u.vincitore === "A" ? "1" : "2") : "="}</span></a>`).join("")}</div>
+        <p class="nota">1 = ha vinto la prima coppia, 2 = la seconda.</p>` : ""}
       <button class="btn rosso" id="esci">Esci dal giro</button>`;
+    $("#periodo").onchange = (e) => { periodoGiro[id] = e.target.value; mostra(); };
     $("#esci").onclick = async () => {
       if (!confirm("Uscire dal giro " + g.nome + "?")) return;
       try { await rpc("esci_giro", { p_giro: id }); vai("#/giri"); } catch (er) { avviso(errore(er), true); }
     };
+  }
+  async function vGiroGiocatore(id, gid) {
+    const { data: g } = await sb.from("giri").select("id,nome").eq("id", id).maybeSingle();
+    if (!g) { vista.innerHTML = `<p class="vuoto-msg">Giro non trovato.</p>`; return; }
+    const per = periodoGiro[id] || meseChiave(new Date());
+    const [s, d] = await Promise.all([rpc("giro_giocatore", { p_giro: id, p_giocatore: gid, p_mese: pMese(per) }), rpc("giro_dettaglio", { p_giro: id, p_mese: null })]);
+    const gi = s.giocatore || {};
+    const persona = (chi, x, txt) => `<div class="persona"><div><span class="chi">${chi}</span><br><b>${x ? `<a href="#/giro/${id}/${x.id}">${esc(x.nome)}</a>` : "—"}</b></div><span class="nota">${x ? txt(x) : "servono più partite"}</span></div>`;
+    vista.innerHTML = `
+      <p class="occhiello"><a href="#/giro/${id}" style="color:inherit">‹ ${esc(g.nome)}</a></p>
+      <div class="riga" style="gap:14px">${avatar(gi.nome || "?", gi.foto, "grande")}<h1 style="margin:0">${esc(gi.nome || "")}</h1></div>
+      <p class="sotto">I numeri solo nelle partite del giro, ${etichettaPer(per)}.</p>
+      <div class="scheda">${sceltaPeriodo(per, d.mesi)}</div>
+      <div class="numeri">
+        <div><b>${s.partite}</b><span>Partite</span></div><div><b>${s.vinte}</b><span>Vinte</span></div><div><b>${pct(s.vinte, s.partite)}%</b><span>Vittorie</span></div>
+        <div><b>${s.set_vinti}-${s.set_persi}</b><span>Set</span></div><div><b>${s.game_vinti}-${s.game_persi}</b><span>Game</span></div><div><b>${s.pari}</b><span>Pari</span></div>
+      </div>
+      <div class="scheda">
+        ${persona("Compagno migliore", s.compagno_migliore, (x) => `${x.v} vinte su ${x.n}`)}
+        ${persona("Bestia nera", s.bestia_nera, (x) => `${x.p} perse su ${x.n}`)}
+        ${persona("Vittima preferita", s.vittima, (x) => `${x.v} vinte su ${x.n}`)}
+      </div>
+      <div class="scheda"><h2>Con chi vince nel giro</h2>${barre(s.compagni, true)}</div>
+      <div class="scheda"><h2>Contro chi</h2>${barre(s.rivali, false)}<p class="nota">vinte-perse contro ogni avversario</p></div>
+      <h2>Partite nel giro</h2>
+      <div class="lista">${s.ultime.length ? s.ultime.map((u) => `<a class="voce" href="#/p/${u.codice}"><div><b>${dataIt(u.data, true)}</b></div><span class="esito ${u.esito.toLowerCase()}">${u.esito === "N" ? "=" : u.esito}</span></a>`).join("") : `<p class="vuoto-msg">Nessuna partita in questo periodo.</p>`}</div>
+      <a class="btn vuoto" href="#/profilo/${gid}">Profilo completo</a>
+      <a class="btn vuoto" href="#/giro/${id}">Torna al giro</a>`;
+    $("#periodo").onchange = (e) => { periodoGiro[id] = e.target.value; mostra(); };
   }
   async function vInvitoGiro(cod) {
     const g = await rpc("vedi_giro_invito", { p_codice: cod });
@@ -1178,7 +1224,7 @@
         <p>Se vince la coppia che aveva <b>meno del 40%</b> è un <b>💥 colpaccio</b>: +10 XP e l'immagine da condividere dice «Colpaccio». Sotto il 35% sblocchi anche il traguardo ⚡ Impresa.</p>`],
       ["sfide", "⚔️", "Testa a testa, giri e amici", `
         <p><b>Testa a testa</b>: dal profilo di un amico vedi tutte le vostre sfide, i set e i game, e come andate quando giocate in coppia.</p>
-        <p><b>Giri</b>: il gruppo con cui giochi di solito. Ogni giro ha la sua classifica del mese, ordinata per vittorie.</p>
+        <p><b>Giri</b>: il gruppo con cui giochi di solito. Ogni giro ha la sua classifica del mese (e dei mesi passati, o di sempre), ordinata per vittorie, le coppie migliori e le ultime partite. Tocca un nome in classifica per vedere i suoi numeri solo nel giro.</p>
         <p><b>Amici</b>: chi incontri in partita entra da solo in rubrica. Con il tuo link inviti gli altri: se è nuovo, alla sua prima partita prendete 25 XP a testa.</p>`],
       ["altro", "🎁", "Wrapped, notifiche e consigli", `
         <p><b>Wrapped del mese</b>: nei primi giorni di ogni mese trovi il riassunto del mese prima (partite, compagno del mese, bestia nera) da condividere.</p>
