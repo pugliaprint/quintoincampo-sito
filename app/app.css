@@ -417,6 +417,12 @@ body.foglio-aperto{overflow:hidden}
 .avatar.grande{width:64px;height:64px;font-size:24px}
 .scelte-5{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .scelte-5 button{min-height:48px;font:900 italic 22px/1 var(--cond)}
+.vp-riga{display:grid;grid-template-columns:92px 1fr 34px 16px;gap:10px;align-items:center;font-size:15px}
+.vp-barra{height:10px;border-radius:6px;background:var(--bordo);overflow:hidden}
+.vp-barra b{display:block;height:100%;background:var(--palla);border-radius:6px}
+.vp-riga strong{font:900 italic 20px/1 var(--cond);text-align:right}
+.vp-riga i{font-style:normal;font-size:13px;text-align:center}
+.vp-su{color:var(--verde)}.vp-giu{color:var(--rosso)}.vp-pari{color:var(--grigio)}
 
 /* ---------- google, segnalazioni, gradi ---------- */
 .btn.google{display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#1f1f1f;border:1px solid #dadce0}

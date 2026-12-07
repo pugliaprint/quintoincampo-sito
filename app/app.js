@@ -588,6 +588,7 @@
       ${tabellone(p, !!(IO && IO.profilo), !!(IO && IO.profilo && (io || p.giro)))}
       ${pronosticoHTML(p)}
       <div id="stato-pagelle"></div>
+      <div id="voti-partita"></div>
       <p class="nota">${confermati.length ? "Confermata da: " + confermati.map(esc).join(", ") : ""}${p.stato === "scaduta" ? " · Nessuno l'ha confermata in 48 ore: conta lo stesso." : ""}</p>
       ${azioni}
       ${appena ? `<div class="scheda"><p><b>Ora mandala agli altri:</b> basta che un avversario la confermi.</p>${tastiCondividi(testoP, linkPartita(cod), true, "Manda agli altri", giocaQui ? cod : "")}</div>` : tastiCondividi(testoP, linkPartita(cod), true, "Condividi la partita", giocaQui ? cod : "")}
@@ -621,6 +622,22 @@
         box.innerHTML = `<div class="scheda"><div class="riga fra"><h2>📝 Pagelle</h2><b>${sp.fatte} su ${sp.totali}</b></div>
           <p class="nota">${sp.fatte >= sp.totali ? "Hanno votato tutti: le skill sono aggiornate." : "Voti anonimi dati dai giocatori iscritti di questa partita."}${sp.mie_mancanti ? "" : " Le tue le hai già date."}</p>
           ${sp.mie_mancanti ? `<a class="btn" href="#/pagelle">Dai le tue pagelle (${sp.mie_mancanti})</a>` : ""}</div>`;
+      }).catch(() => {});
+    }
+    // i voti che ho ricevuto in questa partita: medie anonime, solo a pagelle chiuse e con almeno 2 votanti (regole nel database)
+    if (io && IO && IO.profilo && ["confermata", "scaduta"].includes(p.stato)) {
+      rpc("voti_partita", { p_codice: cod }).then((v) => {
+        const box = $("#voti-partita"); if (!box || !v) return;
+        const testa = `<div class="riga fra"><h2>🗳️ Come ti hanno visto</h2>${v.votanti >= 2 ? `<b>da ${v.votanti} giocatori</b>` : ""}</div>`;
+        if (!v.chiuse) { box.innerHTML = `<div class="scheda">${testa}<p class="nota">I voti che hai ricevuto in questa partita compaiono qui quando hanno votato tutti, o dopo 14 giorni. Così nessuno può capire chi li ha dati.</p></div>`; return; }
+        if (v.votanti < 2) { box.innerHTML = `<div class="scheda">${testa}<p class="nota">${v.votanti ? "Troppo pochi voti per mostrarli senza svelare chi li ha dati: servono almeno 2 giocatori." : "In questa partita nessuno ti ha dato la pagella."}</p></div>`; return; }
+        const righe = SKILL.filter(([k]) => v.skill && v.skill[k]).map(([k, t]) => {
+          const x = v.skill[k], d = x.gen == null ? null : x.m - x.gen;
+          const segno = d == null ? "" : d >= 0.5 ? `<i class="vp-su" title="sopra la tua media (${String(x.gen).replace(".", ",")})">▲</i>` : d <= -0.5 ? `<i class="vp-giu" title="sotto la tua media (${String(x.gen).replace(".", ",")})">▼</i>` : `<i class="vp-pari" title="in linea con la tua media">=</i>`;
+          return `<div class="vp-riga"><span>${t}</span><div class="vp-barra"><b style="width:${(x.m / 5) * 100}%"></b></div><strong>${String(x.m).replace(".", ",")}</strong>${segno}</div>`;
+        }).join("");
+        box.innerHTML = `<div class="scheda">${testa}${righe || `<p class="nota">Nessuna skill ha ricevuto almeno 2 voti.</p>`}
+          <p class="nota">Medie da 1 a 5 delle pagelle anonime di questa partita: nessuno vede chi le ha date.${righe.includes("vp-su") || righe.includes("vp-giu") || righe.includes("vp-pari") ? " ▲▼ rispetto alla tua media nelle altre partite." : ""}</p></div>`;
       }).catch(() => {});
     }
     const el = $("#elimina"); if (el) el.onclick = async () => {
@@ -1232,7 +1249,8 @@
         <p>Quando qualcuno ti vota ti arriva una notifica (senza dire chi è stato), e un'altra quando hanno votato tutti. Se dopo un giorno non hai ancora dato le tue, te lo ricordiamo noi.</p>
         ${tab([["Rete", "volée e gioco vicino alla rete"], ["Fondo", "colpi da fondo campo"], ["Smash", "smash, bandeja e colpi sopra la testa"], ["Difesa", "difesa e uscite dai vetri"], ["Tattica", "posizione e scelte in campo"], ["Mentale", "tenuta nei punti importanti"]])}
         <p>I voti sono <b>anonimi</b>: nessuno vede chi li ha dati, nemmeno chi li riceve. Sulla carta compare solo la media, quando hanno votato <b>almeno 2 persone</b>.</p>
-        <p>Finché non ci sono abbastanza voti, la skill è una <b>stima dal questionario</b> e ha l'asterisco *.</p>`],
+        <p>Finché non ci sono abbastanza voti, la skill è una <b>stima dal questionario</b> e ha l'asterisco *.</p>
+        <p>Aprendo una partita vedi anche <b>come ti hanno visto in quella partita</b>: la media dei voti ricevuti per ogni skill. Compare quando hanno votato tutti (o dopo 14 giorni) e solo se ti hanno votato almeno in 2, così resta impossibile capire chi ha dato cosa.</p>`],
       ["xp", "⭐", "XP e gradi", `
         <p><b>Livello e XP sono due cose diverse.</b> Il livello dice quanto sei forte e sale o scende con i risultati. Gli <b>XP</b> dicono quanto partecipi: <b>salgono e basta</b>, anche quando perdi.</p>
         ${tab([["<b>Cosa fai</b>", "<b>XP</b>"], ["Partita giocata", "+10"], ["Partita vinta", "+15"], ["Colpaccio (vinci da sfavorito)", "+10 in più"], ["Pagella data", "+3"], ["Obiettivo della settimana", "+30 / +50"], ["Settimana perfetta (3 obiettivi su 3)", "+50 in più"], ["Amico invitato che gioca la prima partita", "+25 a testa"], ["Risultato condiviso su Instagram o TikTok", "+1 per social"]])}
