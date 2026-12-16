@@ -615,8 +615,8 @@
     $$("[data-ospite]").forEach((b) => (b.onclick = () => conferma("conferma", null, b.dataset.ospite)));
     $$("[data-invita-ospite]").forEach((b) => (b.onclick = () => invitaOspite(p.posti.find((x) => x.id === b.dataset.invitaOspite))));
     $$("[data-img]").forEach((b) => (b.onclick = () => condividiCard(p, b.dataset.social, b.dataset.xp)));
-    // pagelle: a che punto sono gli altri (solo per chi ha giocato, partita chiusa da meno di 14 giorni)
-    if (io && IO && IO.profilo && ["confermata", "scaduta"].includes(p.stato) && (Date.now() - new Date(p.data + "T12:00:00")) / 864e5 <= 14) {
+    // pagelle: a che punto sono gli altri (solo per chi ha giocato, partita chiusa da meno di 3 giorni)
+    if (io && IO && IO.profilo && ["confermata", "scaduta"].includes(p.stato) && (Date.now() - new Date(p.data + "T12:00:00")) / 864e5 <= 3) {
       rpc("stato_pagelle", { p_codice: cod }).then((sp) => {
         const box = $("#stato-pagelle"); if (!box || !sp || !sp.totali) return;
         box.innerHTML = `<div class="scheda"><div class="riga fra"><h2>📝 Pagelle</h2><b>${sp.fatte} su ${sp.totali}</b></div>
@@ -629,7 +629,7 @@
       rpc("voti_partita", { p_codice: cod }).then((v) => {
         const box = $("#voti-partita"); if (!box || !v) return;
         const testa = `<div class="riga fra"><h2>🗳️ Come ti hanno visto</h2>${v.votanti >= 2 ? `<b>da ${v.votanti} giocatori</b>` : ""}</div>`;
-        if (!v.chiuse) { box.innerHTML = `<div class="scheda">${testa}<p class="nota">I voti che hai ricevuto in questa partita compaiono qui quando hanno votato tutti, o dopo 14 giorni. Così nessuno può capire chi li ha dati.</p></div>`; return; }
+        if (!v.chiuse) { box.innerHTML = `<div class="scheda">${testa}<p class="nota">I voti che hai ricevuto in questa partita compaiono qui quando hanno votato tutti, o dopo 3 giorni. Così nessuno può capire chi li ha dati.</p></div>`; return; }
         if (v.votanti < 2) { box.innerHTML = `<div class="scheda">${testa}<p class="nota">${v.votanti ? "Troppo pochi voti per mostrarli senza svelare chi li ha dati: servono almeno 2 giocatori." : "In questa partita nessuno ti ha dato la pagella."}</p></div>`; return; }
         const righe = SKILL.filter(([k]) => v.skill && v.skill[k]).map(([k, t]) => {
           const x = v.skill[k], d = x.gen == null ? null : x.m - x.gen;
@@ -1250,7 +1250,7 @@
         ${tab([["Rete", "volée e gioco vicino alla rete"], ["Fondo", "colpi da fondo campo"], ["Smash", "smash, bandeja e colpi sopra la testa"], ["Difesa", "difesa e uscite dai vetri"], ["Tattica", "posizione e scelte in campo"], ["Mentale", "tenuta nei punti importanti"]])}
         <p>I voti sono <b>anonimi</b>: nessuno vede chi li ha dati, nemmeno chi li riceve. Sulla carta compare solo la media, quando hanno votato <b>almeno 2 persone</b>.</p>
         <p>Finché non ci sono abbastanza voti, la skill è una <b>stima dal questionario</b> e ha l'asterisco *.</p>
-        <p>Aprendo una partita vedi anche <b>come ti hanno visto in quella partita</b>: la media dei voti ricevuti per ogni skill. Compare quando hanno votato tutti (o dopo 14 giorni) e solo se ti hanno votato almeno in 2, così resta impossibile capire chi ha dato cosa.</p>`],
+        <p>Aprendo una partita vedi anche <b>come ti hanno visto in quella partita</b>: la media dei voti ricevuti per ogni skill. Compare quando hanno votato tutti (o dopo 3 giorni) e solo se ti hanno votato almeno in 2, così resta impossibile capire chi ha dato cosa.</p>`],
       ["xp", "⭐", "XP e gradi", `
         <p><b>Livello e XP sono due cose diverse.</b> Il livello dice quanto sei forte e sale o scende con i risultati. Gli <b>XP</b> dicono quanto partecipi: <b>salgono e basta</b>, anche quando perdi.</p>
         ${tab([["<b>Cosa fai</b>", "<b>XP</b>"], ["Partita giocata", "+10"], ["Partita vinta", "+15"], ["Colpaccio (vinci da sfavorito)", "+10 in più"], ["Pagella data", "+3"], ["Obiettivo della settimana", "+30 / +50"], ["Settimana perfetta (3 obiettivi su 3)", "+50 in più"], ["Amico invitato che gioca la prima partita", "+25 a testa"], ["Risultato condiviso su Instagram o TikTok", "+1 per social"]])}
@@ -1393,7 +1393,7 @@
     };
     if (!lista.length) {
       vista.innerHTML = `<p class="occhiello">Pagelle</p><h1>Nessuna<br><em>pagella da dare.</em></h1>
-        <p class="sotto">Dopo ogni partita confermata puoi votare, in modo anonimo, i giocatori iscritti con cui hai giocato (entro 14 giorni).</p><a class="btn" href="#/">Torna alle partite</a>`;
+        <p class="sotto">Dopo ogni partita confermata puoi votare, in modo anonimo, i giocatori iscritti con cui hai giocato (entro 3 giorni).</p><a class="btn" href="#/">Torna alle partite</a>`;
       return;
     }
     mostra();
