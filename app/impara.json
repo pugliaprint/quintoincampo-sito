@@ -1,0 +1,522 @@
+{
+ "categorie": {
+  "tattica": "Tattica e posizioni",
+  "difesa": "Difesa e vetri",
+  "colpi": "Colpi",
+  "servizio": "Servizio e risposta",
+  "regole": "Regole",
+  "testa": "Testa e coppia"
+ },
+ "video": [
+  {
+   "yt": "QfGlxTXnJUw",
+   "titolo": "Il servizio tocca la grata: buono o fallo? La regola del padel che nessuno sa",
+   "cat": "regole",
+   "sk": "tat",
+   "quando": "",
+   "guida": "https://quintoincampo.it/vetri/"
+  },
+  {
+   "yt": "TPFXBCpP9Vw",
+   "titolo": "Perché il servizio forte ti fa perdere il punto",
+   "cat": "servizio",
+   "sk": "fon",
+   "quando": "",
+   "guida": "https://quintoincampo.it/posizioni/"
+  },
+  {
+   "yt": "RT_bk45JGFA",
+   "titolo": "Palla in mezzo: chi la prende? La regola per non guardarvi più",
+   "cat": "tattica",
+   "sk": "tat",
+   "quando": "",
+   "guida": "https://quintoincampo.it/posizioni/"
+  },
+  {
+   "yt": "06UMNauVt_o",
+   "titolo": "Il compagno serve e tu resti a fondo? Dove stare al servizio",
+   "cat": "servizio",
+   "sk": "fon",
+   "quando": "",
+   "guida": "https://quintoincampo.it/posizioni/"
+  },
+  {
+   "yt": "5p4-5yZzdMk",
+   "titolo": "Lungo linea? Errore da tennista: perché devi giocare al centro",
+   "cat": "tattica",
+   "sk": "tat",
+   "quando": ""
+  },
+  {
+   "yt": "scoi_cCj-f0",
+   "titolo": "Ti giri a guardare il compagno quando colpisce? Errore da principiante",
+   "cat": "tattica",
+   "sk": "tat",
+   "quando": "2026-12-01 19:00",
+   "guida": "https://quintoincampo.it/posizioni/"
+  },
+  {
+   "yt": "esHcQm6fgFk",
+   "titolo": "Cosa dirsi in campo: le 3 parole che vi fanno vincere il punto",
+   "cat": "testa",
+   "sk": "ten",
+   "quando": "2026-12-02 19:00"
+  },
+  {
+   "yt": "VB6xj5MHtRA",
+   "titolo": "Il compagno sbaglia e tu sbuffi? Così perdete la partita di padel",
+   "cat": "testa",
+   "sk": "ten",
+   "quando": "2026-12-03 19:00"
+  },
+  {
+   "yt": "hK8aptcFWmI",
+   "titolo": "La palla colpisce il compagno: punto perso anche se usciva? Regola padel",
+   "cat": "regole",
+   "sk": "tat",
+   "quando": "2026-12-04 19:00",
+   "guida": "https://quintoincampo.it/regole/"
+  },
+  {
+   "yt": "xsTkFr0v-9Q",
+   "titolo": "I vetri del campo da padel hanno un numero: ecco quali sono",
+   "cat": "tattica",
+   "sk": "tat",
+   "quando": "2026-12-05 19:00",
+   "guida": "https://quintoincampo.it/vetri/"
+  },
+  {
+   "yt": "2YQgWK8hz9E",
+   "titolo": "Il compagno ti ruba tutte le palle? Ecco perché perdete il punto (padel)",
+   "cat": "tattica",
+   "sk": "tat",
+   "quando": "2026-12-02 13:00",
+   "guida": "https://quintoincampo.it/posizioni/"
+  },
+  {
+   "yt": "nJbB_MvL_50",
+   "titolo": "Destra o sinistra: come scegliere il lato giusto in coppia",
+   "cat": "tattica",
+   "sk": "tat",
+   "quando": "2026-12-03 13:00",
+   "guida": "https://quintoincampo.it/posizioni/"
+  },
+  {
+   "yt": "GfGKyU6VUDE",
+   "titolo": "Risposta al servizio: dove mandarla per non regalare il punto",
+   "cat": "servizio",
+   "sk": "fon",
+   "quando": "2026-12-04 13:00"
+  },
+  {
+   "yt": "HWGqbaTLv5A",
+   "titolo": "Uscita dal vetro: perché la sbagli se corri verso il vetro",
+   "cat": "difesa",
+   "sk": "dif",
+   "quando": "2026-12-05 13:00",
+   "guida": "https://quintoincampo.it/vetri/"
+  },
+  {
+   "yt": "8SOtpwppegg",
+   "titolo": "Palla bassa e avversari a rete: cosa fai? Quiz di padel",
+   "cat": "tattica",
+   "sk": "tat",
+   "quando": "2026-12-06 13:00"
+  },
+  {
+   "yt": "xRjfXaQY07Y",
+   "titolo": "Seconda di servizio: come non fare mai doppio fallo",
+   "cat": "servizio",
+   "sk": "fon",
+   "quando": "2026-12-07 13:00",
+   "guida": "https://quintoincampo.it/regole/"
+  },
+  {
+   "yt": "bNUl5l3MAKs",
+   "titolo": "La chiquita: il colpo per togliere la rete agli avversari",
+   "cat": "colpi",
+   "sk": "ret",
+   "quando": "2026-12-09 13:00"
+  },
+  {
+   "yt": "ry8lB63f9AI",
+   "titolo": "Troppo attaccato alla rete? Così ti fanno pallonetto",
+   "cat": "tattica",
+   "sk": "tat",
+   "quando": "2026-12-10 13:00",
+   "guida": "https://quintoincampo.it/posizioni/"
+  },
+  {
+   "yt": "_r8SNALUO0g",
+   "titolo": "Servi e resti a guardare? L'errore dopo il servizio",
+   "cat": "servizio",
+   "sk": "fon",
+   "quando": "2026-12-11 13:00",
+   "guida": "https://quintoincampo.it/posizioni/"
+  },
+  {
+   "yt": "iFuz30vpW18",
+   "titolo": "Volée forte: perché tirarla a tutta ti fa perdere il punto",
+   "cat": "colpi",
+   "sk": "ret",
+   "quando": "2026-12-12 13:00"
+  },
+  {
+   "yt": "nDFu_x0neaU",
+   "titolo": "Il tuo smash torna sempre dal vetro? Come chiudere lo smash",
+   "cat": "colpi",
+   "sk": "sma",
+   "quando": "2026-12-13 13:00"
+  },
+  {
+   "yt": "k8NQK4CCRPM",
+   "titolo": "Pallonetto sopra il compagno: chi va a prenderlo? Quiz di padel",
+   "cat": "tattica",
+   "sk": "tat",
+   "quando": "2026-12-14 13:00",
+   "guida": "https://quintoincampo.it/posizioni/"
+  },
+  {
+   "yt": "H88igb8BjbE",
+   "titolo": "Volée bassa: perché finisce in rete e come giocarla",
+   "cat": "colpi",
+   "sk": "ret",
+   "quando": "2026-12-15 13:00"
+  },
+  {
+   "yt": "fA50s4hXT7Y",
+   "titolo": "La palla ti colpisce prima del rimbalzo: punto perso? Regola del padel",
+   "cat": "regole",
+   "sk": "tat",
+   "quando": "2026-12-16 13:00",
+   "guida": "https://quintoincampo.it/regole/"
+  },
+  {
+   "yt": "obw4qJnxj2Q",
+   "titolo": "La palla esce dalla porta: di chi è il punto? Regola fuori campo",
+   "cat": "regole",
+   "sk": "tat",
+   "quando": "2026-12-17 13:00",
+   "guida": "https://quintoincampo.it/regole/"
+  },
+  {
+   "yt": "zggcXJiPrkY",
+   "titolo": "Cordino della racchetta da padel: obbligatorio? Cosa dice il regolamento",
+   "cat": "regole",
+   "sk": "tat",
+   "quando": "2026-12-18 13:00",
+   "guida": "https://quintoincampo.it/regole/"
+  },
+  {
+   "yt": "tqkE07ZTo9U",
+   "titolo": "Le 6 frasi che dici dopo un punto perso",
+   "cat": "testa",
+   "sk": "ten",
+   "quando": "2026-12-22 13:00"
+  },
+  {
+   "yt": "88fK1x9B2_8",
+   "titolo": "Uno a rete e uno a fondo: perché perdete il punto",
+   "cat": "tattica",
+   "sk": "tat",
+   "quando": "2026-12-23 13:00",
+   "guida": "https://quintoincampo.it/posizioni/"
+  },
+  {
+   "yt": "ByDVj57-OuY",
+   "titolo": "Nel padel gioca sul più debole? Su chi tirare per vincere il punto",
+   "cat": "tattica",
+   "sk": "tat",
+   "quando": "2026-12-24 13:00"
+  },
+  {
+   "yt": "gJySXoq71TU",
+   "titolo": "La corda: come muoversi in coppia senza lasciare buchi",
+   "cat": "tattica",
+   "sk": "tat",
+   "quando": "2026-12-25 13:00",
+   "guida": "https://quintoincampo.it/posizioni/"
+  },
+  {
+   "yt": "lyphxNrTnbI",
+   "titolo": "Pallonetto corto in mezzo: chi lo prende? Padel in coppia",
+   "cat": "tattica",
+   "sk": "tat",
+   "quando": "2026-12-26 13:00",
+   "guida": "https://quintoincampo.it/posizioni/"
+  },
+  {
+   "yt": "7w_7xpjcpaI",
+   "titolo": "Il gruppo WhatsApp del padel alle 18:55 😂",
+   "cat": "testa",
+   "sk": "ten",
+   "quando": "2026-12-27 13:00"
+  },
+  {
+   "yt": "ky0ccmKSGaw",
+   "titolo": "Le tue volée finiscono in rete? Come si gioca la volée",
+   "cat": "colpi",
+   "sk": "ret",
+   "quando": "2026-12-28 13:00"
+  },
+  {
+   "yt": "BguzqNYdjlo",
+   "titolo": "La prima volée dopo il servizio: dove giocarla",
+   "cat": "colpi",
+   "sk": "ret",
+   "quando": "2026-12-29 13:00",
+   "guida": "https://quintoincampo.it/posizioni/"
+  },
+  {
+   "yt": "3fijyqYHpgA",
+   "titolo": "Hai fatto pallonetto: sali a rete o resti a fondo? Padel tattica",
+   "cat": "tattica",
+   "sk": "tat",
+   "quando": "2026-12-30 13:00",
+   "guida": "https://quintoincampo.it/posizioni/"
+  },
+  {
+   "yt": "DyFRM8fhIw0",
+   "titolo": "Buona o fuori vicino al vetro? La regola del padel che fa litigare",
+   "cat": "regole",
+   "sk": "tat",
+   "quando": "2026-12-31 13:00",
+   "guida": "https://quintoincampo.it/vetri/"
+  },
+  {
+   "yt": "x18d3u3UOKs",
+   "titolo": "Il pallonetto: quando giocarlo contro chi sta a rete",
+   "cat": "tattica",
+   "sk": "tat",
+   "quando": "2027-01-01 13:00"
+  },
+  {
+   "yt": "LuMcTSyf3ws",
+   "titolo": "Palla in mezzo: chi la prende? La regola del padel in 13 secondi",
+   "cat": "tattica",
+   "sk": "tat",
+   "quando": "2026-12-02 16:00",
+   "guida": "https://quintoincampo.it/posizioni/"
+  },
+  {
+   "yt": "fFhekTeLC58",
+   "titolo": "Servizio sulla grata: buono o fallo? Regola del padel",
+   "cat": "regole",
+   "sk": "tat",
+   "quando": "2026-12-03 16:00",
+   "guida": "https://quintoincampo.it/vetri/"
+  },
+  {
+   "yt": "6vNNGacwznI",
+   "titolo": "Stop al servizio forte: fai così",
+   "cat": "servizio",
+   "sk": "fon",
+   "quando": "2026-12-04 16:00",
+   "guida": "https://quintoincampo.it/posizioni/"
+  },
+  {
+   "yt": "JJagAh2ND6M",
+   "titolo": "La bajada: corpo, pala e colpo spiegati passo per passo",
+   "cat": "colpi",
+   "sk": "sma",
+   "quando": "2026-12-05 21:30",
+   "guida": "https://quintoincampo.it/guide/bajada-come-si-fa/"
+  },
+  {
+   "yt": "hZnEnKEdd4Y",
+   "titolo": "Difesa: come muoversi in coppia (il tergicristallo)",
+   "cat": "difesa",
+   "sk": "dif",
+   "quando": "2026-12-06 16:00"
+  },
+  {
+   "yt": "rnFP23ihlqE",
+   "titolo": "Palla nell'angolo: dove esce dopo due vetri e dove aspettarla",
+   "cat": "difesa",
+   "sk": "dif",
+   "quando": "2026-12-06 19:00",
+   "guida": "https://quintoincampo.it/guide/palla-nell-angolo/"
+  },
+  {
+   "yt": "umMeGQ4i6Qw",
+   "titolo": "Palla forte e profonda: non anticiparla, lasciala andare sul vetro",
+   "cat": "difesa",
+   "sk": "dif",
+   "quando": "2026-12-07 16:00"
+  },
+  {
+   "yt": "OaefRHir7dE",
+   "titolo": "Pallonetto perfetto e resti a fondo? Quando salire a rete",
+   "cat": "tattica",
+   "sk": "tat",
+   "quando": "2026-12-07 19:00",
+   "guida": "https://quintoincampo.it/posizioni/"
+  },
+  {
+   "yt": "VJ1flz2X6lE",
+   "titolo": "La palla esce dal vetro di fondo e ti finisce addosso? Dove metterti",
+   "cat": "difesa",
+   "sk": "dif",
+   "quando": "2026-12-08 16:00",
+   "guida": "https://quintoincampo.it/guide/palla-dal-vetro-di-fondo/"
+  },
+  {
+   "yt": "JE4Brvz58hQ",
+   "titolo": "Palla sul vetro laterale: chi la prende in coppia?",
+   "cat": "difesa",
+   "sk": "dif",
+   "quando": "2026-12-08 19:00",
+   "guida": "https://quintoincampo.it/guide/palla-sul-vetro-laterale/"
+  },
+  {
+   "yt": "7x5vK1jEWLs",
+   "titolo": "A rete vai in crisi? Dove stare a rete per non subire il pallonetto",
+   "cat": "colpi",
+   "sk": "ret",
+   "quando": "2026-12-09 16:00",
+   "guida": "https://quintoincampo.it/posizioni/"
+  },
+  {
+   "yt": "fGEi5RPxPFk",
+   "titolo": "Tocchi la rete dopo una volée vincente: di chi è il punto? Quiz regole padel",
+   "cat": "regole",
+   "sk": "tat",
+   "quando": "2026-12-09 19:00",
+   "guida": "https://quintoincampo.it/regole/"
+  },
+  {
+   "yt": "LxLrYfHc2Zk",
+   "titolo": "Ti fanno pallonetto: come difendere senza correre all'indietro",
+   "cat": "difesa",
+   "sk": "dif",
+   "quando": "2026-12-10 19:00",
+   "guida": "https://quintoincampo.it/guide/difesa-sul-pallonetto/"
+  },
+  {
+   "yt": "lqlqz0QxiLw",
+   "titolo": "Palla corta e lenta: quando non aspettare il vetro",
+   "cat": "difesa",
+   "sk": "dif",
+   "quando": "2026-12-12 19:00",
+   "guida": "https://quintoincampo.it/guide/palla-corta-non-aspettare-il-vetro/"
+  },
+  {
+   "yt": "MYxVZNGZNFQ",
+   "titolo": "La palla torna di là per l'effetto: puoi colpirla oltre la rete? Quiz regole padel",
+   "cat": "regole",
+   "sk": "tat",
+   "quando": "2026-12-14 19:00",
+   "guida": "https://quintoincampo.it/regole/"
+  },
+  {
+   "yt": "UEvNzXOOiyY",
+   "titolo": "Pallonetto sopra il compagno: chi la prende? Due modi giusti",
+   "cat": "tattica",
+   "sk": "tat",
+   "quando": "2026-12-11 19:00",
+   "guida": "https://quintoincampo.it/posizioni/"
+  },
+  {
+   "yt": "GVftsADbUBY",
+   "titolo": "Palla in mezzo: chi la prende? Così non vi scontrate più",
+   "cat": "tattica",
+   "sk": "tat",
+   "quando": "2026-12-17 16:00",
+   "guida": "https://quintoincampo.it/posizioni/"
+  },
+  {
+   "yt": "fu2IqQy6vag",
+   "titolo": "Nello scambio la palla tocca la grata: buona o fallo? Regola del padel",
+   "cat": "regole",
+   "sk": "tat",
+   "quando": "2026-12-18 16:00",
+   "guida": "https://quintoincampo.it/regole/"
+  },
+  {
+   "yt": "bXc62_Iffz4",
+   "titolo": "Lebrón e Augsburger: il pallonetto che vince il punto break (padel in 3D)",
+   "cat": "tattica",
+   "sk": "tat",
+   "quando": "2026-12-19 16:00",
+   "guida": "https://quintoincampo.it/posizioni/"
+  },
+  {
+   "yt": "If6k__q01Zg",
+   "titolo": "Mancino a sinistra? Così regalate il centro: come schierarsi",
+   "cat": "tattica",
+   "sk": "tat",
+   "quando": "2026-12-20 16:00",
+   "guida": "https://quintoincampo.it/posizioni/"
+  },
+  {
+   "yt": "-PV5STyWZt8",
+   "titolo": "Colpisci la palla oltre la rete: punto tuo o loro? Regola del padel",
+   "cat": "regole",
+   "sk": "tat",
+   "quando": "2026-12-21 16:00",
+   "guida": "https://quintoincampo.it/regole/"
+  },
+  {
+   "yt": "EsBLn2DLArY",
+   "titolo": "Il compagno urla «lasciala!» e cade dentro: chi chiama la palla",
+   "cat": "tattica",
+   "sk": "tat",
+   "quando": "2026-12-16 19:00",
+   "guida": "https://quintoincampo.it/posizioni/"
+  },
+  {
+   "yt": "A3gihTfEy6Y",
+   "titolo": "Ti stanno per smashare: dove ti metti? Difesa in coppia",
+   "cat": "difesa",
+   "sk": "dif",
+   "quando": "2026-12-16 12:00",
+   "guida": "https://quintoincampo.it/posizioni/"
+  },
+  {
+   "yt": "xSccDint1yk",
+   "titolo": "Il tuo compagno smasha: tu dove ti metti? Non restare sul tuo lato",
+   "cat": "tattica",
+   "sk": "tat",
+   "quando": "2026-12-18 10:00",
+   "guida": "https://quintoincampo.it/posizioni/"
+  },
+  {
+   "yt": "jVN9-5WfDfE",
+   "titolo": "Hai salvato lo smash… e adesso? Pallonetto o chiquita, mai forte",
+   "cat": "difesa",
+   "sk": "dif",
+   "quando": "2026-12-18 13:00",
+   "guida": "https://quintoincampo.it/posizioni/"
+  }
+ ],
+ "guide": [
+  [
+   "Le regole del padel in una pagina",
+   "https://quintoincampo.it/regole/"
+  ],
+  [
+   "La mappa delle posizioni",
+   "https://quintoincampo.it/posizioni/"
+  ],
+  [
+   "Buono o fallo? La guida ai vetri",
+   "https://quintoincampo.it/vetri/"
+  ],
+  [
+   "Destra o sinistra: chi gioca dove",
+   "https://quintoincampo.it/guide/destra-o-sinistra/"
+  ],
+  [
+   "Le regole del servizio",
+   "https://quintoincampo.it/guide/regole-del-servizio/"
+  ],
+  [
+   "Che pala fa per te? Il quiz",
+   "https://quintoincampo.it/quiz-pala/"
+  ],
+  [
+   "Tutte le guide",
+   "https://quintoincampo.it/guide/"
+  ]
+ ]
+}

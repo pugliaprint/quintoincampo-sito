@@ -34,6 +34,7 @@
   }
   const dataIt = (d, lungo) => new Date(d + "T12:00:00").toLocaleDateString("it-IT", lungo ? { weekday: "long", day: "numeric", month: "long" } : { day: "numeric", month: "short" });
   const oggi = () => new Date().toLocaleDateString("sv-SE");
+  const ieri = () => new Date(Date.now() - 864e5).toLocaleDateString("sv-SE");
   const pct = (v, n) => (n ? Math.round((v / n) * 100) : 0);
   const incertezza = (rd) => Math.max(10, Math.round((+rd || 280) / 10) * 10);
   const livelloNome = (l) => (l < 900 ? "Principiante" : l < 1100 ? "Intermedio" : l < 1250 ? "Buono" : l < 1400 ? "Avanzato" : "Fortissimo");
@@ -42,7 +43,7 @@
   const IOS = /iphone|ipad|ipod/i.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
   const ANDROID = /android/i.test(UA);
   const TEL = IOS || ANDROID;
-  const INSTALLATA = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const INSTALLATA = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true || !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
   const IN_APP = /FBAN|FBAV|Instagram|Line\/|TikTok|musical_ly|Snapchat/i.test(UA);
   const PUSH_OK = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
   const VERSIONE = (($('script[src*="app.js"]') || {}).src || "").replace(/.*v=/, "");
@@ -85,6 +86,44 @@
   // loghi ufficiali dei social (simple-icons, CC0)
   const LOGO = {instagram: "M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077", tiktok: "M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z", whatsapp: "M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z", telegram: "M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z", facebook: "M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z"};
   const logo = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${LOGO[k]}"/></svg>`;
+  // ---------- icone (tratto 2, stesso disegno ovunque) ----------
+  const ICO = {
+    target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+    phone: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+    camera: '<path d="M3.5 8.5a2 2 0 0 1 2-2h2.2l1.6-2.5h5.4l1.6 2.5h2.2a2 2 0 0 1 2 2v9.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.6"/>',
+    gift: '<rect x="3.5" y="8" width="17" height="4.5" rx="1"/><path d="M5 12.5v8h14v-8M12 8v12.5M12 8S10.5 3.5 8 3.5 5.5 6 6.5 7 12 8 12 8zM12 8s1.5-4.5 4-4.5 2.5 2.5 1.5 3.5S12 8 12 8z"/>',
+    note: '<path d="M14.5 3.5H6.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V8.5z"/><path d="M14.5 3.5v5h5M8.5 13h7M8.5 16.5h4.5"/>',
+    users: '<circle cx="9" cy="8" r="3.6"/><path d="M2.5 20c0-3.6 2.9-5.8 6.5-5.8s6.5 2.2 6.5 5.8M16 4.6a3.6 3.6 0 0 1 0 6.8M21.5 20c0-2.7-1.3-4.6-3.6-5.4"/>',
+    chat: '<path d="M20.5 12a8.5 8.5 0 0 1-12.3 7.6L3.5 20.5l1-4.4A8.5 8.5 0 1 1 20.5 12z"/>',
+    swords: '<path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M9.5 14.5 3 21M5 14l5 5"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/>',
+    play: '<rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="m10 9 5 3-5 3z"/>',
+    trophy: '<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H3.5a3.5 3.5 0 0 0 3.6 4M17 6h3.5a3.5 3.5 0 0 1-3.6 4M8.5 20.5h7M12 14v6.5"/>',
+    ball: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6a9 9 0 0 1 0 12.8M18.4 5.6a9 9 0 0 0 0 12.8"/>',
+    flame: '<path d="M12 21.5c-4 0-7-2.8-7-6.6 0-3.3 2.2-5.4 3.6-7 .4 1.6 1.3 2.6 2.4 3 0-3.6 1.6-6.4 4.5-8.4-.4 3 .9 4.9 2.4 6.7 1.2 1.5 2.1 3.2 2.1 5.7 0 3.8-3 6.6-8 6.6z"/>',
+    rotate: '<path d="M3.5 12a8.5 8.5 0 0 1 14.6-5.9L20.5 8.5M20.5 3.5v5h-5M20.5 12a8.5 8.5 0 0 1-14.6 5.9L3.5 15.5M3.5 20.5v-5h5"/>',
+    zero: '<rect x="7" y="3.5" width="10" height="17" rx="5"/><path d="m8.5 17 7-10"/>',
+    zap: '<path d="M13 2.5 4.5 13.5H12l-1 8 8.5-11H12z"/>',
+    crown: '<path d="m3 7.5 4.5 4L12 5l4.5 6.5 4.5-4-2 11.5H5z"/>',
+    handshake: '<path d="m11 17 2 2a1.4 1.4 0 0 0 2-2M14 14l2.5 2.5a1.4 1.4 0 0 0 2-2l-3-3M21 13l-6.6-6.6a2 2 0 0 0-2.8 0l-2 2a1.4 1.4 0 0 0 2 2l2.4-2.4M3 13l5 5 2-2M3 7l3.5-2.5L9 6M21 7l-3.5-2.5"/>',
+    shield: '<path d="M12 21.5s7.5-3.6 7.5-9.5V5.5L12 2.5 4.5 5.5V12c0 5.9 7.5 9.5 7.5 9.5z"/>',
+    medal: '<circle cx="12" cy="15" r="5.5"/><path d="M8.5 10.5 5.5 3h4l2.5 5M15.5 10.5l3-7.5h-4L12 8M12 12.5v5M10.5 13.5l1.5-1"/>',
+    hundred: '<path d="M3.5 8.5 5.5 7v10M9.5 7h3v10h-3zM16.5 7h3v10h-3z"/>',
+    trend: '<path d="M3 17.5 9 11.5l4 4 8-8M15 7.5h6v6"/>',
+    rocket: '<path d="M5 15.5c-1.5 1.3-2 5-2 5s3.7-.5 5-2c.7-.8.7-2.1-.1-2.9a2.2 2.2 0 0 0-2.9-.1zM12 15l-3-3a22 22 0 0 1 2-3.9A12.9 12.9 0 0 1 22 2c0 2.7-.8 7.5-6 11a22.4 22.4 0 0 1-4 2z"/><path d="M9 12H4s.5-3 2-4c1.6-1.1 5 0 5 0M12 15v5s3-.5 4-2c1.1-1.6 0-5 0-5"/>',
+    gem: '<path d="M6 3.5h12l3.5 5-9.5 12-9.5-12zM2.5 8.5h19M9.5 3.5 8 8.5l4 12 4-12-1.5-5"/>',
+    book: '<path d="M4 19.5V5a1.5 1.5 0 0 1 1.5-1.5H20v15H5.5A1.5 1.5 0 0 0 4 20a1.5 1.5 0 0 0 1.5 1.5H20"/>',
+    pencil: '<path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7.5 18.5 3.5 19.5l1-4z"/>',
+    bell: '<path d="M18 8.5a6 6 0 0 0-12 0c0 7-3 8.5-3 8.5h18s-3-1.5-3-8.5M13.7 20.5a2 2 0 0 1-3.4 0"/>',
+    vote: '<path d="M4 13.5h16v7H4zM8 13.5V5.5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v8M10 9.5l1.5 1.5 3-3"/>',
+    chart: '<path d="M4 20.5V10M10 20.5V4M16 20.5v-7M21 20.5H3"/>',
+    lock: '<rect x="4.5" y="10.5" width="15" height="10.5" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/>',
+    check: '<path d="m4.5 12.5 5 5 10-11"/>',
+    arrow: '<path d="m9 5.5 6.5 6.5L9 18.5"/>',
+    bang: '<path d="M12 2.5 14.2 8l5.8.4-4.5 3.7 1.4 5.7L12 14.7l-4.9 3.1 1.4-5.7L4 8.4 9.8 8z"/>',
+    link: '<path d="M10 13.5a4.5 4.5 0 0 0 6.4.5l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.7 1.7M14 10.5a4.5 4.5 0 0 0-6.4-.5l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.7-1.7"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+  };
+  const ic = (k) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICO[k] || ICO.ball}</svg>`;
   // xpCod: codice partita, se condividere su Instagram/TikTok dà XP
   function tastiCondividi(testo, url, conImmagine, etichetta, xpCod) {
     const t = encodeURIComponent(testo), u = encodeURIComponent(url), tu = encodeURIComponent(testo + " " + url);
@@ -100,6 +139,22 @@
       ${navigator.share ? `<button type="button" class="sc sc-altro" data-nativo="${esc(testo)}" data-url="${esc(url)}"><i>•••</i><span>Altre app</span></button>` : ""}
     </div></div></div>`;
   }
+  // pannello di conferma dal basso, al posto delle finestre del browser (confirm/prompt)
+  function chiedi({ titolo, testo = "", ok = "Conferma", annulla = "Annulla", pericolo = false, campo = null }) {
+    return new Promise((res) => {
+      const f = document.createElement("div"); f.className = "foglio foglio-chiedi"; f.setAttribute("role", "dialog"); f.setAttribute("aria-modal", "true"); f.setAttribute("aria-label", titolo);
+      f.innerHTML = `<div class="foglio-box"><h2>${esc(titolo)}</h2>${testo ? `<p class="foglio-testo">${testo}</p>` : ""}${campo ? `<textarea rows="3" maxlength="300" placeholder="${esc(campo)}"></textarea>` : ""}
+        <div class="foglio-azioni"><button type="button" class="btn${pericolo ? " pericolo" : ""}" data-ok>${esc(ok)}</button><button type="button" class="btn vuoto" data-no>${esc(annulla)}</button></div></div>`;
+      document.body.appendChild(f); document.body.classList.add("foglio-aperto");
+      const ta = $("textarea", f); if (ta) setTimeout(() => ta.focus(), 300); else setTimeout(() => $("[data-no]", f).focus(), 50);
+      const fine = (v) => { f.remove(); if (!$(".foglio:not([hidden])")) document.body.classList.remove("foglio-aperto"); res(v); };
+      $("[data-ok]", f).onclick = () => { if (ta && !ta.value.trim()) return ta.focus(); fine(ta ? ta.value.trim() : true); };
+      $("[data-no]", f).onclick = () => fine(campo ? null : false);
+      f.addEventListener("click", (e) => { if (e.target === f) fine(campo ? null : false); });
+      f.addEventListener("keydown", (e) => { if (e.key === "Escape") fine(campo ? null : false); });
+    });
+  }
+  const vibra = (ms) => { try { navigator.vibrate && navigator.vibrate(ms || 12); } catch (e) {} };
   const chiudiFoglio = () => { $$(".foglio").forEach((f) => (f.hidden = true)); document.body.classList.remove("foglio-aperto"); };
   document.addEventListener("click", async (e) => {
     const apri = e.target.closest("[data-apri-condividi]");
@@ -205,33 +260,55 @@
   }
 
   // ---------- router ----------
+  const PILA = [];
+  const indietro = () => { if (PILA.length > 1) history.back(); else vai("#/"); };
+  document.addEventListener("click", (e) => { if (e.target.closest("#indietro")) indietro(); });
+  // scorrendo dal bordo sinistro verso destra si torna indietro, come nelle app
+  (() => {
+    let x0 = null, y0 = 0;
+    addEventListener("touchstart", (e) => { const t = e.touches[0]; x0 = t.clientX < 22 && !$("#indietro").hidden && !document.body.classList.contains("foglio-aperto") ? t.clientX : null; y0 = t.clientY; }, { passive: true });
+    addEventListener("touchend", (e) => { if (x0 == null) return; const t = e.changedTouches[0]; if (t.clientX - x0 > 80 && Math.abs(t.clientY - y0) < 60) { vibra(); indietro(); } x0 = null; }, { passive: true });
+  })();
   async function mostra() {
     const h = location.hash.replace(/^#\/?/, "");
     const [v, arg, arg2] = h.split("/");
-    $("#menu").hidden = !(IO && IO.profilo);
-    document.body.classList.toggle("con-menu", !!(IO && IO.profilo));
+    const flusso = v === "nuova" || v === "modifica" || v === "rivincita" || v === "pagelle" || v === "partenza"; // compiti a schermo pieno: niente barra in basso
+    $("#menu").hidden = !(IO && IO.profilo) || flusso;
+    document.body.classList.toggle("con-menu", !!(IO && IO.profilo) && !flusso);
     $("#ingranaggio").hidden = !(IO && IO.profilo);
     $("#ingranaggio").classList.toggle("attivo", v === "impostazioni");
     $("#campanella").hidden = !(IO && IO.profilo);
     $("#campanella").classList.toggle("attivo", v === "notifiche");
     if (IO && IO.profilo && v !== "notifiche") contaNotifiche();
-    $$("#menu a").forEach((a) => a.classList.toggle("attivo", a.dataset.v === (v || "home")));
+    const h0 = location.hash || "#/";
+    if (PILA[PILA.length - 2] === h0) PILA.pop(); else if (PILA[PILA.length - 1] !== h0) PILA.push(h0);
+    const radice = !v || v === "amici" || v === "impara" || (v === "profilo" && !arg) || !(IO && IO.profilo);
+    $("#indietro").hidden = radice;
+    document.body.classList.toggle("con-indietro", !radice);
+    const tab = { giri: "amici", giro: "amici", h2h: "amici", guida: "impara" }[v] || v || "home";
+    $$("#menu a").forEach((a) => a.classList.toggle("attivo", a.dataset.v === tab));
     window.scrollTo(0, 0);
+    // se la pagina tarda, si vede la sua sagoma invece di una pagina vuota
+    const sagoma = setTimeout(() => { if (IO && IO.profilo) vista.innerHTML = scheletro(v); }, 140);
     try {
       if (v === "p" && arg) return await vPartita(arg.toUpperCase());
       if (v === "g" && arg) return await vInvitoGiro(arg.toUpperCase());
       if (v === "a" && arg) return await vInvitoAmico(arg.toUpperCase());
       if (v === "o" && arg) return await vInvitoOspite(arg.toUpperCase());
       if (v === "guida") return vGuida(arg);
+      if (!IO && !v && !memo.get("benvenuto")) return vBenvenuto();
       if (!IO) return vAccedi();
       if (!IO.profilo) return vProfiloNuovo();
       assicuraPonte();
       const dopo = memo.get("dopo");
       if (dopo) { memo.set("dopo", null); return vai(dopo); }
-      if (v === "nuova") return await vNuova();
+      if (v === "nuova") return await vNuova(null, null, arg === "con" ? arg2 : null);
       if (v === "modifica" && arg) return await vNuova(arg.toUpperCase());
+      if (v === "rivincita" && arg) return await vNuova(null, arg.toUpperCase());
       if (v === "profilo") return await vProfilo(arg || null);
       if (v === "giri") return await vGiri();
+      if (v === "impara") return await vImpara();
+      if (v === "partite") return await vPartite();
       if (v === "amici") return await vAmici();
       if (v === "wrapped") return await vWrapped(arg || null);
       if (v === "notifiche") return await vNotifiche();
@@ -247,15 +324,128 @@
       return await vHome();
     } catch (e) {
       vista.innerHTML = `<p class="vuoto-msg">${esc(errore(e))}</p><a class="btn vuoto" href="#/">Torna alle partite</a>`;
-    }
+    } finally { clearTimeout(sagoma); }
+  }
+  function scheletro(v) {
+    const r = (c) => `<div class="sk ${c}"></div>`;
+    if (!v) return r("sk-eroe") + r("sk-tit") + r("sk-card alta") + r("sk-card") + r("sk-card");
+    if (v === "profilo") return r("sk-carta") + r("sk-card alta") + r("sk-card");
+    if (v === "p") return r("sk-tit") + r("sk-campo") + r("sk-card") + r("sk-card");
+    return r("sk-tit") + r("sk-card") + r("sk-card") + r("sk-card");
+  }
+
+  // ---------- trascina in basso per aggiornare ----------
+  (() => {
+    let y0 = null, dy = 0;
+    const ind = document.createElement("div"); ind.className = "ptr"; ind.setAttribute("aria-hidden", "true");
+    ind.innerHTML = `<svg class="ico" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 0 1 14.6-5.9L20.5 8.5M20.5 3.5v5h-5"/></svg>`;
+    document.body.appendChild(ind);
+    const libero = () => window.scrollY <= 0 && !document.body.classList.contains("foglio-aperto") && IO && IO.profilo;
+    addEventListener("touchstart", (e) => { y0 = libero() && e.touches.length === 1 ? e.touches[0].clientY : null; dy = 0; }, { passive: true });
+    addEventListener("touchmove", (e) => {
+      if (y0 == null) return;
+      dy = Math.max(0, e.touches[0].clientY - y0);
+      if (window.scrollY > 0) { y0 = null; dy = 0; }
+      const k = Math.min(1, dy / 90);
+      ind.style.opacity = k; ind.style.transform = `translate(-50%, ${Math.min(dy, 110) * 0.6}px) rotate(${dy * 2.5}deg)`;
+      ind.classList.toggle("pronto", dy > 90);
+    }, { passive: true });
+    addEventListener("touchend", async () => {
+      if (y0 == null) return; y0 = null;
+      if (dy > 90) { ind.classList.add("gira"); vibra(); await carica().catch(() => {}); await mostra(); }
+      ind.classList.remove("gira", "pronto"); ind.style.opacity = 0; ind.style.transform = "translate(-50%,0)"; dy = 0;
+    });
+  })();
+
+  // ---------- Impara: i video e le guide di Quinto in Campo ----------
+  let IMPARA = null;
+  const caricaImpara = async () => IMPARA || (IMPARA = await (await fetch("impara.json?v=1", { cache: "no-cache" })).json());
+  const usciti = (d) => { const ora = new Date(); return d.video.filter((v) => !v.quando || new Date(v.quando.replace(" ", "T") + ":00") <= ora).reverse(); };
+  const visti = () => new Set(JSON.parse(memo.get("visti") || "[]"));
+  const NOMI_SK = { ret: "il gioco a rete", fon: "il gioco da fondo", sma: "lo smash", dif: "la difesa", tat: "la tattica", ten: "la testa" };
+  function rigaVideo(v, vs) {
+    return `<button type="button" class="video${vs.has(v.yt) ? " visto" : ""}" data-yt="${v.yt}"><span class="video-img"><img src="https://i.ytimg.com/vi/${v.yt}/hqdefault.jpg" alt="" loading="lazy" width="480" height="360"><i>${ic("play")}</i></span>
+      <span class="video-t"><b>${esc(v.titolo)}</b><small>${esc(IMPARA.categorie[v.cat])}${vs.has(v.yt) ? " · visto" : ""}</small></span></button>`;
+  }
+  function apriVideo(v) {
+    const vs = visti(); vs.add(v.yt); memo.set("visti", JSON.stringify([...vs].slice(-300)));
+    const f = document.createElement("div"); f.className = "foglio foglio-video"; f.setAttribute("role", "dialog"); f.setAttribute("aria-modal", "true"); f.setAttribute("aria-label", v.titolo);
+    f.innerHTML = `<div class="foglio-box"><div class="riga fra"><h2>${esc(v.titolo)}</h2><button type="button" class="foglio-x" data-chiudi-video aria-label="Chiudi">✕</button></div>
+      <div class="video-player"><iframe src="https://www.youtube-nocookie.com/embed/${v.yt}?autoplay=1&playsinline=1&rel=0" title="${esc(v.titolo)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
+      ${v.guida ? `<a class="btn vuoto" href="${v.guida}" target="_blank" rel="noopener">${ic("book")} Leggi la guida sul sito</a>` : ""}
+      <a class="btn vuoto" href="https://www.instagram.com/quintoincampo/" target="_blank" rel="noopener">Ogni giorno un video nuovo: segui Quinto in Campo</a></div>`;
+    document.body.appendChild(f); document.body.classList.add("foglio-aperto");
+    const chiudi = () => { f.remove(); if (!$(".foglio:not([hidden])")) document.body.classList.remove("foglio-aperto"); const b = $(`.video[data-yt="${v.yt}"]`); if (b) { b.classList.add("visto"); } };
+    f.addEventListener("click", (e) => { if (e.target === f || e.target.closest("[data-chiudi-video]")) chiudi(); });
+  }
+  async function vImpara() {
+    const [d, sk] = await Promise.all([caricaImpara(), rpc("skill_di", { p_giocatore: null }).catch(() => null)]);
+    const tutti = usciti(d), vs = visti();
+    // consiglio per te: la skill più bassa dalle pagelle, altrimenti a rotazione ogni settimana
+    const votate = sk ? Object.keys(NOMI_SK).filter((k) => sk[k] && sk[k].fonte === "voti") : [];
+    const sett = Math.floor((Date.now() / 864e5 + 3) / 7);
+    let k, perche;
+    if (votate.length) { k = votate.reduce((m, x) => (sk[x].v < sk[m].v ? x : m)); perche = `Dalle tue pagelle puoi crescere di più in <b>${NOMI_SK[k]}</b>.`; }
+    else { const ks = Object.keys(NOMI_SK); k = ks[sett % ks.length]; perche = `Questa settimana: <b>${NOMI_SK[k]}</b>.`; }
+    const perTe = tutti.filter((v) => v.sk === k).sort((a, b) => vs.has(a.yt) - vs.has(b.yt)).slice(0, 3);
+    let cat = "tutti";
+    vista.innerHTML = `
+      <h1>Impara</h1>
+      <p class="sotto">I video e le guide di Quinto in Campo: tattica, regole e colpi spiegati in pochi secondi.</p>
+      ${perTe.length ? `<section class="scheda per-te"><div class="riga fra"><h2>Per te</h2><span class="nota">${vs.size ? `${tutti.filter((v) => vs.has(v.yt)).length} di ${tutti.length} visti` : ""}</span></div><p class="per-te-perche">${perche}</p>
+        <div class="video-lista">${perTe.map((v) => rigaVideo(v, vs)).join("")}</div></section>` : ""}
+      <div class="filtri" role="tablist">${[["tutti", "Tutti"], ...Object.entries(d.categorie)].map(([c, t]) => `<button type="button" role="tab" data-cat="${c}" aria-selected="${c === "tutti"}">${t}</button>`).join("")}</div>
+      <div class="video-lista" id="video-tutti"></div>
+      <div class="sez"><h2>Le guide</h2></div>
+      <div class="lista">${d.guide.map(([t, u]) => `<a class="voce" href="${u}" target="_blank" rel="noopener"><b>${esc(t)}</b>${ic("arrow")}</a>`).join("")}</div>
+      <a class="wr-invito" href="#/guida"><span>${ic("book")}</span><div><b>Come funziona Tabellino</b><small>Livello, XP, carta, pagelle, giri: tutte le risposte</small></div><i>${ic("arrow")}</i></a>
+      <div class="segui"><span class="nota">Ogni giorno un video nuovo</span><div class="riga">
+        <a class="btn vuoto piccolo" href="https://www.instagram.com/quintoincampo/" target="_blank" rel="noopener">Instagram</a>
+        <a class="btn vuoto piccolo" href="https://www.tiktok.com/@quintoincampo" target="_blank" rel="noopener">TikTok</a>
+        <a class="btn vuoto piccolo" href="https://www.youtube.com/@quintoincampo" target="_blank" rel="noopener">YouTube</a></div></div>`;
+    const disegna = () => { const l = tutti.filter((v) => cat === "tutti" || v.cat === cat); $("#video-tutti").innerHTML = l.map((v) => rigaVideo(v, visti())).join("") || `<p class="vuoto-msg">Nessun video qui per ora.</p>`; };
+    disegna();
+    $$(".filtri button").forEach((b) => (b.onclick = () => { cat = b.dataset.cat; $$(".filtri button").forEach((x) => x.setAttribute("aria-selected", x === b)); disegna(); }));
+    $$(".video-lista").forEach((l) => l.addEventListener("click", (e) => { const b = e.target.closest(".video[data-yt]"); if (!b) return; const v = tutti.find((x) => x.yt === b.dataset.yt); if (v) apriVideo(v); }));
+  }
+
+  // ---------- benvenuto (prima apertura, prima di entrare) ----------
+  function vBenvenuto() {
+    const campo = `<div class="campo-mini" aria-hidden="true">${[[17, 31, "Tu", 1], [17, 69, "Luca"], [83, 31, "Marco"], [83, 69, "Gio"]].map(([l, t, n, io]) => `<span class="pos${io ? " io" : ""}" style="left:${l}%;top:${t}%"><span class="avatar">${n[0]}</span><b>${n}</b></span>`).join("")}</div>
+      <div class="bv-set"><span>Noi</span><b>6</b><b>7</b><span>Loro</span><i>3</i><i>5</i></div>`;
+    const livello = `<div class="bv-liv"><b>1032</b><em>+13</em></div><svg class="eroe-trend" viewBox="0 0 340 44" preserveAspectRatio="none" aria-hidden="true"><polyline points="0,36 57,36 57,30 113,30 113,33 170,33 170,22 227,22 227,26 283,26 283,10 340,10"/><circle cx="340" cy="10" r="4.5"/></svg>`;
+    const amici = `<div class="bv-classifica">${[["1", "Marco", 1104], ["2", "Tu", 1032, 1], ["3", "Luca", 998], ["4", "Gio", 951]].map(([n, nome, l, io]) => `<div class="${io ? "io" : ""}"><span>${n}</span><b>${nome}</b><i>${l}</i></div>`).join("")}</div>`;
+    const SK = [["Rete", 72], ["Fondo", 64], ["Smash", 58], ["Difesa", 69], ["Tattica", 75], ["Mentale", 61]];
+    const carta = `<div class="bv-skill">${SK.map(([n, v]) => `<div><span>${n}</span><i><b style="width:${v}%"></b></i><em>${v}</em></div>`).join("")}</div>`;
+    const impara = `<div class="bv-ob">${[["Gioca 2 partite", "+30 XP", 1], ["Vinci un set al tie-break", "+40 XP"], ["Dai le pagelle", "+10 XP", 1]].map(([t, x, ok]) => `<div class="${ok ? "ok" : ""}"><span>${ok ? "✓" : ""}</span><b>${t}</b><em>${x}</em></div>`).join("")}</div>
+      <div class="bv-video">${ic("play")}<b>Ogni giorno un consiglio video di Quinto in Campo</b></div>`;
+    const S = [
+      ["Segna la partita<br><em>in 30 secondi.</em>", "Metti in campo chi ha giocato, tocca il risultato e mandalo su WhatsApp: basta che un avversario confermi.", campo],
+      ["Il tuo livello,<br><em>quello vero.</em>", "Sale e scende a ogni partita e pesa la forza di compagni e avversari: battere i più forti vale di più.", livello],
+      ["Come giochi,<br><em>secondo gli altri.</em>", "Dopo la partita un tocco per giocatore, anonimo, e scegliete il migliore in campo. Le skill finiscono sulla tua carta, che cambia colore quando sali.", carta],
+      ["Sfida<br><em>i tuoi amici.</em>", "Classifica tra amici, giri, testa a testa e la sfida a colpi di carte da mandare nel gruppo. Col selfie in campo il risultato diventa una storia.", amici],
+      ["Migliora<br><em>ogni settimana.</em>", "Obiettivi settimanali, XP anche per le pagelle, traguardi e il riepilogo della domenica. Più i video di Quinto in Campo scelti per te.", impara],
+    ];
+    vista.innerHTML = `<section class="benvenuto">
+      <div class="bv-scorri" id="bv">${S.map(([t, p, fig], i) => `<article class="bv-slide" aria-label="${i + 1} di ${S.length}"><div class="bv-fig">${fig}</div><h1>${t}</h1><p>${p}</p></article>`).join("")}</div>
+      <div class="bv-punti">${S.map((_, i) => `<i${i ? "" : ' class="on"'}></i>`).join("")}</div>
+      <button class="btn" id="bv-avanti">Avanti</button><button class="btn vuoto" id="bv-salta">Ho già un account</button></section>`;
+    const sc = $("#bv"), punti = $$(".bv-punti i"), av = $("#bv-avanti");
+    const fine = () => { memo.set("benvenuto", "1"); vAccedi(); };
+    const quale = () => Math.round(sc.scrollLeft / sc.clientWidth);
+    sc.addEventListener("scroll", () => { const i = quale(); punti.forEach((p, k) => p.classList.toggle("on", k === i)); av.textContent = i === S.length - 1 ? "Inizia" : "Avanti"; }, { passive: true });
+    av.onclick = () => { const i = quale(); if (i >= S.length - 1) return fine(); sc.scrollTo({ left: (i + 1) * sc.clientWidth, behavior: "smooth" }); };
+    $("#bv-salta").onclick = fine;
   }
 
   // ---------- accesso con codice via email ----------
   function vAccedi(motivo) {
     vista.innerHTML = `
-      <p class="occhiello">Tabellino</p>
-      <h1>Le tue partite,<br><em>i tuoi numeri.</em></h1>
-      <p class="sotto">${esc(motivo || "Segna le partite di padel con i tuoi amici, confermale su WhatsApp e guarda crescere il tuo livello.")}</p>
+      <section class="accedi-eroe">
+        <h1>Le tue partite,<br><em>i tuoi numeri.</em></h1>
+        <p>${esc(motivo || "Segna le partite di padel con i tuoi amici, confermale su WhatsApp e guarda crescere il tuo livello.")}</p>
+        <div class="campo-mini" aria-hidden="true">${[[17, 31, "Tu", 1], [17, 69, "Luca"], [83, 31, "Marco"], [83, 69, "Gio"]].map(([l, t, n, io]) => `<span class="pos${io ? " io" : ""}" style="left:${l}%;top:${t}%"><span class="avatar">${n[0]}</span><b>${n}</b></span>`).join("")}</div>
+      </section>
       <div id="google-box" hidden><button class="btn google" id="google" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.2-2.1 3.5-5.1 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 7.9-2.9l-3.9-3a7.2 7.2 0 0 1-10.8-3.8h-4v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.2 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.2 6.6l4 3.1A7.2 7.2 0 0 1 12 4.8z"/></svg>Entra con Google</button>
         <p class="oppure">oppure con l'email</p></div>
       <form class="scheda" id="f-email">
@@ -269,9 +459,9 @@
         <p class="nota">Non arriva? Guarda nella posta indesiderata. <a href="#" id="altra">Cambia email</a></p>
       </form>
       <p class="nota">Entrando accetti l'<a href="https://quintoincampo.it/privacy.html" target="_blank" rel="noopener">informativa privacy</a>.</p>
-      <p class="g-link"><a href="#/guida">📖 Come funziona Tabellino</a></p>`;
+      <p class="g-link"><a href="#/guida">${ic("book")} Come funziona Tabellino</a></p>`;
     let email = "";
-    googleAttivo().then((ok) => { if (ok && $("#google-box")) $("#google-box").hidden = false; });
+    googleAttivo().then((ok) => { if (ok && location.hostname !== "127.0.0.1" && $("#google-box")) $("#google-box").hidden = false; });
     $("#google").onclick = async () => {
       const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: C.APP_URL } });
       if (error) avviso(errore(error), true);
@@ -341,7 +531,8 @@
   // ---------- partite ----------
   async function miePartite(limite) {
     const { data, error } = await sb.from("partite")
-      .select("codice,data,stato,vincitore,circolo,creata_da,creata,posti(coppia,lato,giocatori(id,nome,profilo_id,foto)),set_partita(numero,game_a,game_b,tb_a,tb_b),conferme(giocatore_id,esito)")
+      .select("codice,data,stato,vincitore,circolo,creata_da,creata,posti(coppia,lato,giocatori(id,nome,profilo_id,foto)),set_partita(numero,game_a,game_b,tb_a,tb_b),conferme(giocatore_id,esito),mio:posti!inner(giocatore_id)")
+      .eq("mio.giocatore_id", IO.giocatore.id)
       .order("data", { ascending: false }).order("creata", { ascending: false }).limit(limite || 40);
     if (error) throw error;
     return data.map(norm).filter((p) => p.posti.some((x) => x.io));
@@ -351,36 +542,116 @@
     const conMe = coppia(p, m).filter((x) => !x.io).map((x) => x.nome).join("");
     return `<a class="voce" href="#/p/${p.codice}"><div><b>con ${esc(conMe)} vs ${esc(nomi(p, altri))}</b><small>${dataIt(p.data)}${p.circolo ? " · " + esc(p.circolo) : ""} · ${punteggio(p, m)}</small> ${p.stato !== "confermata" ? stato(p.stato) : ""}</div><span class="esito ${es}">${es === "v" ? "V" : es === "p" ? "P" : "="}</span></a>`;
   }
+  // ---------- tutte le mie partite, con i filtri ----------
+  async function vPartite() {
+    const tutte = await miePartite(1000);
+    const esito = (p) => { const m = mia(p); return !p.vincitore ? "n" : p.vincitore === m ? "v" : "p"; };
+    const mesi = [...new Set(tutte.map((p) => p.data.slice(0, 7)))];
+    const compagni = new Map();
+    tutte.forEach((p) => coppia(p, mia(p)).filter((x) => !x.io).forEach((x) => compagni.set(x.id, x.nome)));
+    const f = { mese: "", esito: "", con: "" };
+    vista.innerHTML = `<h1>Le tue partite</h1>
+      <div class="filtri-partite">
+        <select id="f-mese" aria-label="Mese"><option value="">Tutti i mesi</option>${mesi.map((m) => `<option value="${m}">${meseNome(m).replace(/^./, (c) => c.toUpperCase())} ${m.slice(0, 4)}</option>`).join("")}</select>
+        <select id="f-esito" aria-label="Risultato"><option value="">Tutte</option><option value="v">Vinte</option><option value="p">Perse</option><option value="n">Pareggi</option></select>
+        <select id="f-con" aria-label="Compagno"><option value="">Con chiunque</option>${[...compagni].sort((a, b) => a[1].localeCompare(b[1])).map(([id, n]) => `<option value="${id}">con ${esc(n)}</option>`).join("")}</select>
+      </div>
+      <p class="nota" id="f-conta"></p>
+      <div class="lista" id="f-lista"></div>
+      <button type="button" class="btn vuoto" id="f-altre" hidden>Mostra altre</button>`;
+    let quante = 30;
+    const disegna = () => {
+      const l = tutte.filter((p) => (!f.mese || p.data.startsWith(f.mese)) && (!f.esito || esito(p) === f.esito) && (!f.con || p.posti.some((x) => x.id === f.con && x.coppia === mia(p))));
+      const v = l.filter((p) => esito(p) === "v").length;
+      $("#f-conta").textContent = l.length ? `${l.length} ${l.length === 1 ? "partita" : "partite"} · ${v} vinte (${Math.round((v / l.length) * 100)}%)` : "";
+      $("#f-lista").innerHTML = l.slice(0, quante).map(voce).join("") || `<p class="vuoto-msg">Nessuna partita con questi filtri.</p>`;
+      $("#f-altre").hidden = l.length <= quante;
+    };
+    disegna();
+    [["#f-mese", "mese"], ["#f-esito", "esito"], ["#f-con", "con"]].forEach(([id, k]) => ($(id).onchange = (e) => { f[k] = e.target.value; quante = 30; disegna(); }));
+    $("#f-altre").onclick = () => { quante += 30; disegna(); };
+  }
+
+  // ---------- il campo visto dall'alto: i 4 giocatori al loro lato ----------
+  // coppia A a sinistra della rete, B a destra; il giocatore "sinistra" sta in alto, "destra" in basso (visto dal proprio fondo)
+  function campoHTML(p, grande) {
+    if (!p.posti || p.posti.length < 4) return "";
+    const pos = (c, x, i) => {
+      const lato = x.lato || (i === 0 ? "sinistra" : "destra");
+      const alto = c === "A" ? lato === "sinistra" : lato === "destra";
+      return { left: c === "A" ? 17 : 83, top: alto ? 31 : 69 };
+    };
+    const segna = (c) => {
+      const cp = coppia(p, c), visti = new Set();
+      return cp.map((x, i) => {
+        let q = pos(c, x, i); const k = q.top; if (visti.has(k)) q.top = q.top === 31 ? 69 : 31; visti.add(q.top);
+        const nome = String(x.nome || "").split(/\s+/)[0];
+        return `<span class="pos${x.io ? " io" : ""}${p.vincitore === c ? " vince" : ""}" data-g="${x.id}" style="left:${q.left}%;top:${q.top}%">${avatar(x.nome, x.foto)}<b>${esc(nome)}</b></span>`;
+      }).join("");
+    };
+    return `<div class="campo-mini${grande ? " campo-grande" : ""}" role="img" aria-label="Posizioni in campo: ${esc(nomi(p, "A"))} contro ${esc(nomi(p, "B"))}">${segna("A")}${segna("B")}</div>`;
+  }
+  // tabellina dei set: righe = coppie (prima la mia), set vinti in grassetto pieno, persi leggeri
+  function setTab(p) {
+    const m = mia(p) || "A", o = m === "A" ? "B" : "A", k = (c) => (c === "A" ? 0 : 1);
+    const riga = (c) => `<span class="t">${esc(coppia(p, c).map((x) => x.nome.split(/\s+/).slice(-1)[0]).join(" / "))}</span>` +
+      p.set.map((s) => `<i class="${s[k(c)] > s[1 - k(c)] ? "w" : ""}">${s[k(c)]}</i>`).join("");
+    return `<div class="set-tab" style="--s:${p.set.length}">${riga(m)}${riga(o)}</div>`;
+  }
+  // andamento del livello a gradini (righe a 0/90 gradi, come quelle del campo)
+  function trendHTML(a) {
+    const v = ((a && a.partite) || []).filter((x) => x.livello != null).map((x) => +x.livello).slice(-12);
+    if (v.length < 3) return "";
+    const W = 340, H = 44, mn = Math.min(...v) - 4, mx = Math.max(...v) + 4, st = W / v.length;
+    const y = (l) => f1(4 + (1 - (l - mn) / (mx - mn)) * (H - 8));
+    let pts = `0,${y(v[0])}`; v.forEach((l, i) => { pts += ` ${f1(i * st)},${y(l)} ${f1((i + 1) * st)},${y(l)}`; });
+    return `<svg class="eroe-trend" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Livello nelle ultime ${v.length} partite"><polyline points="${pts}"/><circle cx="${W}" cy="${y(v[v.length - 1])}" r="4.5"/></svg>`;
+  }
   async function vHome() {
-    const [partite, ob, dv, sk, inv] = await Promise.all([miePartite(), rpc("obiettivi").catch(() => null), rpc("da_votare").catch(() => []),
-      rpc("skill_di", { p_giocatore: null }).catch(() => null), rpc("miei_invitati").catch(() => [])]);
+    const [partite, ob, dv, sk, inv, an] = await Promise.all([miePartite(), rpc("obiettivi").catch(() => null), rpc("da_votare").catch(() => []),
+      rpc("skill_di", { p_giocatore: null }).catch(() => null), rpc("miei_invitati").catch(() => []), rpc("analisi", { p_giocatore: null }).catch(() => null)]);
     const g = IO.giocatore;
     const daFare = partite.filter((p) => ["da_confermare", "contestata"].includes(p.stato) && !p.conferme.some((c) => c.giocatore === g.id));
     const attesa = partite.filter((p) => p.stato === "da_confermare" && p.creata_da === IO.user.id);
     const mp = mesePrima(), conWrapped = new Date().getDate() <= 10 && partite.some((p) => p.data.startsWith(mp) && ["confermata", "scaduta"].includes(p.stato));
+    const liv = Math.round(g.livello), fa = FASCE.find(([, a]) => liv < a), xp = ob && ob.xp;
+    const dvN = (dv || []).length;
+    const ultima = partite.find((p) => !daFare.includes(p) && !attesa.includes(p));
+    const altre = partite.filter((p) => p !== ultima && !daFare.includes(p) && !attesa.includes(p));
+    const compiti = [
+      ...daFare.map((p) => `<a class="compito" href="#/p/${p.codice}"><span class="n">${ic("check")}</span><p>Conferma il risultato<small>${dataIt(p.data)} · ${esc(nomi(p, mia(p) === "A" ? "B" : "A"))}</small></p><span class="vai">Apri</span></a>`),
+      dvN ? `<a class="compito" href="#/pagelle"><span class="n">${dvN}</span><p>Dai le pagelle<small>Voti anonimi ${dvN > 1 ? `a ${dvN} giocatori` : "a 1 giocatore"} delle ultime partite</small></p><span class="vai">Vota</span></a>` : "",
+      !g.partenza_fatta ? `<a class="compito" href="#/partenza"><span class="n blu">${ic("target")}</span><p>Dicci come giochi<small>Un minuto di domande per partire dal livello giusto</small></p><span class="freccia">${ic("arrow")}</span></a>` : "",
+    ].filter(Boolean);
     vista.innerHTML = `
-      <div class="riga fra"><div class="riga">${avatar(IO.profilo.nome, g.foto, "medio")}<h1>Ciao<br><em>${esc(IO.profilo.nome)}</em></h1></div>
-        <a class="voce" href="#/profilo" style="flex-direction:column;align-items:flex-end;gap:0"><small>Livello</small><b style="font:900 italic 34px/1 var(--cond);color:var(--palla)">${Math.round(g.livello)}</b><small>${livelloNome(g.livello)}</small><small class="nota-liv">${g.partite_livello >= 5 ? `±${incertezza(g.rd)}` : `provvisorio · ${g.partite_livello}/5 partite`}</small></a></div>
-      ${!g.partenza_fatta ? `<a class="wr-invito partenza-invito" href="#/partenza"><span>🎯</span><div><b>Dicci come giochi</b><small>Un minuto di domande per partire dal livello giusto</small></div><i>›</i></a>` : ""}
+      <section class="eroe">
+        <div class="eroe-ciao">${avatar(IO.profilo.nome, g.foto)}<span>Ciao ${esc(IO.profilo.nome.split(/\s+/)[0])} · il tuo livello</span></div>
+        <a class="eroe-liv" href="#/profilo"><b>${liv}</b><span><em>${livelloNome(g.livello)}</em>${g.partite_livello >= 5 ? `±${incertezza(g.rd)}` : `provvisorio<br>${g.partite_livello} partite su 5`}</span></a>
+        ${trendHTML(an)}
+        <div class="eroe-chip">${xp ? `<span><b>${esc(xp.grado)}</b> · ${xp.totale} XP</span>${xp.prossimo ? `<span>${xp.a - xp.totale} XP a ${esc(xp.prossimo)}</span>` : ""}` : ""}${fa ? `<span>${fa[1] - liv} a «${fa[2]}»</span>` : ""}</div>
+      </section>
+      ${compiti.length ? `<div class="sez"><h2>Da fare</h2></div>${compiti.join("")}` : ""}
       ${!IO.profilo.consenso_email && !memo.get("consenso_no") && partite.some((p) => ["confermata", "scaduta"].includes(p.stato)) ? `<div class="scheda chiara" id="chiedi-consenso">
         <p><b>Vuoi migliorare partita dopo partita?</b> Una volta a settimana l'errore da circolo da evitare e le nostre guide. Niente spam, ti cancelli quando vuoi.</p>
         <button class="btn" id="consenso-si">Sì: mandatemi ogni tanto le guide e i consigli di Quinto in Campo</button>
-        <button class="btn vuoto" id="consenso-no" style="color:var(--navy);border-color:var(--navy)">No, grazie</button></div>` : ""}
-      ${TEL && !INSTALLATA ? `<a class="wr-invito installa-invito" href="#/installa"><span>📲</span><div><b>Metti Tabellino sulla Home</b><small>Si apre come un'app, ti avvisa delle partite e non ti chiede più il codice</small></div><i>›</i></a>` : ""}
-      ${INSTALLATA && PUSH_OK && Notification.permission === "default" && !memo.get("push_no") ? `<div class="scheda chiara" id="chiedi-push"><p><b>🔔 Attiva le notifiche</b><br>Ti avvisiamo quando un amico segna una partita con te, quando viene confermata e quando sblocchi un traguardo.</p>
-        <button class="btn" id="push-si">Attiva le notifiche</button><button class="btn vuoto" id="push-no" style="color:var(--navy);border-color:var(--navy)">Non ora</button></div>` : ""}
-      ${!g.foto ? `<a class="wr-invito" href="#/impostazioni"><span>📷</span><div><b>Aggiungi la tua foto</b><small>La vedono gli amici e compare sulla tua carta giocatore</small></div><i>›</i></a>` : ""}
-      ${conWrapped ? `<a class="wr-invito" href="#/wrapped/${mp}"><span>🎁</span><div><b>Il tuo ${meseNome(mp)} su Tabellino</b><small>Partite, compagno del mese, bestia nera e livello: guardalo e condividilo</small></div><i>›</i></a>` : ""}
-      ${dv && dv.length ? `<a class="wr-invito pagelle-invito" href="#/pagelle"><span>📝</span><div><b>Dai le pagelle${dv.length > 1 ? ` (${dv.length})` : ""}</b><small>Voti anonimi ai giocatori delle ultime partite: così si formano le skill sulle carte</small></div><i>›</i></a>` : ""}
+        <button class="btn vuoto" id="consenso-no">No, grazie</button></div>` : ""}
+      ${INSTALLATA && PUSH_OK && Notification.permission === "default" && !memo.get("push_no") ? `<div class="scheda chiara" id="chiedi-push"><p><b>Attiva le notifiche</b><br>Ti avvisiamo quando un amico segna una partita con te, quando viene confermata e quando sblocchi un traguardo.</p>
+        <button class="btn" id="push-si">Attiva le notifiche</button><button class="btn vuoto" id="push-no">Non ora</button></div>` : ""}
+      ${attesa.length ? `<div class="sez"><h2>In attesa degli altri</h2></div><div class="lista">${attesa.map((p) => voce(p) + `<a class="sollecita" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Ho segnato la nostra partita del ${dataIt(p.data)} (${punteggio(p, mia(p))}). Me la confermi su Tabellino? Basta un tocco 👉 ${linkPartita(p.codice)}`)}">${logo("whatsapp")} Ricordaglielo su WhatsApp</a>`).join("")}</div><p class="nota">Basta che confermi un avversario. Dopo 48 ore la partita conta lo stesso.</p>` : ""}
+      ${ultima ? `<div class="sez"><h2>Ultima partita</h2></div>
+        <a class="ultima" href="#/p/${ultima.codice}"><div class="ultima-testa"><span>${dataIt(ultima.data, true)}${ultima.circolo ? " · " + esc(ultima.circolo) : ""}</span>${(() => { const m = mia(ultima), es = !ultima.vincitore ? "n" : ultima.vincitore === m ? "v" : "p"; return `<span class="esito-tag ${es}">${es === "v" ? "Vinta" : es === "p" ? "Persa" : "Pareggio"}</span>`; })()}</div>
+          ${campoHTML(ultima)}${setTab(ultima)}</a>
+        ${["confermata", "scaduta"].includes(ultima.stato) ? `<a class="btn vuoto piccolo rivincita" href="#/rivincita/${ultima.codice}">${ic("rotate")} Rivincita con gli stessi 4</a>` : ""}` : `<div class="scheda"><p><b>Nessuna partita ancora.</b> Tocca la pallina in basso e segna la prima: ci vogliono 30 secondi, e gli amici che non sono iscritti li aggiungi solo col nome.</p></div>`}
       ${obiettiviHTML(ob, g)}
       ${partite.length ? consiglioQIC(sk) : ""}
-      ${(inv || []).filter((x) => x.ha_giocato).length < 3 ? `<a class="wr-invito" href="#/amici"><span>👥</span><div><b>Invita un amico · +25 XP</b><small>Quando si iscrive col tuo link e gioca la prima partita, prendete 25 XP a testa</small></div><i>›</i></a>` : ""}
-      ${daFare.length ? `<h2>Da confermare</h2><div class="lista">${daFare.map((p) => voce(p).replace('class="voce"', 'class="voce urgente"')).join("")}</div>` : ""}
-      ${attesa.length ? `<h2>In attesa degli altri</h2><div class="lista">${attesa.map(voce).join("")}</div><p class="nota">Basta che confermi un avversario. Dopo 48 ore la partita conta lo stesso.</p>` : ""}
-      <h2>Le tue partite</h2>
-      ${partite.length ? `<div class="lista">${partite.filter((p) => !daFare.includes(p) && !attesa.includes(p)).map(voce).join("")}</div>` : `<div class="scheda"><p>Non hai ancora partite. Segna la prima: ci vogliono 30 secondi, e gli amici che non sono iscritti li aggiungi solo col nome.</p></div>`}
-      <p class="g-link"><a href="#/guida">📖 Come funziona Tabellino: livello, XP, carte e pagelle</a></p>
-      <div class="fisso"><a class="btn" href="#/nuova">+ Nuova partita</a></div>`;
+      ${[
+        TEL && !INSTALLATA ? `<a class="wr-invito installa-invito" href="#/installa"><span>${ic("phone")}</span><div><b>Metti Tabellino sulla Home</b><small>Si apre come un'app, ti avvisa delle partite e non ti chiede più il codice</small></div><i>${ic("arrow")}</i></a>` : "",
+        conWrapped ? `<a class="wr-invito" href="#/wrapped/${mp}"><span>${ic("gift")}</span><div><b>Il tuo ${meseNome(mp)} su Tabellino</b><small>Partite, compagno del mese, bestia nera e livello: guardalo e condividilo</small></div><i>${ic("arrow")}</i></a>` : "",
+        !g.foto ? `<a class="wr-invito" href="#/impostazioni"><span>${ic("camera")}</span><div><b>Aggiungi la tua foto</b><small>La vedono gli amici e compare sulla tua carta giocatore</small></div><i>${ic("arrow")}</i></a>` : "",
+        (inv || []).filter((x) => x.ha_giocato).length < 3 ? `<a class="wr-invito" href="#/amici"><span>${ic("users")}</span><div><b>Invita un amico · +25 XP</b><small>Quando si iscrive col tuo link e gioca la prima partita, prendete 25 XP a testa</small></div><i>${ic("arrow")}</i></a>` : "",
+      ].find(Boolean) || ""}
+      ${altre.length ? `<div class="sez"><h2>Le tue partite</h2><a href="#/partite">Vedi tutte</a></div><div class="lista">${altre.slice(0, 5).map(voce).join("")}</div>` : ""}
+      <p class="g-link"><a href="#/guida">${ic("book")} Come funziona Tabellino: livello, XP, carte e pagelle</a></p>`;
     if ($("#push-si")) {
       $("#push-si").onclick = async () => { if (await attivaPush()) $("#chiedi-push").remove(); };
       $("#push-no").onclick = () => { memo.set("push_no", "1"); $("#chiedi-push").remove(); };
@@ -394,82 +665,198 @@
 
   // ---------- nuova partita ----------
   // codMod: codice della partita da modificare (solo chi l'ha creata, finché non è confermata)
-  async function vNuova(codMod) {
-    const noti = await rpc("rubrica"); // preferiti, poi chi hai incontrato più di recente
-    const { data: giri } = await sb.from("giri").select("id,nome").order("nome");
-    const circoli = JSON.parse(memo.get("circoli") || "[]");
-    const sel = { compagno: null, a1: null, a2: null };
+  async function vNuova(codMod, codRivincita, conId) {
+    const [noti, { data: giri }, { data: cir }] = await Promise.all([rpc("rubrica"), sb.from("giri").select("id,nome").order("nome"),
+      sb.from("partite").select("circolo").not("circolo", "is", null).order("data", { ascending: false }).limit(400)]);
+    const recenti = JSON.parse(memo.get("circoli") || "[]");
+    const conta = new Map(); (cir || []).forEach((x) => { const c = x.circolo.trim(); if (c) conta.set(c, (conta.get(c) || 0) + 1); });
+    const circoli = [...new Set([...recenti, ...[...conta].sort((a, b) => b[1] - a[1]).map((x) => x[0])])].slice(0, 30);
+    // i 4 posti in campo: coppia A = noi (a sinistra nel disegno), B = loro. Ogni posto ha il suo lato.
+    const POSTI = ["A_sinistra", "A_destra", "B_destra", "B_sinistra"];
+    const posto = { A_sinistra: null, A_destra: null, B_destra: null, B_sinistra: null };
+    const IO_ = { io: true, id: IO.giocatore.id };
     let sets = [[0, 0], [0, 0]];
-    const ruoli = [["compagno", "Il tuo compagno"], ["a1", "Avversario 1"], ["a2", "Avversario 2"]];
-    let pm = null, latoMio = IO.profilo.lato;
-    if (codMod) {
-      pm = await rpc("vedi_partita", { p_codice: codMod });
-      if (!pm || !pm.creata_da_me || !["da_confermare", "contestata"].includes(pm.stato)) {
-        vista.innerHTML = `<p class="vuoto-msg">${pm ? "Questa partita non si può più modificare: è già confermata." : "Partita non trovata."}</p><a class="btn vuoto" href="#/">Torna alle partite</a>`; return;
+    let pm = null, base = null;
+    const metti = (k, x) => { posto[k] = x; };
+    if (codMod || codRivincita) {
+      base = await rpc("vedi_partita", { p_codice: codMod || codRivincita });
+      if (codMod) {
+        pm = base;
+        if (!pm || !pm.creata_da_me || !["da_confermare", "contestata"].includes(pm.stato)) {
+          vista.innerHTML = `<p class="vuoto-msg">${pm ? "Questa partita non si può più modificare: è già confermata." : "Partita non trovata."}</p><a class="btn vuoto" href="#/">Torna alle partite</a>`; return;
+        }
       }
-      const io = pm.posti.find((x) => x.io), altri = pm.posti.filter((x) => !x.io);
-      const comp = altri.find((x) => x.coppia === io.coppia), avv = altri.filter((x) => x.coppia !== io.coppia);
-      [["compagno", comp], ["a1", avv[0]], ["a2", avv[1]]].forEach(([r, x]) => {
-        if (!x) return;
-        sel[r] = { id: x.id };
-        // in cima alla rubrica, così il giocatore scelto si vede subito
-        const i = noti.findIndex((g) => g.id === x.id), g = i >= 0 ? noti.splice(i, 1)[0] : { id: x.id, nome: x.nome, foto: x.foto, ospite: x.ospite, liv: x.livello };
-        noti.unshift(g);
-      });
-      const mioA = io.coppia === "A";
-      sets = (pm.set || []).map((s) => { const v = mioA ? [s[0], s[1], s[2], s[3]] : [s[1], s[0], s[3], s[2]]; return v[2] == null && v[3] == null ? [v[0], v[1]] : v; });
-      if (!sets.length) sets = [[0, 0]];
-      if (io.lato) latoMio = io.lato;
     }
-    vista.innerHTML = `
-      <p class="occhiello">${pm ? "Modifica partita" : "Nuova partita"}</p>
-      <h1>${pm ? "Correggi<br><em>la partita</em>" : "Com'è<br><em>finita?</em>"}</h1>
-      ${pm ? `<p class="nota">Dopo il salvataggio gli altri la devono confermare di nuovo e le 48 ore ripartono.</p>` : ""}
-      <form class="scheda" id="f-nuova">
-        ${ruoli.map(([r, t]) => `<div class="giocatore" data-r="${r}"><span class="ruolo">${t}</span><div class="chips"></div>
-          <input type="text" maxlength="40" placeholder="Cerca in rubrica o scrivi un nome nuovo" data-nuovo></div>`).join("")}
-        <div class="campo"><span class="ruolo" style="font:800 italic 16px/1 var(--cond);letter-spacing:.1em;text-transform:uppercase;color:var(--grigio)">Tu giocavi a</span>
-          <div class="scelte" data-campo="lato"><button type="button" data-v="destra" aria-pressed="${latoMio === "destra"}">Destra</button><button type="button" data-v="sinistra" aria-pressed="${latoMio === "sinistra"}">Sinistra</button></div></div>
-      </form>
-      <div id="pronostico"></div>
-      <div class="scheda"><div class="riga fra"><h2>Punteggio</h2><span class="nota">tocca il numero per sceglierlo</span></div><div id="sets"></div>
-        <div class="riga"><button class="btn vuoto piccolo" type="button" id="piu-set">+ Set</button><button class="btn vuoto piccolo" type="button" id="meno-set">− Set</button></div></div>
-      <div class="scheda">
-        <label class="campo">Data<input type="date" id="data" value="${pm ? pm.data : oggi()}" max="${oggi()}"></label>
-        <label class="campo">Circolo (facoltativo)<input type="text" id="circolo" maxlength="60" list="circoli" placeholder="Es. Padel Club Bari" value="${pm && pm.circolo ? esc(pm.circolo) : ""}"><datalist id="circoli">${circoli.map((c) => `<option value="${esc(c)}">`).join("")}</datalist></label>
-        ${giri && giri.length ? `<label class="campo">Giro<select id="giro"><option value="">Nessuno</option>${giri.map((g) => `<option value="${g.id}"${pm && pm.giro && pm.giro.id === g.id ? " selected" : ""}>${esc(g.nome)}</option>`).join("")}</select></label>` : ""}
-      </div>
-      ${pm ? `<a class="btn vuoto" href="#/p/${pm.codice}">Annulla, lascia com'era</a>` : ""}
-      <div class="fisso"><button class="btn" id="salva">${pm ? "Salva le modifiche" : "Salva e manda agli altri"}</button></div>`;
-    attivaScelte(vista);
-
-    const _iscrittiTrovati = {};
-    function disegnaChips() {
-      const presi = Object.entries(sel).filter(([, v]) => v && v.id).map(([k, v]) => [k, v.id]);
-      ruoli.forEach(([r]) => {
-        const box = $(`[data-r=${r}] .chips`);
-        const q = ($(`[data-r=${r}] [data-nuovo]`).value || "").trim().toLowerCase();
-        box.innerHTML = noti.filter((g) => !presi.some(([k, id]) => k !== r && id === g.id) && (!q || g.nome.toLowerCase().includes(q))).slice(0, q ? 30 : 12)
-          .map((g) => `<button type="button" class="chip${g.ospite ? " ospite" : ""}" data-id="${g.id}" aria-pressed="${sel[r] && sel[r].id === g.id}">${avatar(g.nome, g.foto, "mini")}${esc(g.nome)}${g.preferito ? " ★" : ""}</button>`).join("")
-          || (q ? `<span class="nota">Nessuno in rubrica: «${esc(q)}» sarà aggiunto come nuovo giocatore.</span>` : `<span class="nota">La rubrica è vuota: scrivi il nome qui sotto.</span>`);
-        if (q.length >= 2) cercaIscritti(q, (res) => {
-          if ((($(`[data-r=${r}] [data-nuovo]`) || {}).value || "").trim().toLowerCase() !== q) return;
-          const fuori = res.filter((x) => !noti.some((y) => y.id === x.id) && !presi.some(([, id]) => id === x.id));
-          if (!fuori.length) return;
-          if (!box.querySelector(".chip")) box.innerHTML = "";
-          box.insertAdjacentHTML("beforeend", `<span class="nota" style="flex-basis:100%">Su Tabellino:</span>` + fuori.map((x) => `<button type="button" class="chip" data-id="${x.id}" data-iscritto="1">${avatar(x.nome, x.foto, "mini")}${esc(x.nome)} <small>+</small></button>`).join(""));
-          fuori.forEach((x) => { _iscrittiTrovati[x.id] = x; });
+    if (base && base.posti && base.posti.some((x) => x.io)) {
+      const io = base.posti.find((x) => x.io), nostra = io.coppia;
+      // la mia coppia diventa sempre "A"; i lati che mancano si riempiono con quelli liberi
+      [nostra, nostra === "A" ? "B" : "A"].forEach((c, n) => {
+        const t = n === 0 ? "A" : "B", cp = base.posti.filter((x) => x.coppia === c);
+        const liberi = ["sinistra", "destra"];
+        cp.filter((x) => x.lato && liberi.includes(x.lato)).forEach((x) => liberi.splice(liberi.indexOf(x.lato), 1));
+        cp.forEach((x) => {
+          const lato = x.lato && !posto[t + "_" + x.lato] ? x.lato : liberi.shift();
+          metti(t + "_" + lato, x.io ? IO_ : { id: x.id });
+          if (!x.io && !noti.some((g) => g.id === x.id)) noti.unshift({ id: x.id, nome: x.nome, foto: x.foto, ospite: x.ospite, liv: x.livello });
         });
       });
+      if (pm) {
+        const mioA = io.coppia === "A";
+        sets = (pm.set || []).map((s) => { const v = mioA ? [s[0], s[1], s[2], s[3]] : [s[1], s[0], s[3], s[2]]; return v[2] == null && v[3] == null ? [v[0], v[1]] : v; });
+        if (!sets.length) sets = [[0, 0]];
+      }
+    } else {
+      const mio = IO.profilo.lato === "sinistra" ? "A_sinistra" : "A_destra";
+      metti(mio, IO_);
+      if (conId && conId !== IO.giocatore.id) {
+        let g = noti.find((x) => x.id === conId);
+        if (!g) { const { data } = await sb.from("giocatori").select("id,nome,foto,livello,partite_livello,rd,profilo_id").eq("id", conId).maybeSingle(); if (data) { g = { id: data.id, nome: data.nome, foto: data.foto, ospite: !data.profilo_id, liv: Math.round(data.livello), partite_livello: data.partite_livello, rd: data.rd }; noti.unshift(g); } }
+        if (g) metti(mio === "A_sinistra" ? "A_destra" : "A_sinistra", { id: g.id });
+      }
+    }
+    const mioPosto = () => POSTI.find((k) => posto[k] && posto[k].io);
+    const primoVuoto = () => {
+      const m = mioPosto(), comp = m === "A_sinistra" ? "A_destra" : "A_sinistra";
+      return [comp, "B_destra", "B_sinistra"].find((k) => !posto[k]) || null;
+    };
+    let attivo = primoVuoto(), sposta = false;
+    const titolo = pm ? "Correggi<br><em>la partita</em>" : codRivincita ? "La<br><em>rivincita</em>" : "Com'è<br><em>finita?</em>";
+    vista.innerHTML = `
+      <h1>${titolo}</h1>
+      ${pm ? `<p class="nota">Dopo il salvataggio gli altri la devono confermare di nuovo e le 48 ore ripartono.</p>` : ""}
+      <section class="scheda schiera">
+        <div class="riga fra"><h2>In campo</h2><span class="nota" id="schiera-aiuto"></span></div>
+        <div class="campo-mini campo-edit" id="campo-edit"></div>
+        <div class="schiera-tasti"><button type="button" class="btn vuoto piccolo" data-inverti="A">${ic("rotate")} Inverti noi</button><button type="button" class="btn vuoto piccolo" data-inverti="B">${ic("rotate")} Inverti loro</button></div>
+        <div id="scegli"></div>
+      </section>
+      <div id="pronostico"></div>
+      <div class="scheda"><div class="riga fra"><h2>Punteggio</h2><span class="nota">noi – loro</span></div><div id="sets"></div>
+        <div id="veloci"></div>
+        <div class="riga"><button class="btn vuoto piccolo" type="button" id="piu-set">+ Set</button><button class="btn vuoto piccolo" type="button" id="meno-set">− Set</button></div></div>
+      <div class="scheda">
+        <div class="campo"><span class="ruolo">Quando</span><div class="scelte" id="quando">${[["oggi", "Oggi"], ["ieri", "Ieri"], ["altro", "Altro"]].map(([k, t]) => `<button type="button" data-q="${k}" aria-pressed="${pm ? (pm.data === oggi() ? k === "oggi" : pm.data === ieri() ? k === "ieri" : k === "altro") : k === "oggi"}">${t}</button>`).join("")}</div>
+          <input type="date" id="data" value="${pm ? pm.data : oggi()}" max="${oggi()}" aria-label="Data della partita"${pm && pm.data !== oggi() && pm.data !== ieri() ? "" : " hidden"}></div>
+        <label class="campo">Circolo (facoltativo)<input type="text" id="circolo" maxlength="60" list="circoli" placeholder="Es. Padel Club Bari" value="${base && base.circolo ? esc(base.circolo) : ""}"><datalist id="circoli">${circoli.map((c) => `<option value="${esc(c)}">`).join("")}</datalist></label>
+        ${circoli.length ? `<div class="chips circoli-chips">${circoli.slice(0, 4).map((c) => `<button type="button" class="chip" data-circolo="${esc(c)}">${esc(c)}</button>`).join("")}</div>` : ""}
+        ${giri && giri.length ? `<label class="campo">Giro<select id="giro"><option value="">Nessuno</option>${giri.map((g) => `<option value="${g.id}"${base && base.giro && base.giro.id === g.id ? " selected" : ""}>${esc(g.nome)}</option>`).join("")}</select></label>` : ""}
+      </div>
+      ${pm ? `<a class="btn vuoto" href="#/p/${pm.codice}">Annulla, lascia com'era</a>` : `<a class="btn vuoto" href="#/">Annulla</a>`}
+      <div class="fisso"><button class="btn" id="salva">${pm ? "Salva le modifiche" : "Salva e manda agli altri"}</button></div>`;
+
+    const _iscrittiTrovati = {};
+    const info = (x) => {
+      if (!x) return null;
+      if (x.io) return { nome: IO.profilo.nome, foto: IO.giocatore.foto };
+      if (x.id) return noti.find((g) => g.id === x.id) || _iscrittiTrovati[x.id] || { nome: "?" };
+      return { nome: x.nome, ospite: true };
+    };
+    const latoNome = (k) => (k.endsWith("destra") ? "destra" : "sinistra");
+    const descr = (k) => {
+      const m = mioPosto();
+      if (k[0] === "A") return k === m ? "Tu" : "Il tuo compagno";
+      return "Avversario a " + latoNome(k);
+    };
+    // posizione nel disegno: noi a sinistra della rete (il lato sinistro in alto), loro a destra (il loro sinistro in basso)
+    const XY = { A_sinistra: [21, 30], A_destra: [21, 70], B_destra: [79, 30], B_sinistra: [79, 70] };
+    const stessoPosto = (a, b) => a && b && ((a.io && b.io) || (a.id && a.id === b.id) || (!a.id && !a.io && !b.id && !b.io && a.nome === b.nome));
+    function disegnaCampo() {
+      $("#campo-edit").innerHTML = `<span class="lato-et noi">Noi</span><span class="lato-et loro">Loro</span>` + POSTI.map((k) => {
+        const x = posto[k], g = info(x), [l, t] = XY[k];
+        return `<button type="button" class="slot${x ? " pieno" : ""}${x && x.io ? " io" : ""}${k === attivo ? " attivo" : ""}${sposta && k !== attivo ? " bersaglio" : ""}" data-k="${k}" style="left:${l}%;top:${t}%" aria-label="${descr(k)}, ${latoNome(k)}${g ? ": " + esc(g.nome) : ": vuoto"}">
+          ${g ? avatar(g.nome, g.foto) : `<span class="vuoto-slot">${ic("plus")}</span>`}<b>${g ? esc(x.io ? "Tu" : g.nome.split(/\s+/)[0]) : k[0] === "A" ? "Compagno" : "Avversario"}</b><small>${latoNome(k)}</small></button>`;
+      }).join("");
+      $("#schiera-aiuto").textContent = sposta ? "Tocca dove spostarlo" : attivo ? "Tocca un posto per cambiarlo" : "Tutti in campo";
+      disegnaScegli();
       aggiornaPronostico();
     }
+    function disegnaScegli() {
+      const box = $("#scegli");
+      if (!attivo) { box.innerHTML = ""; return; }
+      const x = posto[attivo], g = info(x), q = (($("#cerca-g") || {}).value || "").trim();
+      if (x && x.io) {
+        box.innerHTML = `<div class="scegli-testa"><b>Tu giocavi a ${latoNome(attivo)}</b><button type="button" class="btn vuoto piccolo" id="sposta">Sposta</button></div><p class="nota">Per cambiare lato tocca «Sposta» e poi l'altro posto della tua coppia, oppure «Inverti noi».</p>`;
+      } else {
+        box.innerHTML = `<div class="scegli-testa"><b>${descr(attivo)}${attivo[0] === "A" ? "" : ""}</b>${x ? `<span class="riga"><button type="button" class="btn vuoto piccolo" id="sposta">Sposta</button><button type="button" class="btn vuoto piccolo" id="togli-g">Togli</button></span>` : ""}</div>
+          <div class="chips" id="chips-g"></div>
+          <input type="search" id="cerca-g" maxlength="40" placeholder="Cerca in rubrica o scrivi un nome nuovo" value="${esc(q)}" autocomplete="off">`;
+        disegnaChips();
+      }
+      const sp = $("#sposta"); if (sp) sp.onclick = () => { sposta = !sposta; disegnaCampo(); };
+      const tg = $("#togli-g"); if (tg) tg.onclick = () => { posto[attivo] = null; vibra(); disegnaCampo(); };
+      const cg = $("#cerca-g"); if (cg) cg.oninput = () => disegnaChips();
+    }
+    function disegnaChips() {
+      const box = $("#chips-g"); if (!box) return;
+      const q = ($("#cerca-g").value || "").trim(), ql = q.toLowerCase();
+      const qui = posto[attivo];
+      const dove = (g) => POSTI.find((k) => posto[k] && posto[k].id === g.id);
+      box.innerHTML = noti.filter((g) => !ql || g.nome.toLowerCase().includes(ql)).slice(0, ql ? 30 : 12)
+        .map((g) => { const k = dove(g); return `<button type="button" class="chip${g.ospite ? " ospite" : ""}${k && k !== attivo ? " altrove" : ""}" data-id="${g.id}" aria-pressed="${!!(qui && qui.id === g.id)}">${avatar(g.nome, g.foto, "mini")}${esc(g.nome)}${g.preferito ? " ★" : ""}${k && k !== attivo ? ` <small>· ${k[0] === "A" ? "compagno" : "avv. " + latoNome(k)}</small>` : ""}</button>`; }).join("")
+        + (q && !noti.some((g) => g.nome.toLowerCase() === ql) ? `<button type="button" class="chip nuovo" data-nuovo-nome="${esc(q)}">${ic("plus")} Aggiungi «${esc(q)}» come nuovo</button>` : "")
+        || `<span class="nota">La rubrica è vuota: scrivi il nome qui sotto.</span>`;
+      if (ql.length >= 2) cercaIscritti(ql, (res) => {
+        if ((($("#cerca-g") || {}).value || "").trim().toLowerCase() !== ql) return;
+        const fuori = res.filter((x) => !noti.some((y) => y.id === x.id));
+        if (!fuori.length) return;
+        box.insertAdjacentHTML("beforeend", `<span class="nota chips-et">Su Tabellino:</span>` + fuori.map((x) => `<button type="button" class="chip" data-id="${x.id}" data-iscritto="1">${avatar(x.nome, x.foto, "mini")}${esc(x.nome)} <small>+</small></button>`).join(""));
+        fuori.forEach((x) => { _iscrittiTrovati[x.id] = x; });
+      });
+    }
+    function scegli(x) {
+      // se il giocatore è già in un altro posto, i due si scambiano
+      const da = POSTI.find((k) => k !== attivo && stessoPosto(posto[k], x));
+      if (da) posto[da] = posto[attivo];
+      posto[attivo] = x;
+      vibra();
+      if ($("#cerca-g")) $("#cerca-g").value = "";
+      attivo = primoVuoto();
+      disegnaCampo();
+    }
+    function scambia(a, b) {
+      const m = mioPosto();
+      if ((a === m && b[0] === "B") || (b === m && a[0] === "B")) { avviso("Tu resti nella coppia «Noi»: per cambiare le coppie sposta il tuo compagno con un avversario", true); return false; }
+      [posto[a], posto[b]] = [posto[b], posto[a]]; vibra(); return true;
+    }
+    $("#campo-edit").addEventListener("click", (e) => {
+      const b = e.target.closest(".slot"); if (!b) return;
+      const k = b.dataset.k;
+      if (sposta && attivo && k !== attivo) { if (scambia(attivo, k)) attivo = k; sposta = false; return disegnaCampo(); }
+      sposta = false; attivo = k; disegnaCampo();
+      if (!posto[k] && $("#cerca-g")) $("#scegli").scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
+    $$("[data-inverti]").forEach((b) => (b.onclick = () => { const t = b.dataset.inverti; scambia(t + "_sinistra", t + "_destra"); if (attivo && attivo[0] === t) attivo = t + (attivo.endsWith("destra") ? "_sinistra" : "_destra"); sposta = false; disegnaCampo(); }));
+    $("#scegli").addEventListener("click", async (e) => {
+      const c = e.target.closest(".chip"); if (!c) return;
+      if (c.dataset.nuovoNome) return scegli({ nome: c.dataset.nuovoNome });
+      if (c.dataset.iscritto) {
+        const x = _iscrittiTrovati[c.dataset.id]; c.disabled = true;
+        try { await rpc("aggiungi_amico", { p_giocatore: x.id }); svuotaCercati(); } catch (er) { c.disabled = false; return avviso(errore(er), true); }
+        noti.push({ id: x.id, nome: x.nome, foto: x.foto, ospite: false, livello: x.livello, liv: x.livello || 1000, partite_livello: x.livello ? 5 : 0, rd: 280, n: 0, preferito: false });
+        avviso(x.nome + " aggiunto alla rubrica");
+      }
+      if (posto[attivo] && posto[attivo].id === c.dataset.id) { posto[attivo] = null; vibra(); return disegnaCampo(); }
+      scegli({ id: c.dataset.id });
+    });
+    $("#scegli").addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" || e.target.id !== "cerca-g") return;
+      e.preventDefault(); const n = e.target.value.trim(); if (!n) return;
+      const g = noti.find((x) => x.nome.toLowerCase() === n.toLowerCase());
+      scegli(g ? { id: g.id } : { nome: n });
+    });
+
+    const giocatori = () => {
+      const m = mioPosto(), comp = m === "A_sinistra" ? "A_destra" : "A_sinistra";
+      return { compagno: posto[comp], a1: posto.B_destra, a2: posto.B_sinistra, lato: latoNome(m) };
+    };
     // pronostico: probabilità dai livelli (Elo del doppio) e punti in palio per te
     function livDi(x) {
-      if (x && x.id) { const g = noti.find((y) => y.id === x.id); if (g) return { l: +(g.liv || 1000), rd: +(g.rd || 280), calib: (g.partite_livello || 0) < 5, ospite: g.ospite, nome: g.nome }; }
+      if (x && x.id) { const g = noti.find((y) => y.id === x.id) || _iscrittiTrovati[x.id]; if (g) return { l: +(g.liv || g.livello || 1000), rd: +(g.rd || 280), calib: (g.partite_livello || 0) < 5, ospite: g.ospite, nome: g.nome }; }
       return { l: 1000, rd: 280, calib: true, ospite: true, nome: x ? x.nome : "?" };
     }
     function aggiornaPronostico() {
       const box = $("#pronostico"); if (!box) return;
+      const sel = giocatori();
       if (!sel.compagno || !sel.a1 || !sel.a2) { box.innerHTML = ""; return; }
       const io = { l: +IO.giocatore.livello, rd: +(IO.giocatore.rd || 280), calib: IO.giocatore.partite_livello < 5, ospite: false }, c = livDi(sel.compagno), a1 = livDi(sel.a1), a2 = livDi(sel.a2);
       const gq = (rd) => 1 / Math.sqrt(1 + 3 * Math.pow(Math.LN10 / 400, 2) * rd * rd / (Math.PI * Math.PI));
@@ -486,27 +873,20 @@
         <p class="nota">In palio per te: <b class="su">+${su}</b> se vincete, <b class="giu">−${giu}</b> se perdete${[io, c, a1, a2].some((x) => x.calib) ? ". Indicativo: qualcuno è ancora in calibrazione" : ""}.</p>
         ${tastiCondividi(testo, C.APP_URL, false, "Condividi il pronostico")}</div>`;
     }
-    disegnaChips();
-    ruoli.forEach(([r]) => {
-      const b = $(`[data-r=${r}]`);
-      b.addEventListener("click", async (e) => {
-        const c = e.target.closest(".chip"); if (!c) return;
-        if (c.dataset.iscritto) {
-          const x = _iscrittiTrovati[c.dataset.id]; c.disabled = true;
-          try { await rpc("aggiungi_amico", { p_giocatore: x.id }); svuotaCercati(); } catch (er) { c.disabled = false; return avviso(errore(er), true); }
-          noti.push({ id: x.id, nome: x.nome, foto: x.foto, ospite: false, livello: x.livello, liv: x.livello || 1000, partite_livello: x.livello ? 5 : 0, rd: 280, n: 0, preferito: false });
-          avviso(x.nome + " aggiunto alla rubrica");
-        }
-        sel[r] = sel[r] && sel[r].id === c.dataset.id ? null : { id: c.dataset.id };
-        $("[data-nuovo]", b).value = ""; disegnaChips();
-      });
-      $("[data-nuovo]", b).addEventListener("input", (e) => { const n = e.target.value.trim(); sel[r] = n ? { nome: n } : null; disegnaChips(); });
-    });
+    disegnaCampo();
+    vista.addEventListener("click", (e) => { const c = e.target.closest("[data-circolo]"); if (c) { $("#circolo").value = c.dataset.circolo; vibra(); } });
+    $("#quando").onclick = (e) => {
+      const b = e.target.closest("[data-q]"); if (!b) return;
+      $$("#quando button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+      const d = $("#data"); d.hidden = b.dataset.q !== "altro";
+      if (b.dataset.q === "oggi") d.value = oggi(); else if (b.dataset.q === "ieri") d.value = ieri(); else d.focus();
+    };
 
-    // punteggio in verticale: colonne = set, righe = Noi / Loro; ▲ ▼ e il numero si può anche scegliere toccandolo
+    // punteggio: colonne = set, righe = Noi / Loro; ▲ ▼, il numero si sceglie anche toccandolo, e i risultati più comuni con un tocco
     const tieBreak = (s) => (s[0] === 7 && s[1] === 6) || (s[0] === 6 && s[1] === 7);
+    const setAttivo = () => { const i = sets.findIndex((s) => s[0] === 0 && s[1] === 0); return i >= 0 ? i : sets.length - 1; };
     function disegnaSet() {
-      const opz = (v) => Array.from({ length: 16 }, (_, n) => `<option value="${n}"${n === v ? " selected" : ""}>${n}</option>`).join("");
+      const opz = (v) => Array.from({ length: 8 }, (_, n) => `<option value="${n}"${n === v ? " selected" : ""}>${n}</option>`).join("");
       const cella = (i, k) => `<div class="cella${sets[i][k] > sets[i][1 - k] ? " alto" : ""}" data-i="${i}" data-k="${k}">
           <button type="button" data-d="1" aria-label="più">▲</button><select aria-label="${k ? "Loro" : "Noi"}, set ${i + 1}">${opz(sets[i][k])}</select><button type="button" data-d="-1" aria-label="meno">▼</button></div>`;
       const conTb = sets.some(tieBreak);
@@ -514,11 +894,32 @@
         <span></span>${sets.map((_, i) => `<span class="testa">${i + 1}° set</span>`).join("")}
         <span class="chi noi">Noi</span>${sets.map((_, i) => cella(i, 0)).join("")}
         <span class="chi">Loro</span>${sets.map((_, i) => cella(i, 1)).join("")}
-        ${conTb ? `<span class="chi" style="font-size:13px">Tie-break</span>${sets.map((s, i) => tieBreak(s) ? `<div class="tb" data-i="${i}"><input inputmode="numeric" maxlength="2" data-t="2" value="${s[2] ?? ""}" placeholder="noi" aria-label="tie-break noi"><input inputmode="numeric" maxlength="2" data-t="3" value="${s[3] ?? ""}" placeholder="loro" aria-label="tie-break loro"></div>` : "<span></span>").join("")}` : ""}
-      </div>`;
+      </div>
+      ${conTb ? sets.map((s, i) => {
+        if (!tieBreak(s)) return "";
+        const noiV = s[0] === 7, perde = (x) => Array.from({ length: 6 }, (_, n) => n);
+        const veloci = perde().map((n) => { const a = noiV ? 7 : n, b = noiV ? n : 7; return `<button type="button" data-tbv="${a}-${b}" aria-pressed="${s[2] === a && s[3] === b}">${a}-${b}</button>`; }).join("");
+        return `<div class="tb-box" data-i="${i}"><div class="riga fra"><b>Tie-break del ${i + 1}° set</b><span class="nota">${noiV ? "l'avete vinto voi" : "l'hanno vinto loro"}</span></div>
+          <div class="veloci tb-veloci">${veloci}</div>
+          <div class="tb-altro"><span class="nota">Ai vantaggi:</span><label>Noi<input inputmode="numeric" maxlength="2" data-t="2" value="${s[2] ?? ""}" aria-label="tie-break, punti noi"></label><label>Loro<input inputmode="numeric" maxlength="2" data-t="3" value="${s[3] ?? ""}" aria-label="tie-break, punti loro"></label></div></div>`;
+      }).join("") : ""}`;
+      const i = setAttivo();
+      const V = [[6, 0], [6, 1], [6, 2], [6, 3], [6, 4], [7, 5], [7, 6]];
+      $("#veloci").innerHTML = `<p class="veloci-et">Tocco veloce · ${i + 1}° set</p><div class="veloci">${V.map(([a, b]) => `<button type="button" data-v="${a}-${b}">${a}-${b}</button>`).join("")}</div>
+        <div class="veloci loro">${V.map(([a, b]) => `<button type="button" data-v="${b}-${a}">${b}-${a}</button>`).join("")}</div>`;
     }
-    const cambia = (i, k, v) => { sets[i][k] = Math.max(0, Math.min(15, v)); if (!tieBreak(sets[i])) sets[i].length = 2; disegnaSet(); };
+    const cambia = (i, k, v) => { sets[i][k] = Math.max(0, Math.min(7, v)); if (!tieBreak(sets[i])) sets[i].length = 2; disegnaSet(); };
     disegnaSet();
+    $("#veloci").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-v]"); if (!b) return;
+      const i = setAttivo(), [a, c] = b.dataset.v.split("-").map(Number);
+      sets[i] = [a, c]; vibra();
+      // dopo il secondo set: se è 1 pari serve il terzo, se no il terzo vuoto si toglie
+      const fin = sets.filter((s) => s[0] || s[1]);
+      if (fin.length === 2 && sets.length === 2) { const v = fin.filter((s) => s[0] > s[1]).length; if (v === 1) sets.push([0, 0]); }
+      if (fin.length === 2 && sets.length === 3 && !sets[2][0] && !sets[2][1]) { const v = fin.filter((s) => s[0] > s[1]).length; if (v !== 1) sets.pop(); }
+      disegnaSet();
+    });
     $("#sets").addEventListener("click", (e) => {
       const b = e.target.closest("button[data-d]"); if (!b) return;
       const c = b.closest(".cella"), i = +c.dataset.i, k = +c.dataset.k;
@@ -530,27 +931,38 @@
     });
     $("#sets").addEventListener("input", (e) => {
       const t = e.target.closest("[data-t]"); if (!t) return;
-      const i = +t.closest(".tb").dataset.i, v = t.value.replace(/\D/g, "");
+      const i = +t.closest(".tb-box").dataset.i, v = t.value.replace(/\D/g, "");
       sets[i][+t.dataset.t] = v === "" ? null : +v;
+      $$(`.tb-box[data-i="${i}"] [data-tbv]`).forEach((b) => b.setAttribute("aria-pressed", b.dataset.tbv === `${sets[i][2]}-${sets[i][3]}`));
+    });
+    $("#sets").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-tbv]"); if (!b) return;
+      const i = +b.closest(".tb-box").dataset.i, [a, c] = b.dataset.tbv.split("-").map(Number);
+      sets[i][2] = a; sets[i][3] = c; vibra(); disegnaSet();
     });
     $("#piu-set").onclick = () => { if (sets.length < 5) { sets.push([0, 0]); disegnaSet(); } };
     $("#meno-set").onclick = () => { if (sets.length > 1) { sets.pop(); disegnaSet(); } };
 
     $("#salva").onclick = async () => {
-      if (!sel.compagno || !sel.a1 || !sel.a2) return avviso("Scegli il compagno e i due avversari", true);
-      // qualsiasi punteggio va bene: vince chi ha più set; set pari = pareggio, a meno che l ultimo set sia rimasto a metà con una squadra avanti (lo decide il database)
-      const lato = $("[data-campo=lato] [aria-pressed=true]");
+      const sel = giocatori();
+      if (!sel.compagno || !sel.a1 || !sel.a2) { attivo = primoVuoto(); disegnaCampo(); $(".schiera").scrollIntoView({ behavior: "smooth" }); return avviso("Mancano dei giocatori: tocca i posti vuoti in campo", true); }
+      // i set rimasti a 0-0 non contano: se sono tutti 0-0 il punteggio manca
+      const giocati = sets.filter((s) => s[0] || s[1]);
+      if (!giocati.length) { $("#sets").scrollIntoView({ behavior: "smooth", block: "center" }); return avviso("Manca il punteggio: segna almeno un set", true); }
+      if (sets.some((s, i) => !s[0] && !s[1] && i < sets.length - 1 && sets.slice(i + 1).some((t) => t[0] || t[1]))) return avviso("C'è un set a 0-0 in mezzo: toglilo o completalo", true);
+      const tbMale = giocati.findIndex((s) => tieBreak(s) && s[2] != null && s[3] != null && (Math.max(s[2], s[3]) < 7 || Math.abs(s[2] - s[3]) < 2 || (s[0] > s[1]) !== (s[2] > s[3]) || (Math.max(s[2], s[3]) > 7 && Math.abs(s[2] - s[3]) !== 2)));
+      if (tbMale >= 0) return avviso(`Il tie-break del ${tbMale + 1}° set non torna: si vince a 7 con 2 punti di scarto, e lo vince chi ha vinto il set`, true);
       const circolo = $("#circolo").value.trim();
       const p = {
         data: $("#data").value || oggi(), circolo, giro: $("#giro") ? $("#giro").value : "",
-        compagno: sel.compagno, avversari: [sel.a1, sel.a2], lato_mio: lato ? lato.dataset.v : "",
-        set: sets.map((s) => (s.length > 2 && (s[2] != null || s[3] != null) ? [s[0], s[1], s[2], s[3]] : [s[0], s[1]])),
+        compagno: sel.compagno.io ? null : sel.compagno, avversari: [sel.a1, sel.a2], lato_mio: sel.lato, lati_avversari: ["destra", "sinistra"],
+        set: giocati.map((s) => (s.length > 2 && (s[2] != null || s[3] != null) ? [s[0], s[1], s[2], s[3]] : [s[0], s[1]])),
       };
       const b = $("#salva"); b.disabled = true;
       try {
         const cod = pm ? await rpc("modifica_partita", { p_codice: pm.codice, p }) : await rpc("crea_partita", { p });
-        if (circolo) memo.set("circoli", JSON.stringify([circolo, ...circoli.filter((c) => c !== circolo)].slice(0, 6)));
-        memo.set("appena", cod);
+        if (circolo) memo.set("circoli", JSON.stringify([circolo, ...recenti.filter((c) => c !== circolo)].slice(0, 6)));
+        memo.set("appena", cod); vibra([10, 40, 18]);
         if (pm) avviso("Partita modificata: ora gli altri la devono confermare");
         vai("#/p/" + cod);
       } catch (er) { b.disabled = false; avviso(errore(er), true); }
@@ -578,22 +990,27 @@
       azioni = `<div class="scheda chiara"><p><b>Il risultato è giusto?</b></p><button class="btn verde" id="ok">Confermo</button><button class="btn rosso" id="no">C'è un errore</button></div>`;
     } else if (!io && ospiti.length) {
       azioni = `<div class="scheda chiara"><p><b>Sei uno di questi giocatori?</b> Tocca il tuo nome: questa partita, e tutte quelle giocate da ospite, passano sul tuo profilo.</p>
-        ${ospiti.map((x) => `<button class="btn vuoto" data-ospite="${x.id}" style="color:var(--navy);border-color:var(--navy)">Sono ${esc(x.nome)}</button>`).join("")}</div>`;
+        ${ospiti.map((x) => `<button class="btn vuoto" data-ospite="${x.id}">Sono ${esc(x.nome)}</button>`).join("")}</div>`;
     }
     vista.innerHTML = `
-      ${appena ? `<p class="occhiello">Salvata!</p>` : ""}
-      <div class="riga fra"><h2>${dataIt(p.data, true)}</h2>${stato(p.stato)}</div>
+      ${appena ? `<p class="salvata">${ic("check")} Partita salvata</p>` : ""}
+      <div class="riga fra"><h1 class="titolo-data">${dataIt(p.data, true)}</h1>${stato(p.stato)}</div>
       ${p.circolo ? `<p class="nota">${esc(p.circolo)}${p.giro ? " · giro " + esc(p.giro.nome) : ""}</p>` : ""}
       ${p.vincitore ? "" : `<span class="pari-msg">Pareggio</span>`}
+      ${campoHTML(p, true)}
       ${tabellone(p, !!(IO && IO.profilo), !!(IO && IO.profilo && (io || p.giro)))}
+      <div id="liv-partita"></div>
       ${pronosticoHTML(p)}
+      <div id="migliore"></div>
       <div id="stato-pagelle"></div>
       <div id="voti-partita"></div>
       <p class="nota">${confermati.length ? "Confermata da: " + confermati.map(esc).join(", ") : ""}${p.stato === "scaduta" ? " · Nessuno l'ha confermata in 48 ore: conta lo stesso." : ""}</p>
       ${azioni}
+      ${io && IO && IO.profilo && !aperta ? `<a class="btn vuoto" href="#/rivincita/${cod}">${ic("rotate")} Rivincita: stessi 4 giocatori</a>` : ""}
+      ${["confermata", "scaduta"].includes(p.stato) ? `<label class="foto-partita${FOTO_PARTITA[p.codice] ? " ok" : ""}"><input type="file" accept="image/*" id="foto-partita" hidden><span class="fp-ico">${ic("camera")}</span><span><b>${FOTO_PARTITA[p.codice] ? "Foto della partita aggiunta" : "Aggiungi la foto della partita"}</b><small>Il selfie in campo diventa la foto dell'immagine da condividere</small></span></label>` : ""}
       ${appena ? `<div class="scheda"><p><b>Ora mandala agli altri:</b> basta che un avversario la confermi.</p>${tastiCondividi(testoP, linkPartita(cod), true, "Manda agli altri", giocaQui ? cod : "")}</div>` : tastiCondividi(testoP, linkPartita(cod), true, "Condividi la partita", giocaQui ? cod : "")}
       ${p.creata_da_me && aperta ? `<div class="scheda"><p><b>L'hai segnata tu</b> e non è ancora confermata: puoi correggerla o cancellarla. Dopo la conferma non si potrà più.</p>
-        <a class="btn vuoto" href="#/modifica/${cod}" style="margin-bottom:10px">✏️ Modifica partita</a><button class="btn rosso" id="elimina">Elimina partita</button></div>` : ""}
+        <a class="btn vuoto" href="#/modifica/${cod}" style="margin-bottom:10px">${ic("pencil")} Modifica partita</a><button class="btn rosso" id="elimina">Elimina partita</button></div>` : ""}
       ${IO && IO.profilo && !p.creata_da_me ? tastoSegnala({ codice: cod }) : ""}
       ${IO && IO.profilo ? `<a class="btn vuoto" href="#/">Torna alle partite</a>` : ""}`;
 
@@ -608,18 +1025,54 @@
     };
     const e = $("#entra"); if (e) e.onclick = () => { memo.set("dopo", "#/p/" + cod); vai("#/"); };
     const ok = $("#ok"); if (ok) ok.onclick = () => conferma("conferma");
-    const no = $("#no"); if (no) no.onclick = () => {
-      const nota = prompt("Cosa c'è di sbagliato? (es. il secondo set era 6-3)") ;
+    const no = $("#no"); if (no) no.onclick = async () => {
+      const nota = await chiedi({ titolo: "Cosa c'è di sbagliato?", testo: "Lo leggerà chi ha segnato la partita: la correggerà e ve la rimanderà da confermare.", campo: "Es. il secondo set era 6-3", ok: "Segnala l'errore" });
       if (nota !== null) conferma("contesta", nota);
     };
     $$("[data-ospite]").forEach((b) => (b.onclick = () => conferma("conferma", null, b.dataset.ospite)));
     $$("[data-invita-ospite]").forEach((b) => (b.onclick = () => invitaOspite(p.posti.find((x) => x.id === b.dataset.invitaOspite))));
     $$("[data-img]").forEach((b) => (b.onclick = () => condividiCard(p, b.dataset.social, b.dataset.xp)));
+    const fp = $("#foto-partita");
+    if (fp) fp.onchange = () => {
+      const f = fp.files && fp.files[0]; if (!f) return;
+      const im = new Image();
+      im.onload = () => { FOTO_PARTITA[p.codice] = im; const l = fp.closest(".foto-partita"); l.classList.add("ok"); $("b", l).textContent = "Foto della partita aggiunta"; avviso("Foto aggiunta: ora condividi la partita"); };
+      im.onerror = () => avviso("Non riesco ad aprire questa foto", true);
+      im.src = URL.createObjectURL(f);
+    };
+    // di quanto si è mosso il livello di ognuno (storico_livello è leggibile per i giocatori visibili)
+    if (IO && IO.profilo && ["confermata", "scaduta"].includes(p.stato)) {
+      sb.from("storico_livello").select("giocatore_id,prima,dopo,partite!inner(codice)").eq("partite.codice", cod).then(({ data }) => {
+        if (!data || !data.length) return;
+        data.forEach((r) => {
+          const d = Math.round(r.dopo) - Math.round(r.prima), el = $(`.campo-mini .pos[data-g="${r.giocatore_id}"]`);
+          if (el) el.insertAdjacentHTML("beforeend", `<i class="delta ${d >= 0 ? "su" : "giu"}">${d >= 0 ? "+" : "−"}${Math.abs(d)}</i>`);
+        });
+        const mio = io && data.find((r) => r.giocatore_id === io.id), box = $("#liv-partita");
+        if (!mio || !box) return;
+        const a = Math.round(mio.prima), b = Math.round(mio.dopo), d = b - a;
+        p.livMio = { id: io.id, a, b };
+        box.innerHTML = `<div class="liv-cambio ${d >= 0 ? "su" : "giu"}"><span>Il tuo livello</span><div><b class="da">${a}</b>${ic("arrow")}<b class="a" data-da="${a}" data-a="${b}">${a}</b><em>${d >= 0 ? "+" : "−"}${Math.abs(d)}</em></div></div>`;
+        const el = $(".liv-cambio .a", box), t0 = performance.now(), dur = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 900;
+        const passo = (t) => { const k = dur ? Math.min(1, (t - t0) / dur) : 1, e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(a + (b - a) * e); if (k < 1) requestAnimationFrame(passo); };
+        requestAnimationFrame(passo);
+      });
+    }
+    // il migliore in campo, quando le pagelle sono chiuse
+    if (IO && IO.profilo && ["confermata", "scaduta"].includes(p.stato)) {
+      rpc("migliore_partita", { p_codice: cod }).then((mv) => {
+        const box = $("#migliore"); if (!box || !mv || !mv.id) return;
+        p.migliore = mv;
+        const tu = io && mv.id === io.id;
+        box.innerHTML = `<div class="migliore${tu ? " tu" : ""}">${avatar(mv.nome, mv.foto)}<div><small>${ic("crown")} Migliore in campo</small><b>${tu ? "Sei tu!" : esc(mv.nome)}</b></div><em>${mv.voti} voti</em></div>`;
+        const el = $(`.campo-mini .pos[data-g="${mv.id}"]`); if (el) el.classList.add("mvp");
+      }).catch(() => {});
+    }
     // pagelle: a che punto sono gli altri (solo per chi ha giocato, partita chiusa da meno di 3 giorni)
     if (io && IO && IO.profilo && ["confermata", "scaduta"].includes(p.stato) && (Date.now() - new Date(p.data + "T12:00:00")) / 864e5 <= 3) {
       rpc("stato_pagelle", { p_codice: cod }).then((sp) => {
         const box = $("#stato-pagelle"); if (!box || !sp || !sp.totali) return;
-        box.innerHTML = `<div class="scheda"><div class="riga fra"><h2>📝 Pagelle</h2><b>${sp.fatte} su ${sp.totali}</b></div>
+        box.innerHTML = `<div class="scheda"><div class="riga fra"><h2>Pagelle</h2><b>${sp.fatte} su ${sp.totali}</b></div>
           <p class="nota">${sp.fatte >= sp.totali ? "Hanno votato tutti: le skill sono aggiornate." : "Voti anonimi dati dai giocatori iscritti di questa partita."}${sp.mie_mancanti ? "" : " Le tue le hai già date."}</p>
           ${sp.mie_mancanti ? `<a class="btn" href="#/pagelle">Dai le tue pagelle (${sp.mie_mancanti})</a>` : ""}</div>`;
       }).catch(() => {});
@@ -628,7 +1081,7 @@
     if (io && IO && IO.profilo && ["confermata", "scaduta"].includes(p.stato)) {
       rpc("voti_partita", { p_codice: cod }).then((v) => {
         const box = $("#voti-partita"); if (!box || !v) return;
-        const testa = `<div class="riga fra"><h2>🗳️ Come ti hanno visto</h2>${v.votanti >= 2 ? `<b>da ${v.votanti} giocatori</b>` : ""}</div>`;
+        const testa = `<div class="riga fra"><h2>Come ti hanno visto</h2>${v.votanti >= 2 ? `<b>da ${v.votanti} giocatori</b>` : ""}</div>`;
         if (!v.chiuse) { box.innerHTML = `<div class="scheda">${testa}<p class="nota">I voti che hai ricevuto in questa partita compaiono qui quando hanno votato tutti, o dopo 3 giorni. Così nessuno può capire chi li ha dati.</p></div>`; return; }
         if (v.votanti < 2) { box.innerHTML = `<div class="scheda">${testa}<p class="nota">${v.votanti ? "Troppo pochi voti per mostrarli senza svelare chi li ha dati: servono almeno 2 giocatori." : "In questa partita nessuno ti ha dato la pagella."}</p></div>`; return; }
         const righe = SKILL.filter(([k]) => v.skill && v.skill[k]).map(([k, t]) => {
@@ -636,12 +1089,13 @@
           const segno = d == null ? "" : d >= 0.5 ? `<i class="vp-su" title="sopra la tua media (${String(x.gen).replace(".", ",")})">▲</i>` : d <= -0.5 ? `<i class="vp-giu" title="sotto la tua media (${String(x.gen).replace(".", ",")})">▼</i>` : `<i class="vp-pari" title="in linea con la tua media">=</i>`;
           return `<div class="vp-riga"><span>${t}</span><div class="vp-barra"><b style="width:${(x.m / 5) * 100}%"></b></div><strong>${String(x.m).replace(".", ",")}</strong>${segno}</div>`;
         }).join("");
-        box.innerHTML = `<div class="scheda">${testa}${righe || `<p class="nota">Nessuna skill ha ricevuto almeno 2 voti.</p>`}
+        const giu = v.giudizio ? `<div class="vp-giudizio"><span>Giudizio medio</span><b>${giudizioNome(v.giudizio)}</b><small>${String(v.giudizio).replace(".", ",")} su 4</small></div>` : "";
+        box.innerHTML = `<div class="scheda">${testa}${giu}${righe || (giu ? "" : `<p class="nota">Nessuna skill ha ricevuto almeno 2 voti.</p>`)}
           <p class="nota">Medie da 1 a 5 delle pagelle anonime di questa partita: nessuno vede chi le ha date.${righe.includes("vp-su") || righe.includes("vp-giu") || righe.includes("vp-pari") ? " ▲▼ rispetto alla tua media nelle altre partite." : ""}</p></div>`;
       }).catch(() => {});
     }
     const el = $("#elimina"); if (el) el.onclick = async () => {
-      if (!confirm("Eliminare del tutto questa partita? Sparisce per tutti i giocatori.")) return;
+      if (!(await chiedi({ titolo: "Eliminare la partita?", testo: "Sparisce per tutti e quattro i giocatori. Non si può annullare.", ok: "Elimina", pericolo: true }))) return;
       try { await rpc("elimina_partita", { p_codice: cod }); avviso("Partita eliminata"); vai("#/"); } catch (er) { avviso(errore(er), true); }
     };
   }
@@ -677,11 +1131,14 @@
   }
 
   // ---------- card da condividere (1080×1920, per storie e WhatsApp) ----------
+  const FOTO_PARTITA = {}; // codice -> Image scelta sul telefono (non si carica da nessuna parte)
   async function condividiCard(p, social, xpCod) {
-    try { await Promise.all([document.fonts.load('900 italic 100px "Barlow Condensed"'), document.fonts.load('800 italic 40px "Barlow Condensed"')]); } catch (e) {}
-    const logo = await new Promise((r) => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = "img/icona-192.png"; });
+    await window.caricaFontCard();
+    const img = (src, cross) => new Promise((r) => { if (!src) return r(null); const im = new Image(); if (cross) im.crossOrigin = "anonymous"; im.onload = () => r(im); im.onerror = () => r(null); im.src = src; });
+    const logo = await img("img/icona-192.png");
+    const foto = {}; await Promise.all(p.posti.map(async (x) => { foto[x.id] = await img(x.foto, true); }));
     const pr = p.pronostico, pv = pr && pr.colpaccio ? (p.vincitore === "A" ? pr.a : pr.b) : null;
-    const cv = window.disegnaCard(p, { logo, colpaccio: pv });
+    const cv = window.disegnaCard(p, { logo, foto, colpaccio: pv, liv: p.livMio, gruppo: FOTO_PARTITA[p.codice] });
     const blob = await new Promise((r) => cv.toBlob(r, "image/png"));
     const file = new File([blob], "tabellino-" + p.codice + ".png", { type: "image/png" });
     if (await versoSocial(blob, file, social, () => xpCondivisione(xpCod, social))) return;
@@ -707,21 +1164,50 @@
     }
     return d;
   }
-  function cartaHTML(a) {
+  function cartaHTML(a, soloCarta) {
     const g = a.giocatore, calib = g.partite_livello < 5, T = window.temaCarta(OVR(g.livello), a.speciale, calib);
-    const voci = window.vociCarta(a);
-    const attr = voci.map((x) => `<div class="${x.v >= 80 ? "top" : ""}${x.stima ? " stima" : ""}"><b>${x.v}</b><span>${x.et}${x.stima ? "*" : ""}</span></div>`).join("");
-    const stime = voci.some((x) => x.stima);
     const stile = `--c1:${T.c[0]};--c2:${T.c[1]};--c3:${T.c[2]};--cb:${T.bordo};--ct:${T.testo};--ca:${T.acc};--cs:${T.sotto};--cl:${T.luce}`;
-    return `<div class="carta-ombra${T.speciale ? " speciale" : ""}" style="${stile}"><div class="carta-scudo"><div class="carta carta-${T.chiave}">
-      <div class="carta-sup"><div class="carta-ovr"><b>${calib ? "?" : OVR(g.livello)}</b><span>${POS[g.lato] || "PADEL"}</span>${a.xp ? `<small class="carta-grado">${esc(a.xp.grado)}</small>` : ""}</div>${g.foto ? avatar(g.nome, g.foto, "carta-foto") : `<img src="img/icona-192.png" alt="" width="64" height="64">`}</div>
-      <div class="carta-nome">${esc(g.nome)}</div>
-      <div class="carta-liv">${calib ? `${livelloNome(g.livello)} · livello ${Math.round(g.livello)} provvisorio · ${g.partite_livello}/5 partite` : `${livelloNome(g.livello)} · livello ${g.livello}${g.rd ? ` ±${incertezza(g.rd)}` : ""}`}</div>
-      <div class="carta-attr">${attr}</div>
+    const ruolo = { destra: ["DX", "gioca a destra"], sinistra: ["SX", "gioca a sinistra"], entrambi: ["DX/SX", "destra e sinistra"] }[g.lato];
+    const chiara = T.chiave === "argento" || T.chiave === "oro";
+    return `<div class="carta-ombra cv${T.speciale ? " speciale" : ""}${chiara ? " cv-chiara" : ""}" style="${stile}"><div class="carta-scudo"><div class="carta carta-${T.chiave}">
+      ${g.foto ? `<div class="cv-foto" style="background-image:url('${esc(g.foto)}')" role="img" aria-label="${esc(g.nome)}"></div>` : `<div class="cv-ini" aria-hidden="true">${esc(iniziali(g.nome))}</div>`}
+      <div class="cv-sx"><b>${Math.round(g.livello)}</b><span>${calib ? "livello<br>provvisorio" : "livello"}</span><i></i>
+        ${ruolo ? `<em>${ruolo[0]}</em><small>${ruolo[1]}</small>` : ""}</div>
+      <div class="cv-nome">${esc(g.nome)}</div>
+      <div class="carta-liv">${calib ? `${livelloNome(g.livello)} · ${g.partite_livello} partite su 5` : `${livelloNome(g.livello)}${g.rd ? ` · ±${incertezza(g.rd)}` : ""}`}</div>
       ${T.speciale && T.motivo ? `<div class="carta-motivo">${esc(T.motivo)}</div>` : ""}
-      <div class="carta-rar">${T.nome}</div>
-    </div></div></div>
-    <p class="nota carta-spiega">${a.skill ? `Skill: le pagelle anonime degli altri giocatori (servono almeno 2 persone).${stime ? " * = stima dal questionario, da confermare." : ""} ` : ""}${T.speciale ? "Carta speciale: dura finché ne hai i requisiti." : calib ? `<br><b>Carta in calibrazione:</b> il voto e il colore (bronzo, argento o oro) si scoprono dopo 5 partite, quando il livello è affidabile. ${5 - g.partite_livello === 1 ? "Manca 1 partita" : `Mancano ${5 - g.partite_livello} partite`}.` : `Bronzo sotto 65, argento da 65, oro da 75.`}</p>`;
+      <div class="cv-rar">◆ ${T.nome} ◆</div>
+    </div></div></div>${soloCarta ? "" : `
+    <p class="nota carta-spiega">Il livello dice quanto sei forte: sale e scende con i risultati, pesando la forza di compagni e avversari. ${T.speciale ? "Carta speciale: dura finché ne hai i requisiti." : calib ? `Il colore della carta si scopre dopo 5 partite: ${5 - g.partite_livello === 1 ? "manca 1 partita" : `mancano ${5 - g.partite_livello} partite`}.` : "Bronzo sotto 1033, argento da 1033, oro da 1168."}</p>`}`;
+  }
+  // la carta si inclina seguendo il dito (o il telefono): il riflesso si muove come su una figurina olografica
+  function attivaTilt(el) {
+    if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const muovi = (x, y) => { el.style.setProperty("--tx", x.toFixed(3)); el.style.setProperty("--ty", y.toFixed(3)); };
+    el.addEventListener("pointermove", (e) => { const r = el.getBoundingClientRect(); muovi(((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1); });
+    el.addEventListener("pointerleave", () => muovi(0, 0));
+    const ori = (e) => {
+      if (!document.body.contains(el)) return removeEventListener("deviceorientation", ori);
+      if (e.gamma == null) return;
+      muovi(Math.max(-1, Math.min(1, e.gamma / 25)), Math.max(-1, Math.min(1, (e.beta - 45) / 25)));
+    };
+    const DO = window.DeviceOrientationEvent;
+    if (DO && typeof DO.requestPermission === "function") el.addEventListener("click", () => DO.requestPermission().then((r) => r === "granted" && addEventListener("deviceorientation", ori)).catch(() => {}), { once: true });
+    else if (DO) addEventListener("deviceorientation", ori);
+  }
+  // carta nuova (es. da argento a oro): si gira e si può condividere subito
+  function rivelaCarta(a, T) {
+    const f = document.createElement("div"); f.className = "rivela"; f.setAttribute("role", "dialog"); f.setAttribute("aria-modal", "true");
+    f.style.setProperty("--cb", T.bordo);
+    f.innerHTML = `<div class="rivela-box"><p class="rivela-tag">Carta nuova</p><h2>${T.speciale ? "Carta " + esc(T.nome.toLowerCase()) : { oro: "Sei passato all'oro", argento: "Sei passato all'argento", bronzo: "La tua carta è di bronzo" }[T.chiave] || "Carta nuova"}!</h2>
+      <div class="rivela-giro">${cartaHTML(a, true)}</div>
+      <button class="btn" type="button" id="rv-cond">Condividi la tua nuova carta</button><button class="btn vuoto" type="button" id="rv-x">Chiudi</button></div>`;
+    document.body.appendChild(f); document.body.classList.add("foglio-aperto"); vibra([30, 60, 30]);
+    attivaTilt($(".carta-ombra", f));
+    const chiudi = () => { f.remove(); document.body.classList.remove("foglio-aperto"); };
+    $("#rv-x", f).onclick = chiudi;
+    f.addEventListener("click", (e) => { if (e.target === f) chiudi(); });
+    $("#rv-cond", f).onclick = () => condividiCarta(a);
   }
   function grafLivello(a) {
     const pp = a.partite.filter((x) => x.livello != null);
@@ -745,15 +1231,15 @@
     if (!ult.length) return `<p class="nota">Ancora nessuna partita confermata.</p>`;
     return `<div class="forma">${ult.map((x) => `<span class="f-${x.esito}" title="${dataIt(x.data)}">${x.esito === "N" ? "=" : x.esito}</span>`).join("")}</div>`;
   }
-  function radar(a) {
-    const A = window.disegnaCarta.ATTR, S = 300, c = S / 2, R = 108;
+  function radar(voci) {
+    const A = voci, S = 340, c = S / 2, R = 108, val = (i) => voci[i].v;
     const pt = (i, r) => { const ang = -Math.PI / 2 + (i * 2 * Math.PI) / A.length; return [c + Math.cos(ang) * r, c + Math.sin(ang) * r]; };
     const poli = (f) => A.map((_, i) => pt(i, f(i)).map(f1).join(",")).join(" ");
     return `<svg class="g-radar" viewBox="0 0 ${S} ${S}" role="img" aria-label="Stile di gioco">
       ${[0.25, 0.5, 0.75, 1].map((t) => `<polygon points="${poli(() => R * t)}" class="griglia"/>`).join("")}
       ${A.map((_, i) => `<line x1="${c}" y1="${c}" x2="${f1(pt(i, R)[0])}" y2="${f1(pt(i, R)[1])}" class="griglia"/>`).join("")}
-      <polygon points="${poli((i) => (R * Math.max(0, a.attributi[A[i][0]] - 30)) / 69)}" class="area"/>
-      ${A.map(([k, et], i) => { const [x, y] = pt(i, R + 26); return `<text x="${f1(x)}" y="${f1(y)}" text-anchor="middle" dominant-baseline="middle">${et.slice(0, 3)} <tspan>${a.attributi[k]}</tspan></text>`; }).join("")}
+      <polygon points="${poli((i) => (R * Math.max(0, val(i) - 30)) / 69)}" class="area"/>${A.map((_, i) => { const q = pt(i, (R * Math.max(0, val(i) - 30)) / 69); return `<circle cx="${f1(q[0])}" cy="${f1(q[1])}" r="4" class="punto"/>`; }).join("")}
+      ${A.map(({ et, v, stima }, i) => { const [x, y] = pt(i, R + 30); return `<text x="${f1(x)}" y="${f1(y - 8)}" text-anchor="middle">${et[0] + et.slice(1).toLowerCase()}${stima ? "*" : ""}</text><text class="v" x="${f1(x)}" y="${f1(y + 12)}" text-anchor="middle">${v}</text>`; }).join("")}
     </svg>`;
   }
   function mesi(a) {
@@ -780,8 +1266,8 @@
     }).join("")}</div>`;
   }
   async function vProfilo(id) {
-    const [s, a, bdg, obp, sk] = await Promise.all([rpc("statistiche", { p_giocatore: id }), rpc("analisi", { p_giocatore: id }), rpc("badge_di", { p_giocatore: id }).catch(() => []), id ? null : rpc("obiettivi").catch(() => null), rpc("skill_di", { p_giocatore: id }).catch(() => null)]);
-    a.skill = sk;
+    const [s, a, bdg, obp, sk, mvp] = await Promise.all([rpc("statistiche", { p_giocatore: id }), rpc("analisi", { p_giocatore: id }), rpc("badge_di", { p_giocatore: id }).catch(() => []), id ? null : rpc("obiettivi").catch(() => null), rpc("skill_di", { p_giocatore: id }).catch(() => null), rpc("volte_migliore", { p_giocatore: id || null }).catch(() => 0)]);
+    a.skill = sk; a.mvp = mvp || 0; a.stat = { partite: s.partite, vinte: s.vinte };
     const gi = s.giocatore, mio = IO.giocatore && gi.id === IO.giocatore.id;
     const { data: fg } = await sb.from("giocatori").select("foto,rd").eq("id", gi.id).maybeSingle();
     a.giocatore.foto = fg && fg.foto; a.giocatore.rd = fg && fg.rd;
@@ -798,48 +1284,88 @@
     vista.innerHTML = `
       ${cartaHTML(a)}
       ${tastiCondividi(mio ? `La mia carta su Tabellino: ${voto}. E la tua quanto vale? Aggiungimi qui 👉` : `La carta di ${gi.nome} su Tabellino: ${voto} 👉`, invito, true)}
-      ${!mio && gi.ospite ? `<a class="wr-invito" href="#" id="invita-ospite"><span>💬</span><div><b>Invita ${esc(gi.nome)} su WhatsApp</b><small>Non è ancora iscritto: col link si iscrive e queste partite passano sul suo profilo</small></div><i>›</i></a>` : ""}
-      ${mio ? gradoHTML(a.xp) : `<a class="wr-invito" href="#/h2h/${gi.id}"><span>⚔️</span><div><b>Testa a testa</b><small>Tutte le partite tra te e ${esc(gi.nome)}: contro e insieme</small></div><i>›</i></a>`}
+      ${!mio && gi.ospite ? `<a class="wr-invito" href="#" id="invita-ospite"><span>${ic("chat")}</span><div><b>Invita ${esc(gi.nome)} su WhatsApp</b><small>Non è ancora iscritto: col link si iscrive e queste partite passano sul suo profilo</small></div><i>${ic("arrow")}</i></a>` : ""}
+      ${mio ? "" : `<a class="btn" href="#/nuova/con/${gi.id}">${ic("plus")} Segna una partita con ${esc(gi.nome.split(/\s+/)[0])}</a>`}
+      ${mio || gi.ospite || !IO.giocatore ? "" : `<a class="wr-invito sfida-carte" href="#" id="sfida-carte"><span>${ic("zap")}</span><div><b>Sfida a colpi di carte</b><small>La tua carta contro quella di ${esc(gi.nome.split(/\s+/)[0])}, con il testa a testa: da mandare nel gruppo</small></div><i>${ic("arrow")}</i></a>`}
+      ${mio ? "" : `<a class="wr-invito" href="#/h2h/${gi.id}"><span>${ic("swords")}</span><div><b>Testa a testa</b><small>Tutte le partite tra te e ${esc(gi.nome)}: contro e insieme</small></div><i>${ic("arrow")}</i></a>`}
+      ${(() => { const voci = window.vociCarta(a), top = voci.reduce((m, x) => (x.v > m.v ? x : m)), stime = voci.some((x) => x.stima);
+        return `<section class="scheda stile"><div class="riga fra"><h2>${mio ? "Il tuo stile di gioco" : "Il suo stile di gioco"}</h2><span class="stile-forte">Punto forte: <b>${top.et[0] + top.et.slice(1).toLowerCase()}</b></span></div>${radar(voci)}
+        <p class="stile-fonte">${a.skill ? `Dalle pagelle anonime di chi ha giocato con ${mio ? "te" : esc(gi.nome)}.${stime ? " * = stima dal questionario, finché non arrivano abbastanza voti." : ""}` : "Dai risultati delle partite: quando arrivano le pagelle degli altri giocatori, qui compaiono le skill."}</p></section>`; })()}
+      <div class="segmenti" role="tablist">
+        <button type="button" role="tab" data-tab="numeri" aria-selected="true">Numeri</button><button type="button" role="tab" data-tab="andamento" aria-selected="false">Andamento</button><button type="button" role="tab" data-tab="traguardi" aria-selected="false">Traguardi</button>
+      </div>
+      <div class="pannello" data-pannello="numeri">
+      ${a.skill ? `<div class="scheda"><h2>In partita</h2><p class="nota">Calcolati dai risultati, non dai voti.</p><div class="in-partita">${window.disegnaCarta.ATTR.map(([k, et]) => `<div><span>${et[0] + et.slice(1).toLowerCase()}</span><div class="barra"><i style="width:${Math.max(4, Math.round(((a.attributi[k] - 30) / 69) * 100))}%"></i></div><b>${a.attributi[k]}</b></div>`).join("")}</div></div>` : ""}
       <div class="numeri">
         <div><b>${s.partite}</b><span>Partite</span></div><div><b>${s.vinte}</b><span>Vinte</span></div><div><b>${pct(s.vinte, s.partite)}%</b><span>Vittorie</span></div>
         <div><b>${s.set_vinti}-${s.set_persi}</b><span>Set</span></div><div><b>${s.game_vinti}-${s.game_persi}</b><span>Game</span></div><div><b>${s.partite ? s.serie.n : 0}</b><span>${{ vittorie: "Vittorie di fila", pareggi: "Pareggi di fila" }[s.serie.tipo] || "Sconfitte di fila"}</span></div>
-      </div>
-      ${mio ? `<a class="wr-invito" href="#/wrapped/${meseChiave(new Date())}"><span>🎁</span><div><b>Il tuo mese su Tabellino</b><small>Il Wrapped di ${meseNome(meseChiave(new Date()))} e dei mesi passati</small></div><i>›</i></a>` : ""}
-      ${traguardi(bdg, mio, obp && obp.traguardi)}
-      <h2>Forma</h2>${forma(a)}
-      <div class="scheda"><div class="riga fra"><h2>Livello</h2>${a.record ? `<span class="nota">record ${a.record}</span>` : ""}</div>${grafLivello(a)}
-        <p class="nota legenda"><i class="f-V"></i> vinta <i class="f-P"></i> persa <i class="f-N"></i> pari</p></div>
-      <div class="scheda"><h2>Stile di gioco</h2>${radar(a)}
-        <p class="nota">Si calcola dalle tue partite: set decisivi (mentalità), partite riprese dopo il primo set perso (rimonta), game vinti (dominio), partite in cui non sei sparito (costanza), vittorie col compagno abituale (intesa), partite giocate (esperienza).</p></div>
-      ${a.mesi.length ? `<div class="scheda"><h2>Vittorie mese per mese</h2>${mesi(a)}</div>` : ""}
-      <div class="scheda"><h2>Quanto giochi</h2>${calendario(a)}</div>
-      <div class="scheda"><h2>Con chi vinci</h2>${barre(a.compagni, true)}</div>
-      <div class="scheda"><h2>Contro chi</h2>${barre(a.rivali, false)}<p class="nota">vinte-perse contro ogni avversario</p></div>
-      <div class="scheda">
-        ${persona("Compagno migliore", s.compagno_migliore, (x) => `${x.v} vinte su ${x.n}`)}
-        ${persona("Bestia nera", s.bestia_nera, (x) => `${x.n - x.v} perse su ${x.n}`)}
-        ${persona("Vittima preferita", s.vittima, (x) => `${x.v} vinte su ${x.n}`)}
       </div>
       <div class="numeri">
         <div><b>${ds ? pct(ds.v, ds.n) + "%" : "—"}</b><span>A destra</span></div><div><b>${sn ? pct(sn.v, sn.n) + "%" : "—"}</b><span>A sinistra</span></div>
         <div><b>${s.terzi_set.giocati ? `${s.terzi_set.vinti}/${s.terzi_set.giocati}` : "—"}</b><span>Terzi set</span></div>
       </div>
+      ${a.mvp ? `<div class="migliore-volte">${ic("crown")}<span><b>${a.mvp} ${a.mvp === 1 ? "volta" : "volte"}</b> migliore in campo</span></div>` : ""}
+      <div class="scheda">
+        ${persona("Compagno migliore", s.compagno_migliore, (x) => `${x.v} vinte su ${x.n}`)}
+        ${persona("Bestia nera", s.bestia_nera, (x) => `${x.n - x.v} perse su ${x.n}`)}
+        ${persona("Vittima preferita", s.vittima, (x) => `${x.v} vinte su ${x.n}`)}
+      </div>
       ${s.pareggi ? `<p class="nota">Pareggi: ${s.pareggi}.</p>` : ""}
       ${s.rimonte ? `<p class="nota">Rimonte: ${s.rimonte} partite vinte dopo aver perso il primo set.</p>` : ""}
-      ${mio ? consiglioQIC(sk) : ""}
-      ${mio ? consigli.map((c) => `<div class="scheda consiglio"><p>${c}</p></div>`).join("") : ""}
-      ${!mio && IO && IO.profilo ? tastoSegnala({ giocatore: gi.id }) : ""}
       <h2>Ultime partite</h2>
       <div class="lista">${s.ultime.length ? s.ultime.map((u) => `<a class="voce" href="#/p/${u.codice}"><div><b>${dataIt(u.data, true)}</b>${u.stato !== "confermata" ? stato(u.stato) : ""}</div><span class="esito ${(u.esito || (u.vinta ? "V" : "P")).toLowerCase()}">${u.esito === "N" ? "=" : u.esito || (u.vinta ? "V" : "P")}</span></a>`).join("") : `<p class="vuoto-msg">Ancora nessuna partita.</p>`}</div>
+      ${mio ? consigli.map((c) => `<div class="scheda consiglio"><p>${c}</p></div>`).join("") : ""}
+      </div>
+      <div class="pannello" data-pannello="andamento" hidden>
+      ${mio ? `<div class="scheda" id="pagelle-partite"><h2>Le tue pagelle, partita per partita</h2><p class="nota">Carico…</p></div>` : ""}
+      <div class="scheda"><h2>Forma</h2>${forma(a)}</div>
+      <div class="scheda"><div class="riga fra"><h2>Livello</h2>${a.record ? `<span class="nota">record ${a.record}</span>` : ""}</div>${grafLivello(a)}
+        <p class="nota legenda"><i class="f-V"></i> vinta <i class="f-P"></i> persa <i class="f-N"></i> pari</p></div>
+      ${a.mesi.length ? `<div class="scheda"><h2>Vittorie mese per mese</h2>${mesi(a)}</div>` : ""}
+      <div class="scheda"><h2>Quanto giochi</h2>${calendario(a)}</div>
+      <div class="scheda"><h2>Con chi vinci</h2>${barre(a.compagni, true)}</div>
+      <div class="scheda"><h2>Contro chi</h2>${barre(a.rivali, false)}<p class="nota">vinte-perse contro ogni avversario</p></div>
+      </div>
+      <div class="pannello" data-pannello="traguardi" hidden>
+      ${mio && a.xp ? `<div class="scheda"><h2>Punti esperienza</h2><p class="nota">Gli XP premiano quanto usi Tabellino (partite, pagelle, inviti): non cambiano il livello.</p>${gradoHTML(a.xp)}</div>` : ""}
+      ${traguardi(bdg, mio, obp && obp.traguardi)}
+      ${mio ? `<a class="wr-invito" href="#/wrapped/${meseChiave(new Date())}"><span>${ic("gift")}</span><div><b>Il tuo mese su Tabellino</b><small>Il Wrapped di ${meseNome(meseChiave(new Date()))} e dei mesi passati</small></div><i>${ic("arrow")}</i></a>` : ""}
+      </div>
+      ${mio ? consiglioQIC(sk) : ""}
+      ${!mio && IO && IO.profilo ? tastoSegnala({ giocatore: gi.id }) : ""}
       ${mio ? `<a class="btn vuoto" href="#/impostazioni">Impostazioni</a>` : ""}`;
     $$("[data-img]").forEach((b) => (b.onclick = () => condividiCarta(a, b.dataset.social)));
+    attivaTilt($(".carta-ombra.cv"));
+    const sf = $("#sfida-carte"); if (sf) sf.onclick = (e) => { e.preventDefault(); condividiSfida(a, gi.id); };
+    if (mio) {
+      const T = window.temaCarta(OVR(a.giocatore.livello), a.speciale, a.giocatore.partite_livello < 5), prima = memo.get("carta_tema");
+      memo.set("carta_tema", T.chiave);
+      if (prima && prima !== T.chiave && T.chiave !== "calib") rivelaCarta(a, T);
+    }
+    if (mio) rpc("mie_pagelle_partite").then((l) => {
+      const box = $("#pagelle-partite"); if (!box) return;
+      const ok = (l || []).filter((x) => x.chiuse && x.votanti >= 2 && x.skill && Object.keys(x.skill).length);
+      const attesa = (l || []).filter((x) => !x.chiuse).length;
+      const media = (x) => { const v = Object.values(x.skill).map((y) => y.m); return v.reduce((a, b) => a + b, 0) / v.length; };
+      box.innerHTML = `<h2>Le tue pagelle, partita per partita</h2>
+        <p class="nota">Medie anonime da 1 a 5 di chi ha giocato con te. Compaiono quando hanno votato tutti, o dopo 3 giorni, e solo se ti hanno votato almeno in 2.${attesa ? ` ${attesa === 1 ? "1 partita ha" : attesa + " partite hanno"} ancora le pagelle aperte.` : ""}</p>
+        ${ok.length ? `<div class="pp-lista">${ok.map((x) => `<a class="pp" href="#/p/${x.codice}"><div class="riga fra"><b>${dataIt(x.data, true)}</b><span class="pp-media">${String(Math.round(media(x) * 10) / 10).replace(".", ",")}<small> media · ${x.votanti} voti</small></span></div>
+          <div class="pp-skill">${SKILL.filter(([k]) => x.skill[k]).map(([k, t]) => { const y = x.skill[k], d = y.gen == null ? 0 : y.m - y.gen; return `<span class="${d >= 0.5 ? "su" : d <= -0.5 ? "giu" : ""}">${t} <b>${String(y.m).replace(".", ",")}</b></span>`; }).join("")}</div></a>`).join("")}</div>`
+          : `<p class="vuoto-msg">Ancora nessuna partita con abbastanza voti.</p>`}`;
+    }).catch(() => { const box = $("#pagelle-partite"); if (box) box.hidden = true; });
+    $$(".segmenti button").forEach((b) => (b.onclick = () => {
+      $$(".segmenti button").forEach((x) => x.setAttribute("aria-selected", x === b));
+      $$(".pannello").forEach((x) => (x.hidden = x.dataset.pannello !== b.dataset.tab));
+    }));
     const iv = $("#invita-ospite"); if (iv) iv.onclick = (e) => { e.preventDefault(); invitaOspite(gi); };
   }
   async function condividiCarta(a, social) {
-    try { await Promise.all([document.fonts.load('900 italic 100px "Barlow Condensed"'), document.fonts.load('800 italic 40px "Barlow Condensed"')]); } catch (e) {}
+    await window.caricaFontCard();
     const logo = await new Promise((r) => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = "img/icona-192.png"; });
     const foto = a.giocatore.foto ? await new Promise((r) => { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => r(im); im.onerror = () => r(null); im.src = a.giocatore.foto; }) : null;
-    const cv = window.disegnaCarta(a, { logo, foto, ovr: OVR(a.giocatore.livello), calib: a.giocatore.partite_livello < 5, tema: window.temaCarta(OVR(a.giocatore.livello), a.speciale, a.giocatore.partite_livello < 5) });
+    const calib = a.giocatore.partite_livello < 5, lv = a.giocatore.livello;
+    const fascia = calib ? `${livelloNome(lv)} · ${a.giocatore.partite_livello} partite su 5` : livelloNome(lv);
+    const cv = window.disegnaCarta(a, { logo, foto, calib, fascia, tema: window.temaCarta(OVR(lv), a.speciale, calib) });
     const blob = await new Promise((r) => cv.toBlob(r, "image/png"));
     const file = new File([blob], "carta-tabellino.png", { type: "image/png" });
     if (await versoSocial(blob, file, social)) return;
@@ -850,13 +1376,35 @@
     avviso("Carta salvata: pubblicala nelle storie!");
   }
 
+  // sfida tra carte: la mia contro la sua, con il testa a testa
+  async function condividiSfida(lui, idLui) {
+    avviso("Preparo la sfida…");
+    try {
+      const [io, st, sk, mvp, h] = await Promise.all([rpc("analisi"), rpc("statistiche"), rpc("skill_di").catch(() => null), rpc("volte_migliore").catch(() => 0), rpc("testa_a_testa", { p_a: idLui }).catch(() => null)]);
+      io.skill = sk; io.mvp = mvp || 0; io.stat = { partite: st.partite, vinte: st.vinte }; io.giocatore.foto = IO.giocatore.foto;
+      await window.caricaFontCard();
+      const img = (src, cross) => new Promise((r) => { if (!src) return r(null); const im = new Image(); if (cross) im.crossOrigin = "anonymous"; im.onload = () => r(im); im.onerror = () => r(null); im.src = src; });
+      const [logo, fIo, fLui] = await Promise.all([img("img/icona-192.png"), img(io.giocatore.foto, true), img(lui.giocatore.foto, true)]);
+      const tema = (x) => window.temaCarta(OVR(x.giocatore.livello), x.speciale, x.giocatore.partite_livello < 5);
+      const cv = window.disegnaSfida(io, lui, h, { logo, fotoIo: fIo, fotoLui: fLui, temaIo: tema(io), temaLui: tema(lui) });
+      const blob = await new Promise((r) => cv.toBlob(r, "image/png"));
+      const file = new File([blob], "sfida-tabellino.png", { type: "image/png" });
+      const testo = `${io.giocatore.nome.split(/\s+/)[0]} contro ${lui.giocatore.nome.split(/\s+/)[0]}: chi ha la carta migliore? 👉 ${C.APP_URL}`;
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], text: testo }); return; } catch (e) { if (e.name === "AbortError") return; }
+      }
+      const l = document.createElement("a"); l.href = URL.createObjectURL(blob); l.download = file.name; l.click();
+      avviso("Sfida salvata: mandala nel gruppo!");
+    } catch (er) { avviso(errore(er), true); }
+  }
+
   // ---------- giri ----------
   async function vGiri() {
     const { data: giri, error } = await sb.from("giri").select("id,nome,codice").order("nome");
     if (error) throw error;
     vista.innerHTML = `
-      <p class="occhiello">Giri</p>
-      <h1>Il tuo<br><em>giro.</em></h1>
+      <p class="contesto"><a href="#/amici">‹ Amici</a></p>
+      <h1>I tuoi giri</h1>
       <p class="sotto">Il gruppo con cui giochi di solito: classifica del mese e partite di tutti, in un posto solo.</p>
       <div class="lista">${giri.map((g) => `<a class="voce" href="#/giro/${g.id}"><b>${esc(g.nome)}</b><span>›</span></a>`).join("") || ""}</div>
       <form class="scheda" id="f-giro"><label class="campo">Crea un giro<input type="text" name="nome" maxlength="50" required placeholder="Es. Giovedì sera al circolo"></label><button class="btn" type="submit">Crea e invita</button></form>`;
@@ -884,7 +1432,7 @@
     const msg = `Entra nel nostro giro di padel "${g.nome}" su Tabellino: segniamo le partite e vediamo chi va più forte 👉`;
     const cl = d.classifica;
     vista.innerHTML = `
-      <p class="occhiello">Giro</p>
+      <p class="contesto"><a href="#/amici">‹ Amici</a></p>
       <h1>${esc(g.nome)}</h1>
       ${tastiCondividi(msg, linkGiro(g.codice), false, "Invita nel giro")}
       <div class="scheda">${sceltaPeriodo(per, d.mesi)}<p class="nota">${d.partite} ${d.partite === 1 ? "partita" : "partite"} del giro ${etichettaPer(per)}. Contano le partite segnate nel giro e quelle giocate solo tra membri.</p></div>
@@ -897,7 +1445,7 @@
       <button class="btn rosso" id="esci">Esci dal giro</button>`;
     $("#periodo").onchange = (e) => { periodoGiro[id] = e.target.value; mostra(); };
     $("#esci").onclick = async () => {
-      if (!confirm("Uscire dal giro " + g.nome + "?")) return;
+      if (!(await chiedi({ titolo: "Uscire dal giro?", testo: `Non vedrai più la classifica e le partite di «${esc(g.nome)}». Potrai rientrare con un nuovo invito.`, ok: "Esci dal giro", pericolo: true }))) return;
       try { await rpc("esci_giro", { p_giro: id }); vai("#/giri"); } catch (er) { avviso(errore(er), true); }
     };
   }
@@ -909,7 +1457,7 @@
     const gi = s.giocatore || {};
     const persona = (chi, x, txt) => `<div class="persona"><div><span class="chi">${chi}</span><br><b>${x ? `<a href="#/giro/${id}/${x.id}">${esc(x.nome)}</a>` : "—"}</b></div><span class="nota">${x ? txt(x) : "servono più partite"}</span></div>`;
     vista.innerHTML = `
-      <p class="occhiello"><a href="#/giro/${id}" style="color:inherit">‹ ${esc(g.nome)}</a></p>
+      <p class="contesto"><a href="#/giro/${id}">‹ ${esc(g.nome)}</a></p>
       <div class="riga" style="gap:14px">${avatar(gi.nome || "?", gi.foto, "grande")}<h1 style="margin:0">${esc(gi.nome || "")}</h1></div>
       <p class="sotto">I numeri solo nelle partite del giro, ${etichettaPer(per)}.</p>
       <div class="scheda">${sceltaPeriodo(per, d.mesi)}</div>
@@ -1104,20 +1652,22 @@
 
   // ---------- traguardi ----------
   const BADGE = [
-    ["prima_vittoria", "🏆", "Prima vittoria", "Vinci la tua prima partita"],
-    ["partite_10", "🎾", "10 partite", "Gioca 10 partite confermate"],
-    ["serie_5", "🔥", "In fiamme", "5 vittorie di fila"],
-    ["rimonta", "🔄", "Rimonta", "Vinci dopo aver perso il primo set"],
-    ["cappotto", "🧥", "Cappotto", "Vinci un set 6-0"],
-    ["impresa", "⚡", "Impresa", "Vinci da sfavorito (meno del 35% nel pronostico)"],
-    ["re_tiebreak", "👑", "Re del tie-break", "Vinci 5 set al tie-break"],
-    ["coppia_fissa", "🤝", "Coppia fissa", "10 partite con lo stesso compagno"],
-    ["mese_imbattuto", "🛡️", "Mese da imbattuto", "Almeno 5 partite in un mese senza sconfitte"],
-    ["partite_50", "💪", "50 partite", "Gioca 50 partite confermate"],
-    ["partite_100", "💯", "100 partite", "Gioca 100 partite confermate"],
-    ["livello_buono", "📈", "Livello Buono", "Arriva a 1100 di livello"],
-    ["livello_avanzato", "🚀", "Livello Avanzato", "Arriva a 1250 di livello"],
-    ["livello_fortissimo", "💎", "Fortissimo", "Arriva a 1400 di livello"],
+    ["prima_vittoria", "trophy", "Prima vittoria", "Vinci la tua prima partita"],
+    ["partite_10", "ball", "10 partite", "Gioca 10 partite confermate"],
+    ["serie_5", "flame", "In fiamme", "5 vittorie di fila"],
+    ["rimonta", "rotate", "Rimonta", "Vinci dopo aver perso il primo set"],
+    ["cappotto", "zero", "Cappotto", "Vinci un set 6-0"],
+    ["impresa", "zap", "Impresa", "Vinci da sfavorito (meno del 35% nel pronostico)"],
+    ["re_tiebreak", "crown", "Re del tie-break", "Vinci 5 set al tie-break"],
+    ["coppia_fissa", "handshake", "Coppia fissa", "10 partite con lo stesso compagno"],
+    ["mese_imbattuto", "shield", "Mese da imbattuto", "Almeno 5 partite in un mese senza sconfitte"],
+    ["partite_50", "medal", "50 partite", "Gioca 50 partite confermate"],
+    ["partite_100", "hundred", "100 partite", "Gioca 100 partite confermate"],
+    ["livello_buono", "trend", "Livello Buono", "Arriva a 1100 di livello"],
+    ["livello_avanzato", "rocket", "Livello Avanzato", "Arriva a 1250 di livello"],
+    ["livello_fortissimo", "gem", "Fortissimo", "Arriva a 1400 di livello"],
+    ["migliore_5", "crown", "Migliore in campo", "Scelto migliore in campo 5 volte"],
+    ["migliore_20", "crown", "Leader", "Scelto migliore in campo 20 volte"],
   ];
   function traguardi(bdg, mio, prog) {
     const presi = new Map((bdg || []).map((b) => [b.tipo, b.quando]));
@@ -1127,7 +1677,7 @@
       <div class="badge-griglia">${lista.map(([k, ico, tit, desc]) => {
         const q = presi.get(k);
         const pr = !q && prog && prog[k];
-        return `<div class="badge${q ? "" : " spento"}" title="${esc(desc)}"><span>${ico}</span><b>${tit}</b><small>${q ? "il " + dataIt(q.slice(0, 10)) : esc(desc)}</small>${pr && pr[0] > 0 ? barra(pr[0], pr[1], true) : ""}</div>`;
+        return `<div class="badge${q ? "" : " spento"}" title="${esc(desc)}"><span>${ic(ico)}</span><b>${tit}</b><small>${q ? "il " + dataIt(q.slice(0, 10)) : esc(desc)}</small>${pr && pr[0] > 0 ? barra(pr[0], pr[1], true) : ""}</div>`;
       }).join("")}</div></div>`;
   }
 
@@ -1219,13 +1769,15 @@
   function vGuida(sez) {
     const tab = (righe) => `<table class="g-tab">${righe.map((r) => `<tr>${r.map((x) => `<td>${x}</td>`).join("")}</tr>`).join("")}</table>`;
     const SEZ = [
-      ["partite", "🎾", "Segnare una partita", `
-        <p>Tocca <b>+ Nuova partita</b>, scegli i 4 giocatori e scrivi il punteggio set per set. Chi non usa ancora l'app lo aggiungi con il nome: è un <b>ospite</b>.</p>
+      ["partite", "ball", "Segnare una partita", `
+        <p>Tocca la <b>pallina gialla</b> in basso. Sul campo disegnato tocca un posto e scegli chi giocava lì: ognuno al suo lato, destra o sinistra. Per correggere tocca il posto e usa <b>Togli</b>, oppure <b>Sposta</b> e poi il posto dove deve andare. «Inverti» scambia destra e sinistra di una coppia. Chi non usa ancora l'app lo aggiungi con il nome: è un <b>ospite</b>.</p>
+        <p>Il punteggio si mette set per set, anche con i tasti veloci (6-4, 7-5…). Se un set finisce 7-6 compare il <b>tie-break</b>: tocca il punteggio (7-5, 7-3…) o scrivilo se è finito ai vantaggi.</p>
+        <p>Avete rigiocato con gli stessi? Tocca <b>Rivincita</b> nella partita o in Partite: i 4 sono già al loro posto.</p>
         <p>Poi mandi il link agli altri. <b>Basta che un avversario confermi</b> e la partita conta. Se nessuno risponde entro <b>48 ore</b> conta lo stesso.</p>
         <p>Hai sbagliato qualcosa? Finché la partita non è confermata, chi l'ha segnata la può <b>modificare</b> o <b>eliminare</b> dalla pagina della partita. Dopo la conferma resta così.</p>
         <p>Se il punteggio è sbagliato, chi gioca può toccare <b>«C'è un errore»</b>: chi l'ha creata la elimina e la rifà giusta.</p>
         <p>Per farlo iscrivere: in <b>Amici</b> tocca il tasto verde di WhatsApp accanto al suo nome (o il tasto «Invita» accanto al suo nome in una partita). Lui apre il link, entra, tocca «Sono io» e tutte le partite giocate da ospite passano sul suo profilo.</p>`],
-      ["livello", "📈", "Il livello", `
+      ["livello", "trend", "Il livello", `
         <p>È il numero che dice <b>quanto sei forte</b>. Si parte da 1000, oppure dal livello che esce dal <b>questionario iniziale</b> (o da Playtomic / classifica FITP). Poi lo decidono solo le partite.</p>
         ${tab([["<b>Fascia</b>", "<b>Livello</b>"], ["Principiante", "sotto 900"], ["Intermedio", "900 – 1099"], ["Buono", "1100 – 1249"], ["Avanzato", "1250 – 1399"], ["Fortissimo", "1400 e oltre"]])}
         <p><b>Come si muove:</b></p>
@@ -1235,52 +1787,56 @@
         <li>il «± N» è quanto siamo ancora incerti: scende giocando, risale se stai fermo a lungo;</li>
         <li>contro la stessa coppia, dalla 3ª partita in 30 giorni i punti valgono via via meno;</li>
         <li>le partite con ospiti contano la metà.</li></ul>`],
-      ["carta", "🃏", "La carta e il voto", `
-        <p>La carta giocatore traduce il livello in un <b>voto da 40 a 99</b>, come nelle figurine dei videogiochi di calcio. Livello 1000 ≈ voto 62, 1200 ≈ 77, 1400 ≈ 92.</p>
-        ${tab([["<b>Carta</b>", "<b>Voto</b>"], ["🥉 Bronzo", "sotto 65"], ["🥈 Argento", "65 – 74"], ["🥇 Oro", "75 e oltre"]])}
+      ["carta", "shield", "La carta", `
+        <p>La carta giocatore mostra il tuo <b>livello</b>, la fascia e il colore. Sotto la carta c'è <b>Il tuo stile di gioco</b>: le sei skill delle pagelle.</p>
+        ${tab([["<b>Carta</b>", "<b>Livello</b>"], ["Bronzo", "sotto 1033"], ["Argento", "1033 – 1167"], ["Oro", "1168 e oltre"]])}
         <p><b>Carte speciali</b>, quando te le guadagni:</p>
         <ul><li><b>In forma</b>: le ultime 5 partite tutte vinte;</li>
         <li><b>Top del giro</b>: primo nella classifica del mese scorso in un tuo giro (vale per tutto il mese);</li>
         <li><b>Rimonta</b>: l'ultima partita, negli ultimi 7 giorni, vinta dopo aver perso il primo set.</li></ul>
-        <p>Nelle prime <b>5 partite</b> la carta è <b>in calibrazione</b>: grigio-blu, con il voto nascosto. Voto e colore si scoprono alla quinta partita.</p>
-        <p>Il voto <b>non</b> è la media delle skill: viene dal livello, cioè dai risultati. Le skill dicono <i>come</i> giochi.</p>`],
-      ["pagelle", "📝", "Skill e pagelle", `
-        <p>Dopo una partita puoi dare le <b>pagelle</b> agli altri giocatori iscritti: un voto da 1 a 5 su sei skill.</p>
+        <p>Nelle prime <b>5 partite</b> la carta è <b>in calibrazione</b>: il colore si scopre alla quinta partita. Quando la carta cambia (per esempio da argento a oro) si gira davanti a te e la puoi condividere subito.</p>
+        <p>Muovi il telefono o passa il dito sulla carta: il riflesso si muove come su una figurina.</p>
+        <p><b>Sfida a colpi di carte</b>: dal profilo di un amico crei un'immagine con le due carte una contro l'altra, le skill a confronto e il vostro testa a testa, da mandare nel gruppo.</p>`],
+      ["pagelle", "note", "Skill e pagelle", `
+        <p>Dopo una partita dai le <b>pagelle</b> agli altri giocatori iscritti: basta <b>un tocco</b> per giocatore (Male, Ok, Bene, Benissimo). Se vuoi, voti anche le sei skill da 1 a 5: <b>+10 XP</b> per ogni partita votata e <b>+5 XP</b> per ogni giocatore di cui voti almeno 4 skill.</p>
+        <p><b>Il migliore in campo</b>: nella stessa schermata scegli chi ha giocato meglio tra gli altri tre, anche tra gli avversari. Si scopre quando le pagelle si chiudono, se ha almeno 2 voti ed è da solo in testa: gli arriva un avviso, nella partita compare la corona e nel profilo il conto delle volte.</p>
         <p>Quando qualcuno ti vota ti arriva una notifica (senza dire chi è stato), e un'altra quando hanno votato tutti. Se dopo un giorno non hai ancora dato le tue, te lo ricordiamo noi.</p>
         ${tab([["Rete", "volée e gioco vicino alla rete"], ["Fondo", "colpi da fondo campo"], ["Smash", "smash, bandeja e colpi sopra la testa"], ["Difesa", "difesa e uscite dai vetri"], ["Tattica", "posizione e scelte in campo"], ["Mentale", "tenuta nei punti importanti"]])}
-        <p>I voti sono <b>anonimi</b>: nessuno vede chi li ha dati, nemmeno chi li riceve. Sulla carta compare solo la media, quando hanno votato <b>almeno 2 persone</b>.</p>
+        <p>I voti sono <b>anonimi</b>: nessuno vede chi li ha dati, nemmeno chi li riceve. Sulla carta compare solo la media, quando ti hanno votato <b>almeno 3 persone diverse</b> (anche in partite diverse).</p>
         <p>Finché non ci sono abbastanza voti, la skill è una <b>stima dal questionario</b> e ha l'asterisco *.</p>
         <p>Aprendo una partita vedi anche <b>come ti hanno visto in quella partita</b>: la media dei voti ricevuti per ogni skill. Compare quando hanno votato tutti (o dopo 3 giorni) e solo se ti hanno votato almeno in 2, così resta impossibile capire chi ha dato cosa.</p>`],
-      ["xp", "⭐", "XP e gradi", `
+      ["xp", "medal", "XP e gradi", `
         <p><b>Livello e XP sono due cose diverse.</b> Il livello dice quanto sei forte e sale o scende con i risultati. Gli <b>XP</b> dicono quanto partecipi: <b>salgono e basta</b>, anche quando perdi.</p>
-        ${tab([["<b>Cosa fai</b>", "<b>XP</b>"], ["Partita giocata", "+10"], ["Partita vinta", "+15"], ["Colpaccio (vinci da sfavorito)", "+10 in più"], ["Pagella data", "+3"], ["Obiettivo della settimana", "+30 / +50"], ["Settimana perfetta (3 obiettivi su 3)", "+50 in più"], ["Amico invitato che gioca la prima partita", "+25 a testa"], ["Risultato condiviso su Instagram o TikTok", "+1 per social"]])}
+        ${tab([["<b>Cosa fai</b>", "<b>XP</b>"], ["Partita giocata", "+10"], ["Partita vinta", "+15"], ["Colpaccio (vinci da sfavorito)", "+10 in più"], ["Pagelle di una partita", "+10"], ["Skill votate di un giocatore (almeno 4)", "+5"], ["Obiettivo della settimana", "+30 / +50"], ["Settimana perfetta (3 obiettivi su 3)", "+50 in più"], ["Amico invitato che gioca la prima partita", "+25 a testa"], ["Risultato condiviso su Instagram o TikTok", "+1 per social"]])}
         <p>Con gli XP sali di <b>grado</b>:</p>
         ${tab([["Esordiente", "0 XP"], ["Habitué", "150 XP"], ["Agonista", "400 XP"], ["Veterano", "900 XP"], ["Maestro", "1800 XP"], ["Leggenda", "3500 XP"]])}
-        <p>Il grado compare in home, nel profilo e sulla carta.</p>`],
-      ["obiettivi", "🎯", "Obiettivi della settimana", `
+        <p>Il grado compare nella home e nella scheda Traguardi del profilo.</p>`],
+      ["obiettivi", "target", "Obiettivi della settimana", `
         <p>Ogni lunedì hai <b>3 obiettivi</b> nuovi, fino a domenica. Uno è sempre «Gioca 2 partite», gli altri due cambiano: vinci una partita, gioca con un compagno nuovo, vinci un set al tie-break, rimonta dopo il primo set perso…</p>
-        <p>Ogni obiettivo dà XP. Completali tutti e 3 ed è <b>settimana perfetta</b>: +50 XP e un'immagine da condividere. La 🔥 conta le settimane di fila in cui hai giocato.</p>`],
-      ["traguardi", "🏆", "Traguardi", `
+        <p>Ogni obiettivo dà XP. Completali tutti e 3 ed è <b>settimana perfetta</b>: +50 XP e un'immagine da condividere. La fiamma conta le settimane di fila in cui hai giocato.</p>`],
+      ["traguardi", "trophy", "Traguardi", `
         <p>Sono i trofei che restano nel profilo per sempre:</p>
-        <ul>${BADGE.map(([, ico, tit, desc]) => `<li>${ico} <b>${tit}</b>: ${esc(desc.charAt(0).toLowerCase() + desc.slice(1))}</li>`).join("")}</ul>`],
-      ["pronostico", "🔮", "Pronostico e colpaccio", `
+        <ul>${BADGE.map(([, ico, tit, desc]) => `<li><b>${tit}</b>: ${esc(desc.charAt(0).toLowerCase() + desc.slice(1))}</li>`).join("")}</ul>`],
+      ["pronostico", "chart", "Pronostico e colpaccio", `
         <p>Su ogni partita Tabellino mostra il <b>pronostico</b>: le possibilità di vittoria delle due coppie, calcolate dai livelli di prima della partita.</p>
-        <p>Se vince la coppia che aveva <b>meno del 40%</b> è un <b>💥 colpaccio</b>: +10 XP e l'immagine da condividere dice «Colpaccio». Sotto il 35% sblocchi anche il traguardo ⚡ Impresa.</p>`],
-      ["sfide", "⚔️", "Testa a testa, giri e amici", `
+        <p>Se vince la coppia che aveva <b>meno del 40%</b> è un <b>colpaccio</b>: +10 XP e l'immagine da condividere dice «Colpaccio». Sotto il 35% sblocchi anche il traguardo Impresa.</p>`],
+      ["sfide", "swords", "Testa a testa, giri e amici", `
         <p><b>Testa a testa</b>: dal profilo di un amico vedi tutte le vostre sfide, i set e i game, e come andate quando giocate in coppia.</p>
-        <p><b>Giri</b>: il gruppo con cui giochi di solito. Ogni giro ha la sua classifica del mese (e dei mesi passati, o di sempre), ordinata per vittorie, le coppie migliori e le ultime partite. Tocca un nome in classifica per vedere i suoi numeri solo nel giro.</p>
+        <p><b>Giri</b> (in Amici): il gruppo con cui giochi di solito. Ogni giro ha la sua classifica del mese (e dei mesi passati, o di sempre), ordinata per vittorie, le coppie migliori e le ultime partite. Tocca un nome in classifica per vedere i suoi numeri solo nel giro.</p>
+        <p><b>Classifica degli amici</b>: in Amici vedi tutti i tuoi amici iscritti in ordine di livello, e la tua posizione.</p>
         <p><b>Amici</b>: chi incontri in partita entra da solo in rubrica. Con il tuo link inviti gli altri: se è nuovo, alla sua prima partita prendete 25 XP a testa.</p>`],
-      ["altro", "🎁", "Wrapped, notifiche e consigli", `
+      ["altro", "gift", "Wrapped, notifiche e consigli", `
         <p><b>Wrapped del mese</b>: nei primi giorni di ogni mese trovi il riassunto del mese prima (partite, compagno del mese, bestia nera) da condividere.</p>
-        <p><b>Notifiche</b>: se metti Tabellino sulla schermata Home e le attivi, ti avvisiamo quando qualcuno segna una partita con te o la conferma.</p>
-        <p><b>Il consiglio di Quinto in Campo</b>: in base alla tua skill più bassa ti suggeriamo il video giusto per migliorare.</p>`],
-      ["privacy", "🔒", "Segnalazioni e privacy", `
-        <p>Nome offensivo, foto non adatta o partita inventata? Usa <b>⚑ Segnala</b> sul profilo o sulla partita: arriva solo a noi.</p>
+        <p><b>Notifiche</b>: se le attivi ti avvisiamo quando qualcuno segna una partita con te o la conferma, quando sei il migliore in campo e quando sblocchi un traguardo. La <b>domenica sera</b> arriva il riepilogo della settimana: partite, vittorie, livello e quanti XP ti mancano per il grado successivo.</p>
+        <p><b>Foto della partita</b>: nella pagina di una partita confermata aggiungi il selfie in campo e l'immagine da condividere usa la vostra foto al posto del campo disegnato. La foto resta sul tuo telefono.</p>
+        <p><b>Impara</b>: nella barra in basso trovi i video e le guide di Quinto in Campo. In cima ci sono quelli scelti per te, in base alla skill più bassa delle tue pagelle.</p>`],
+      ["privacy", "lock", "Segnalazioni e privacy", `
+        <p>Nome offensivo, foto non adatta o partita inventata? Usa <b>Segnala</b> sul profilo o sulla partita: arriva solo a noi.</p>
         <p>Dalle Impostazioni puoi <b>scaricare i tuoi dati</b> o <b>cancellare l'account</b> in ogni momento. Tutto il resto è nell'<a href="https://quintoincampo.it/privacy.html" target="_blank" rel="noopener">informativa privacy</a>.</p>`],
     ];
-    vista.innerHTML = `<p class="occhiello">Guida</p><h1>Come funziona<br><em>Tabellino.</em></h1>
+    vista.innerHTML = `<p class="contesto"><a href="#/impara">‹ Impara</a></p><h1>Come funziona<br><em>Tabellino.</em></h1>
       <p class="sotto">Tutto quello che c'è nell'app, spiegato semplice. Tocca un argomento per aprirlo.</p>
-      ${SEZ.map(([k, ico, tit, testo]) => `<details class="g-sez" id="g-${k}"${sez === k ? " open" : ""}><summary><span>${ico}</span>${tit}</summary><div class="g-corpo">${testo}</div></details>`).join("")}
+      ${SEZ.map(([k, ico, tit, testo]) => `<details class="g-sez" id="g-${k}"${sez === k ? " open" : ""}><summary><span>${ic(ico)}</span>${tit}</summary><div class="g-corpo">${testo}</div></details>`).join("")}
       <a class="btn vuoto" href="#/">${IO && IO.profilo ? "Torna alle partite" : "Inizia a usare Tabellino"}</a>`;
     if (sez && $("#g-" + sez)) $("#g-" + sez).scrollIntoView({ block: "start" });
   }
@@ -1336,7 +1892,7 @@
     if (votate.length) { k = votate.reduce((m, x) => (sk[x].v < sk[m].v ? x : m)); perche = `Dalle pagelle, la skill su cui puoi crescere di più è ${CONSIGLI_QIC[k][0]} (${sk[k].v}).`; }
     else { k = chiavi[sett % chiavi.length]; perche = `Questa settimana lavoriamo su ${CONSIGLI_QIC[k][0]}.`; }
     const [, voci] = CONSIGLI_QIC[k], v = voci[sett % voci.length];
-    return `<a class="wr-invito qic-invito" href="${v[1]}" target="_blank" rel="noopener"><span>🎬</span><div><b>Il consiglio di Quinto in Campo</b><small>${perche} Guarda: «${esc(v[0])}»</small></div><i>›</i></a>`;
+    return `<a class="wr-invito qic-invito" href="#/impara"><span>${ic("play")}</span><div><b>Il consiglio di Quinto in Campo</b><small>${perche} I video giusti per te sono in Impara.</small></div><i>${ic("arrow")}</i></a>`;
   }
 
   // ---------- pronostico ----------
@@ -1344,7 +1900,7 @@
     const pr = p.pronostico; if (!pr || p.posti.length < 4) return "";
     const chiusa = ["confermata", "scaduta"].includes(p.stato);
     const vinc = p.vincitore, pv = vinc === "A" ? pr.a : vinc === "B" ? pr.b : null;
-    return `<div class="pron"><div class="riga fra"><span class="nota">${chiusa ? "Il pronostico prima della partita" : "Il pronostico di Tabellino"}</span>${pr.colpaccio ? `<b class="colpaccio">💥 Colpaccio</b>` : ""}</div>
+    return `<div class="pron"><div class="riga fra"><span class="nota">${chiusa ? "Il pronostico prima della partita" : "Il pronostico di Tabellino"}</span>${pr.colpaccio ? `<b class="colpaccio">${ic("bang")} Colpaccio</b>` : ""}</div>
       <div class="pron-barra"><i style="width:${pr.a}%"><b>${pr.a}%</b></i><i style="width:${pr.b}%"><b>${pr.b}%</b></i></div>
       <div class="riga fra nota"><span>${esc(nomi(p, "A"))}</span><span>${esc(nomi(p, "B"))}</span></div>
       ${pr.colpaccio ? `<p class="nota">Hanno vinto da sfavoriti: avevano il ${pv}% di possibilità. +10 XP a chi ha fatto il colpaccio.</p>` : ""}</div>`;
@@ -1360,43 +1916,80 @@
   // ---------- pagelle anonime ----------
   const SKILL = [["ret", "Rete", "volée, bandeja e gioco vicino alla rete"], ["fon", "Fondo e vetri", "colpi da dietro e uscite dal vetro"], ["sma", "Smash", "smash e colpi sopra la testa"],
     ["dif", "Difesa", "recuperi, pallonetti, palle difficili"], ["tat", "Tattica", "posizione in campo e scelte giuste"], ["ten", "Testa", "lucidità nei punti importanti"]];
+  const GIUDIZI = [[1, "Male"], [2, "Ok"], [3, "Bene"], [4, "Benissimo"]];
+  const giudizioNome = (m) => (GIUDIZI.find(([n]) => n === Math.round(m)) || [0, ""])[1];
   async function vPagelle() {
     const lista = await rpc("da_votare");
-    let i = 0;
-    const mostra = () => {
-      if (i >= lista.length) {
-        vista.innerHTML = `<p class="occhiello">Pagelle</p><h1>Fatto,<br><em>grazie!</em></h1>
-          <p class="sotto">I voti restano anonimi: nessuno saprà chi li ha dati. Le skill compaiono sulle carte quando almeno 2 persone hanno votato.</p>
-          <a class="btn" href="#/">Torna alle partite</a>`;
-        return;
-      }
-      const x = lista[i];
-      vista.innerHTML = `<p class="occhiello">Pagella ${i + 1} di ${lista.length}</p>
-        <div class="pg-chi">${avatar(x.nome, x.foto, "grande")}<div><h1 style="margin:0">${esc(x.nome)}</h1><p class="nota">${x.compagno ? "Il tuo compagno" : "Avversario"} · partita del ${dataIt(x.data)}</p></div></div>
-        <p class="sotto">Da 1 (da migliorare) a 5 (fortissimo), rispetto ai giocatori del vostro livello. <b>È anonimo</b>: si vede solo la media, e solo dopo 3 persone. Se non sai, lascia vuoto.</p>
-        <div class="scheda">${SKILL.map(([k, t, d]) => `<div class="domanda" data-k="${k}"><div class="dom-t"><b>${t}</b><small>${d}</small></div>
-          <div class="scelte scelte-5">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-v="${n}">${n}</button>`).join("")}</div></div>`).join("")}</div>
-        <button class="btn" id="pg-ok">Salva la pagella</button>
-        <button class="btn vuoto" id="pg-salta">Salta ${esc(x.nome.split(" ")[0])}</button>`;
-      attivaScelte(vista);
-      const salva = async (v) => {
-        try { await rpc("salva_pagella", { p_codice: x.codice, p_giocatore: x.id, v }); i++; mostra(); scrollTo(0, 0); }
-        catch (er) { avviso(errore(er), true); }
-      };
-      $("#pg-ok").onclick = () => {
-        const v = {};
-        $$(".domanda", vista).forEach((d) => { const b = $("button[aria-pressed=true]", d); if (b) v[d.dataset.k] = +b.dataset.v; });
-        if (!Object.keys(v).length) return avviso("Dai almeno un voto, oppure salta", true);
-        salva(v);
-      };
-      $("#pg-salta").onclick = () => salva(null);
-    };
     if (!lista.length) {
-      vista.innerHTML = `<p class="occhiello">Pagelle</p><h1>Nessuna<br><em>pagella da dare.</em></h1>
+      vista.innerHTML = `<h1>Nessuna<br><em>pagella da dare.</em></h1>
         <p class="sotto">Dopo ogni partita confermata puoi votare, in modo anonimo, i giocatori iscritti con cui hai giocato (entro 3 giorni).</p><a class="btn" href="#/">Torna alle partite</a>`;
       return;
     }
-    mostra();
+    // una schermata per partita
+    const partite = [];
+    lista.forEach((x) => { let q = partite.find((y) => y.codice === x.codice); if (!q) partite.push((q = { codice: x.codice, data: x.data, mvp: x.mvp, voti: [] })); q.voti.push(x); });
+    let i = 0;
+    const mostra = async () => {
+      if (i >= partite.length) {
+        vista.innerHTML = `<h1>Fatto,<br><em>grazie!</em></h1>
+          <p class="sotto">I voti restano anonimi: nessuno saprà chi li ha dati. Il migliore in campo e le medie compaiono nella partita quando hanno votato tutti, o dopo 3 giorni.</p>
+          <a class="btn" href="#/">Torna alle partite</a>`;
+        return;
+      }
+      const q = partite[i];
+      const pa = q.mvp === false ? await rpc("vedi_partita", { p_codice: q.codice }).catch(() => null) : null;
+      const altri = pa ? pa.posti.filter((x) => !x.io) : [];
+      vista.innerHTML = `<p class="contesto">${partite.length > 1 ? `Partita ${i + 1} di ${partite.length} · ` : ""}${dataIt(q.data)}</p>
+        <h1>Com'è andata<br><em>in campo?</em></h1>
+        <p class="sotto">Un tocco per giocatore. <b>È anonimo</b>: nessuno saprà cosa hai votato, si vedono solo le medie.</p>
+        <div class="pg-bonus">${ic("medal")}<span><b>+10 XP</b> se voti la partita, <b>+5 XP</b> per ogni giocatore di cui voti le skill</span></div>
+        ${q.voti.map((x) => `<div class="scheda pg-voto" data-g="${x.id}">
+          <div class="pg-chi">${avatar(x.nome, x.foto)}<div><b>${esc(x.nome)}</b><small>${x.compagno ? "Il tuo compagno" : "Avversario"}</small></div></div>
+          <div class="scelte giudizi">${GIUDIZI.map(([n, t]) => `<button type="button" data-v="${n}" aria-pressed="false">${t}</button>`).join("")}</div>
+          <details class="pg-dettagli"><summary>Vota anche le skill <span class="pg-xp">+5 XP</span></summary>
+            <p class="nota">Facoltativo. Da 1 (da migliorare) a 5 (fortissimo), rispetto ai giocatori del vostro livello. Il bonus arriva con almeno 4 skill su 6.</p>
+            ${SKILL.map(([k, t, d]) => `<div class="domanda" data-k="${k}"><div class="dom-t"><b>${t}</b><small>${d}</small></div>
+              <div class="scelte scelte-5">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-v="${n}">${n}</button>`).join("")}</div></div>`).join("")}
+          </details></div>`).join("")}
+        ${altri.length ? `<div class="scheda migliore-scegli"><h2>${ic("crown")} Il migliore in campo</h2><p class="nota">Chi ha giocato meglio, anche tra gli avversari?</p>
+          <div class="scelte mvp">${altri.map((x) => `<button type="button" data-v="${x.id}" aria-pressed="false">${avatar(x.nome, x.foto)}<span>${esc(x.nome.split(/\s+/)[0])}</span></button>`).join("")}</div></div>` : ""}
+        <button class="btn" id="pg-ok">Salva</button>
+        <button class="btn vuoto" id="pg-salta">Salta questa partita</button>`;
+      attivaScelte(vista);
+      $$(".giudizi button").forEach((b) => b.addEventListener("click", () => vibra(8)));
+      // XP che prenderai: +10 la partita, +5 per giocatore con almeno 4 skill
+      const contaXp = () => {
+        const voti = $$(".pg-voto", vista), skillOk = (c) => $$(".domanda button[aria-pressed=true]", c).length >= 4;
+        const votata = voti.some((c) => $("button[aria-pressed=true]", c)) || $(".mvp button[aria-pressed=true]", vista);
+        voti.forEach((c) => { const t = $(".pg-xp", c); if (t) t.classList.toggle("ok", skillOk(c)); });
+        return (votata ? 10 : 0) + 5 * voti.filter(skillOk).length;
+      };
+      const aggiornaXp = () => { const n = contaXp(); $("#pg-ok").innerHTML = n ? `Salva <em class="pg-ok-xp">+${n} XP</em>` : "Salva"; };
+      vista.addEventListener("click", (e) => { if (e.target.closest(".scelte")) setTimeout(aggiornaXp, 0); });
+      const prossima = () => { i++; scrollTo(0, 0); mostra(); };
+      $("#pg-ok").onclick = async () => {
+        const voti = $$(".pg-voto", vista).map((c) => {
+          const v = {}, gb = $(".giudizi button[aria-pressed=true]", c);
+          if (gb) v.g = +gb.dataset.v;
+          $$(".domanda", c).forEach((d) => { const b = $("button[aria-pressed=true]", d); if (b) v[d.dataset.k] = +b.dataset.v; });
+          return [c.dataset.g, Object.keys(v).length ? v : null];
+        });
+        const mvp = $(".mvp button[aria-pressed=true]", vista);
+        if (!voti.some(([, v]) => v) && !mvp) return avviso("Tocca almeno un giudizio, oppure salta la partita", true);
+        const b = $("#pg-ok"); b.disabled = true;
+        try {
+          for (const [g, v] of voti) await rpc("salva_pagella", { p_codice: q.codice, p_giocatore: g, v });
+          if (mvp) await rpc("salva_migliore", { p_codice: q.codice, p_giocatore: mvp.dataset.v });
+          const xp = contaXp();
+          vibra(); if (xp) avviso(`+${xp} XP per le pagelle, grazie!`); prossima();
+        } catch (er) { b.disabled = false; avviso(errore(er), true); }
+      };
+      $("#pg-salta").onclick = async () => {
+        try { for (const x of q.voti) await rpc("salva_pagella", { p_codice: q.codice, p_giocatore: x.id, v: null }); prossima(); }
+        catch (er) { avviso(errore(er), true); }
+      };
+    };
+    await mostra();
   }
 
   // ---------- obiettivi ----------
@@ -1411,7 +2004,7 @@
     const liv = Math.round(g.livello), fa = FASCE.find(([da, a]) => liv < a);
     const prossimo = fa ? `<div class="ob-liv"><div class="riga fra"><span>Prossima fascia: <b>${fa[2]}</b> (${fa[1]})</span><span class="nota">mancano ${fa[1] - liv}</span></div>${barra(Math.max(0, liv - fa[0]), fa[1] - fa[0])}</div>` : "";
     return `<div class="scheda obiettivi">
-      <div class="riga fra"><h2>Obiettivi della settimana</h2><span class="serie-fuoco${serie ? "" : " spenta"}" title="Settimane di fila con almeno una partita">🔥 ${serie}</span></div>
+      <div class="riga fra"><h2>Obiettivi della settimana</h2><span class="serie-fuoco${serie ? "" : " spenta"}" title="Settimane di fila con almeno una partita">${ic("flame")} ${serie}</span></div>
       <p class="nota">${fatti === 3 ? "Tutti completati: grande settimana! 🎉" : `${fatti} su 3 completati · si rinnovano lunedì`} · contano le partite confermate</p>
       ${avviso}
       ${gradoHTML(ob.xp)}
@@ -1425,7 +2018,7 @@
   }
 
   async function condividiSettimana(ob, social) {
-    try { await Promise.all([document.fonts.load('900 italic 100px "Barlow Condensed"'), document.fonts.load('800 italic 40px "Barlow Condensed"')]); } catch (e) {}
+    await window.caricaFontCard();
     const img = (src, cross) => new Promise((r) => { if (!src) return r(null); const im = new Image(); if (cross) im.crossOrigin = "anonymous"; im.onload = () => r(im); im.onerror = () => r(null); im.src = src; });
     const [logo, foto] = await Promise.all([img("img/icona-192.png"), img(IO.giocatore.foto, true)]);
     const cv = window.disegnaSettimana(ob, { logo, foto, nome: IO.giocatore.nome });
@@ -1445,15 +2038,21 @@
     const b = $("#n-notifiche"); b.hidden = !count; b.textContent = count > 9 ? "9+" : count || "";
   }
   async function vNotifiche() {
-    const { data, error } = await sb.from("notifiche").select("*").order("creata", { ascending: false }).limit(50);
+    const { data, error } = await sb.from("notifiche").select("*").order("creata", { ascending: false }).limit(60);
     if (error) throw error;
-    const ico = { da_confermare: "⏳", confermata: "✅", contestata: "⚠️", badge: "🏆", amico: "🤝", pagella: "📝", pagelle_complete: "🗳️" };
+    const ico = { da_confermare: "check", confermata: "trend", contestata: "bang", badge: "trophy", amico: "users", pagella: "note", pagelle_complete: "vote", segnalazione: "shield", limite: "chart", migliore: "crown", riepilogo: "chart" };
+    const pulisci = (t) => t.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "").replace(/\s+([:.,!?])/g, "$1").trim();
     const quando = (t) => { const m = Math.round((Date.now() - new Date(t)) / 60000); return m < 60 ? Math.max(1, m) + " min fa" : m < 1440 ? Math.round(m / 60) + " ore fa" : dataIt(t.slice(0, 10)); };
-    vista.innerHTML = `<p class="occhiello">Avvisi</p><h1>Notifiche</h1>
-      ${data.length ? `<div class="notifiche">${data.map((n) => `<a class="notifica${n.letta ? "" : " nuova"}" href="${esc(n.link || "#/")}"><span>${ico[n.tipo] || "🔔"}</span><div><p>${esc(n.testo)}</p><small>${quando(n.creata)}</small></div></a>`).join("")}</div>`
-        : `<div class="scheda"><p>Ancora niente. Qui trovi le partite da confermare, i punti presi e i traguardi sbloccati.</p></div>`}`;
+    const oggiI = new Date(); oggiI.setHours(0, 0, 0, 0);
+    const gruppo = (t) => { const d = new Date(t); return d >= oggiI ? "Oggi" : d >= oggiI - 6 * 864e5 ? "Questa settimana" : "Prima"; };
+    const gruppi = [];
+    data.forEach((n) => { const g = gruppo(n.creata); let x = gruppi.find((y) => y[0] === g); if (!x) gruppi.push((x = [g, []])); x[1].push(n); });
+    vista.innerHTML = `<h1>Notifiche</h1>
+      ${data.length ? gruppi.map(([g, l]) => `<div class="sez"><h2>${g}</h2></div><div class="notifiche">${l.map((n) => `<a class="notifica${n.letta ? "" : " nuova"}" href="${esc(n.link || "#/")}"><span>${ic(ico[n.tipo] || "bell")}</span><div><p>${esc(pulisci(n.testo))}</p><small>${quando(n.creata)}</small></div></a>`).join("")}</div>`).join("")
+        : `<div class="scheda"><p>Ancora niente. Qui trovi le partite da confermare, i punti presi, le pagelle ricevute e i traguardi sbloccati.</p></div>`}`;
     if (data.some((n) => !n.letta)) { await rpc("segna_lette"); $("#n-notifiche").hidden = true; }
   }
+
 
   // ---------- Wrapped del mese ----------
   async function vWrapped(mese) {
@@ -1485,7 +2084,7 @@
     $$("[data-img]").forEach((b) => (b.onclick = () => condividiWrapped(w, nm, dl, b.dataset.social)));
   }
   async function condividiWrapped(w, nm, dl, social) {
-    try { await Promise.all([document.fonts.load('900 italic 100px "Barlow Condensed"'), document.fonts.load('800 italic 40px "Barlow Condensed"')]); } catch (e) {}
+    await window.caricaFontCard();
     const img = (src, cross) => new Promise((r) => { if (!src) return r(null); const im = new Image(); if (cross) im.crossOrigin = "anonymous"; im.onload = () => r(im); im.onerror = () => r(null); im.src = src; });
     const [logo, foto] = await Promise.all([img("img/icona-192.png"), img(w.foto, true)]);
     const cv = window.disegnaWrapped(w, { logo, foto, mese: nm, dl, giorno: GIORNI[w.giorno] });
@@ -1511,11 +2110,21 @@
 
   // ---------- rubrica amici ----------
   async function vAmici() {
-    const [lista, cod, inv] = await Promise.all([rpc("rubrica"), rpc("mio_codice_amico"), rpc("miei_invitati").catch(() => [])]);
+    const [lista, cod, inv, { data: giri }] = await Promise.all([rpc("rubrica"), rpc("mio_codice_amico"), rpc("miei_invitati").catch(() => []), sb.from("giri").select("id,nome").order("nome")]);
     const testo = "Segniamo le nostre partite di padel su Tabellino: livello, statistiche e chi vince di più. Aggiungimi qui 👉";
+    const iscr = lista.filter((x) => !x.ospite), noi = [{ id: IO.giocatore.id, nome: IO.profilo.nome, foto: IO.giocatore.foto, liv: Math.round(IO.giocatore.livello), calib: IO.giocatore.partite_livello < 5, io: true },
+      ...iscr.map((x) => ({ id: x.id, nome: x.nome, foto: x.foto, liv: x.liv, calib: (x.partite_livello || 0) < 5 }))].sort((a, b) => b.liv - a.liv);
+    const mioPos = noi.findIndex((x) => x.io);
+    const rigaCl = (x, i) => `<a class="cl-riga${x.io ? " io" : ""}" href="#/profilo${x.io ? "" : "/" + x.id}"><span class="cl-n">${i + 1}</span>${avatar(x.nome, x.foto)}<b>${esc(x.io ? "Tu" : x.nome)}</b><i>${x.liv}${x.calib ? "<small>provv.</small>" : ""}</i></a>`;
     vista.innerHTML = `
-      <p class="occhiello">Amici</p>
-      <h1>La tua<br><em>rubrica.</em></h1>
+      <h1>Amici</h1>
+      ${noi.length > 1 ? `<section class="scheda classifica-amici"><div class="riga fra"><h2>Classifica</h2><span class="nota">sei ${mioPos + 1}° su ${noi.length}</span></div>
+        <div class="cl-lista" id="cl-lista">${noi.slice(0, 5).map(rigaCl).join("")}${mioPos >= 5 ? `<div class="cl-sep"></div>${rigaCl(noi[mioPos], mioPos)}` : ""}</div>
+        ${noi.length > 5 ? `<button type="button" class="btn vuoto piccolo" id="cl-tutti">Vedi tutti (${noi.length})</button>` : ""}
+        ${noi.some((x) => x.calib) ? `<p class="nota">«provv.» = livello provvisorio: si assesta dopo 5 partite.</p>` : ""}</section>` : ""}
+      <section class="scheda giri-box"><div class="riga fra"><h2>I tuoi giri</h2><a class="btn vuoto piccolo" href="#/giri">${giri && giri.length ? "Gestisci" : "Crea un giro"}</a></div>
+        ${giri && giri.length ? `<div class="lista-giri">${giri.map((g) => `<a class="voce" href="#/giro/${g.id}"><b>${esc(g.nome)}</b>${ic("arrow")}</a>`).join("")}</div>` : `<p class="nota">Il gruppo con cui giochi di solito: classifica del mese e partite di tutti in un posto solo.</p>`}</section>
+      <h2 class="sez-tit">Rubrica</h2>
       <p class="sotto">Chi hai incontrato in partita c'è già. Con la stella metti i preferiti: li trovi per primi quando segni una partita.</p>
       <div class="scheda"><h2>Invita un amico · +25 XP</h2><p class="nota">Chi apre il tuo link entra nella tua rubrica, e tu nella sua. Se è nuovo su Tabellino, alla sua prima partita prendete <b>25 XP a testa</b>.</p>${tastiCondividi(testo, linkAmico(cod), false, "Invia l'invito")}
         ${inv.length ? `<h3 class="inv-tit">Chi hai portato (${inv.length})</h3>${inv.map((x) => `<div class="riga inv">${avatar(x.nome, x.foto, "")}<a href="#/profilo/${x.id}">${esc(x.nome)}</a><span class="nota">${x.ha_giocato ? "✅ +25 XP" : "⏳ aspetta la prima partita"}</span></div>`).join("")}` : ""}</div>
@@ -1523,13 +2132,14 @@
       <div class="lista" id="lista-amici"></div>
       <div id="iscritti"></div>
       <form class="scheda" id="f-ospite"><label class="campo">Aggiungi chi non usa ancora l'app<input type="text" name="nome" maxlength="40" required placeholder="Nome e cognome"></label><button class="btn vuoto" type="submit">Aggiungi alla rubrica</button></form>`;
+    const clt = $("#cl-tutti"); if (clt) clt.onclick = () => { $("#cl-lista").innerHTML = noi.map(rigaCl).join(""); clt.remove(); };
     const disegna = () => {
       const q = $("#cerca").value.trim().toLowerCase(), l = lista.filter((x) => x.nome.toLowerCase().includes(q));
       $("#lista-amici").innerHTML = l.length ? l.map((x) => `<div class="amico">${avatar(x.nome, x.foto, "medio")}
           <a href="#/profilo/${x.id}" class="chi"><b>${esc(x.nome)}</b><small>${x.ospite ? "non ancora iscritto" : x.livello ? "livello " + x.livello : "in calibrazione"}${x.n ? ` · ${x.n} ${x.n === 1 ? "partita" : "partite"} insieme` : ""}</small></a>
           ${x.ospite ? `<button type="button" class="invita-wa" data-invita="${x.id}" aria-label="Invita ${esc(x.nome)} su WhatsApp">${logo("whatsapp")}</button>` : ""}
-          <button type="button" class="stella" data-stella="${x.id}" aria-pressed="${x.preferito}" aria-label="Preferito">★</button>
-          <button type="button" class="togli" data-togli="${x.id}" aria-label="Togli dalla rubrica">✕</button></div>`).join("")
+          <button type="button" class="stella" data-stella="${x.id}" aria-pressed="${x.preferito}" aria-label="Preferito"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></button>
+          <button type="button" class="togli" data-togli="${x.id}" aria-label="Togli dalla rubrica"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`).join("")
         : `<p class="vuoto-msg">${q.length >= 2 ? "Nessuno in rubrica con questo nome." : lista.length ? "Nessuno con questo nome." : "La rubrica è vuota: cerca i tuoi amici qui sopra, invitali o segna una partita."}</p>`;
       $("#iscritti").innerHTML = q.length >= 2 ? `<p class="nota">Cerco su Tabellino…</p>` : "";
       cercaIscritti(q, (r) => {
@@ -1555,7 +2165,7 @@
       const x = lista.find((y) => y.id === (st || tg).dataset[st ? "stella" : "togli"]);
       try {
         if (st) { x.preferito = !x.preferito; await rpc("imposta_amico", { p_giocatore: x.id, p_preferito: x.preferito }); disegna(); }
-        else { if (!confirm(`Togliere ${x.nome} dalla rubrica?`)) return; await rpc("imposta_amico", { p_giocatore: x.id, p_nascosto: true }); lista.splice(lista.indexOf(x), 1); disegna(); }
+        else { if (!(await chiedi({ titolo: `Togliere ${x.nome} dalla rubrica?`, testo: "Le partite giocate insieme restano. Tornerà in rubrica se giocate di nuovo.", ok: "Togli", pericolo: true }))) return; await rpc("imposta_amico", { p_giocatore: x.id, p_nascosto: true }); lista.splice(lista.indexOf(x), 1); disegna(); }
       } catch (er) { avviso(errore(er), true); }
     };
     $("#f-ospite").onsubmit = async (e) => {
@@ -1616,7 +2226,7 @@
       <div class="scheda">
         <p class="nota">Sei entrato come ${esc(IO.user.email)}</p>
         <button class="btn vuoto" id="esporta">Scarica i miei dati</button>
-        <a class="btn vuoto" href="#/guida">📖 Come funziona Tabellino</a>
+        <a class="btn vuoto" href="#/guida">${ic("book")} Come funziona Tabellino</a>
         <button class="btn vuoto" id="esci">Esci</button>
         <button class="btn rosso" id="cancella">Cancella il mio account</button>
         <a class="btn vuoto" id="admin-link" href="#/admin" hidden>Segnalazioni (amministratore)</a>
@@ -1624,7 +2234,7 @@
         <p class="nota">Cancellando l'account le partite restano per gli altri, ma al posto del tuo nome compare «Giocatore uscito». <a href="https://quintoincampo.it/privacy.html" target="_blank" rel="noopener">Privacy</a></p>
       </div>
       ${bloccoPush()}
-      ${TEL && !INSTALLATA ? `<a class="wr-invito installa-invito" href="#/installa"><span>📲</span><div><b>Metti Tabellino sulla Home</b><small>Come un'app vera, senza rifare il codice</small></div><i>›</i></a>` : ""}
+      ${TEL && !INSTALLATA ? `<a class="wr-invito installa-invito" href="#/installa"><span>${ic("phone")}</span><div><b>Metti Tabellino sulla Home</b><small>Come un'app vera, senza rifare il codice</small></div><i>${ic("arrow")}</i></a>` : ""}
       <p class="nota">Tabellino è un'app di <a href="https://quintoincampo.it" target="_blank" rel="noopener">Quinto in Campo</a> · versione ${esc(VERSIONE)}</p>`;
     attivaBloccoPush();
     attivaScelte(vista);
@@ -1642,7 +2252,7 @@
     $("#esci").onclick = async () => { await sb.auth.signOut(); IO = null; vai("#/"); };
     rpc("sono_admin").then((x) => { if (x && $("#admin-link")) { $("#admin-link").hidden = false; $("#numeri-link").hidden = false; } }).catch(() => {});
     $("#cancella").onclick = async () => {
-      if (!confirm("Vuoi davvero cancellare il tuo account?\n\nCancelliamo email, foto, livello, XP, traguardi, le pagelle che hai ricevuto e il contatto per le email. Le partite restano per gli altri con «Giocatore uscito» al posto del tuo nome.\n\nNon si può annullare.")) return;
+      if (!(await chiedi({ titolo: "Cancellare il tuo account?", testo: "Cancelliamo email, foto, livello, XP, traguardi, le pagelle che hai ricevuto e il contatto per le email. Le partite restano per gli altri con «Giocatore uscito» al posto del tuo nome.<br><b>Non si può annullare.</b>", ok: "Cancella l'account", pericolo: true }))) return;
       try {
         const { data: f } = await sb.storage.from("foto").list(IO.user.id);
         if (f && f.length) await sb.storage.from("foto").remove(f.map((x) => IO.user.id + "/" + x.name));

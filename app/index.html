@@ -8,17 +8,19 @@
 <meta property="og:title" content="Tabellino · by Quinto in Campo">
 <meta property="og:description" content="Le partite di padel con i tuoi amici: risultati, livello e statistiche.">
 <meta property="og:image" content="https://quintoincampo.it/app/img/icona-512.png">
-<meta name="theme-color" content="#071026">
+<meta name="theme-color" content="#1747C6">
 <!-- il manifest lo aggiunge app.js, ma NON su iPhone: lì l'icona sulla Home deve aprire l'indirizzo col codice "ponte" -->
 <link rel="icon" href="img/icona-192.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tabellino">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="stylesheet" href="app.css?v=32">
+<link rel="preload" href="font/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css?v=37">
 </head>
 <body>
 <header class="testata">
+  <button type="button" class="indietro" id="indietro" aria-label="Indietro" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5.5 8.5 12l6.5 6.5"/></svg></button>
   <a class="marchio" href="./"><img src="img/icona-192.png" alt="" width="32" height="32"><span>Tabellino<small>by Quinto in Campo</small></span></a>
   <div class="azioni-testa">
   <a class="ingranaggio campanella" id="campanella" href="#/notifiche" aria-label="Notifiche" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><b id="n-notifiche" hidden></b></a>
@@ -26,16 +28,17 @@
   </div>
 </header>
 <nav class="menu" id="menu" hidden aria-label="Sezioni">
-  <a href="#/" data-v="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16v18H4zM4 12h16M12 7v10"/></svg><span>Partite</span></a>
-  <a href="#/amici" data-v="amici"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 3.5a4 4 0 0 1 0 7.5M22 21c0-3-1.5-5-4-5.7"/></svg><span>Amici</span></a>
-  <a href="#/profilo" data-v="profilo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM4 21c0-4.5 3.6-7 8-7s8 2.5 8 7"/></svg><span>Profilo</span></a>
-  <a href="#/giri" data-v="giri"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H3a4 4 0 0 0 4 4M17 6h4a4 4 0 0 1-4 4"/></svg><span>Giri</span></a>
+  <a href="#/" data-v="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.2 12 3.5l8.5 6.7V20a.5.5 0 0 1-.5.5h-5v-6h-6v6H4a.5.5 0 0 1-.5-.5z"/></svg><span>Partite</span></a>
+  <a href="#/amici" data-v="amici"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20c0-3.6 2.9-5.8 6.5-5.8s6.5 2.2 6.5 5.8M16 4.6a3.6 3.6 0 0 1 0 6.8M21.5 20c0-2.7-1.3-4.6-3.6-5.4"/></svg><span>Amici</span></a>
+  <a href="#/nuova" data-v="nuova" class="palla" aria-label="Segna una nuova partita"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></i><span>Nuova partita</span></a>
+  <a href="#/impara" data-v="impara"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="m10 9 5 3-5 3z"/></svg><span>Impara</span></a>
+  <a href="#/profilo" data-v="profilo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20.5c0-4.3 3.6-6.8 8-6.8s8 2.5 8 6.8"/></svg><span>Profilo</span></a>
 </nav>
 <main id="vista" class="vista" aria-live="polite"><p class="carico">Un attimo…</p></main>
 <div class="avviso" id="avviso" role="status" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=1"></script>
-<script src="card.js?v=15"></script>
-<script src="app.js?v=36"></script>
+<script src="card.js?v=37"></script>
+<script src="app.js?v=37"></script>
 </body>
 </html>

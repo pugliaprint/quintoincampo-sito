@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Galleria immagini · Tabellino</title>
-<link rel="stylesheet" href="app.css?v=22">
+<link rel="stylesheet" href="app.css">
 <style>
   body{padding:16px;max-width:1200px;margin:0 auto}
   h1{margin:8px 0 4px} .sez{margin:28px 0 8px}
@@ -19,11 +19,23 @@
 <h1>Galleria <em>immagini</em></h1>
 <p class="sotto">Tutte le immagini che Tabellino crea per le storie, con dati di esempio. Tocca un'immagine per aprirla grande.</p>
 <div id="g"></div>
-<script src="card.js?v=15"></script>
+<script src="config.js"></script>
+<script src="card.js"></script>
 <script>
 (async function () {
-  try { await Promise.all([document.fonts.load('900 italic 100px "Barlow Condensed"'), document.fonts.load('800 italic 40px "Barlow Condensed"')]); } catch (e) {}
-  const logo = await new Promise((r) => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = "img/icona-192.png"; });
+  await window.caricaFontCard();
+  const img = (src) => new Promise((r) => { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => r(im); im.onerror = () => r(null); im.src = src; });
+  // ?foto=URL per provare le immagini con una foto profilo vera
+  let fq = new URLSearchParams(location.search).get("foto");
+  // senza ?foto: la foto profilo di chi è entrato nell'app su questo indirizzo
+  if (!fq) try {
+    const k = Object.keys(localStorage).find((x) => /^sb-.*-auth-token$/.test(x)), ses = k && JSON.parse(localStorage.getItem(k));
+    if (ses && ses.access_token) {
+      const r = await fetch(`${TAB.SUPABASE_URL}/rest/v1/giocatori?select=foto&profilo_id=eq.${ses.user.id}`, { headers: { apikey: TAB.SUPABASE_KEY, Authorization: "Bearer " + ses.access_token } });
+      const d = await r.json(); fq = d && d[0] && d[0].foto;
+    }
+  } catch (e) {}
+  const logo = await img("img/icona-192.png"), foto = await img(fq || "img/_prova-foto.jpg");
   const OVR = (l) => Math.max(40, Math.min(99, Math.round(40 + ((l - 700) / 800) * 59)));
   const out = document.getElementById("g");
   const sezione = (titolo, voci) => {
@@ -40,19 +52,29 @@
   ]);
   const att = { mentalita: 71, rimonta: 84, dominio: 66, costanza: 78, intesa: 70, esperienza: 52 };
   const sk = (v, f) => ({ ret: { v: v[0], fonte: f }, fon: { v: v[1], fonte: f }, sma: { v: v[2], fonte: f }, dif: { v: v[3], fonte: f }, tat: { v: v[4], fonte: f }, ten: { v: v[5], fonte: f } });
-  const carta = (liv, sp, fonte) => {
-    const a = { giocatore: { nome: "Marco Rossi", livello: liv, partite_livello: 8, lato: "destra" }, attributi: att, skill: sk([82, 71, 66, 77, 74, 85], fonte || "voti"), speciale: sp };
-    return disegnaCarta(a, { logo, ovr: OVR(liv), tema: temaCarta(OVR(liv), sp) });
+  const stat = { partite: 23, vinte: 15 };
+  const carta = (liv, sp, fonte, conFoto) => {
+    const a = { giocatore: { nome: "Marco Rossi", livello: liv, partite_livello: 8, lato: "destra" }, attributi: att, skill: sk([82, 71, 66, 77, 74, 85], fonte || "voti"), speciale: sp, stat, mvp: 4 };
+    return disegnaCarta(a, { logo, foto: conFoto ? foto : null, fascia: liv >= 1168 ? "Avanzato" : liv >= 1033 ? "Intermedio alto" : "Intermedio", tema: temaCarta(OVR(liv), sp) });
   };
-  const cartaCalib = (() => { const a = { giocatore: { nome: "Marco Rossi", livello: 1034, partite_livello: 2, lato: "destra" }, attributi: att, skill: sk([62, 62, 54, 68, 74, 62], "questionario"), speciale: null };
-    return disegnaCarta(a, { logo, ovr: OVR(1034), calib: true, tema: temaCarta(OVR(1034), null, true) }); })();
+  const cartaCalib = (() => { const a = { giocatore: { nome: "Marco Rossi", livello: 1034, partite_livello: 2, lato: "destra" }, attributi: att, skill: sk([62, 62, 54, 68, 74, 62], "questionario"), speciale: null, stat: { partite: 2, vinte: 1 }, mvp: 0 };
+    return disegnaCarta(a, { logo, calib: true, fascia: "Intermedio alto · 2 partite su 5", tema: temaCarta(OVR(1034), null, true) }); })();
   sezione("Carta giocatore", [
-    [cartaCalib, "In calibrazione (prime 5 partite)"],
-    [carta(900), "Bronzo (voto sotto 65)"], [carta(1034, null, "questionario"), "Argento, skill ancora stimate"], [carta(1200), "Oro (voto da 75)"],
-    [carta(1034, { tipo: "in_forma", sotto: "5 vittorie di fila" }), "Speciale: In forma"],
+    [carta(1200, null, null, true), "Oro con foto"], [cartaCalib, "In calibrazione (prime 5 partite)"],
+    [carta(900), "Bronzo"], [carta(1100, null, "questionario", true), "Argento, skill ancora stimate"], [carta(1200), "Oro senza foto"],
+    [carta(1034, { tipo: "in_forma", sotto: "5 vittorie di fila" }, null, true), "Speciale: In forma"],
     [carta(1034, { tipo: "top_giro", sotto: "Primo a novembre · Giovedì sera" }), "Speciale: Top del giro"],
-    [carta(1034, { tipo: "rimonta", sotto: "Vinta dopo aver perso il primo set" }), "Speciale: Rimonta"],
+    [carta(1034, { tipo: "rimonta", sotto: "Vinta dopo aver perso il primo set" }, null, true), "Speciale: Rimonta"],
   ]);
+  const io = { giocatore: { nome: "Christian Lotano", livello: 1019, partite_livello: 2, lato: "entrambi" }, attributi: att, skill: sk([62, 62, 54, 68, 74, 62], "questionario") };
+  const lui = { giocatore: { nome: "Marco Rossi", livello: 1180, partite_livello: 12, lato: "destra" }, attributi: att, skill: sk([82, 71, 66, 77, 74, 85], "voti") };
+  const tm = (x) => temaCarta(OVR(x.giocatore.livello), null, x.giocatore.partite_livello < 5);
+  sezione("Sfida tra carte", [
+    [disegnaSfida(io, lui, { contro: { partite: 5, vinte_a: 2, vinte_b: 3, pari: 0 }, insieme: { partite: 3, vinte: 2 } }, { logo, fotoIo: foto, temaIo: tm(io), temaLui: tm(lui) }), "Con testa a testa"],
+    [disegnaSfida(lui, io, { contro: { partite: 0 }, insieme: { partite: 0 } }, { logo, fotoLui: foto, temaIo: tm(lui), temaLui: tm(io) }), "Mai sfidati"],
+  ]);
+  const gruppo = await img("img/_prova-gruppo.jpg");
+  if (gruppo) sezione("Partita con la foto", [[disegnaCard({ data: "2026-12-02", circolo: "Padel Club", vincitore: "A", set: [[6, 4], [3, 6], [7, 6, 7, 5]], posti, migliore: { id: "x", nome: "Luca Bianchi", voti: 3 } }, { logo, gruppo }), "Selfie in campo"]]);
   sezione("Resoconto del mese", [[disegnaWrapped({ nome: "Marco Rossi", partite: 12, vinte: 8, miglior_serie: 4, set_vinti: 19, set_persi: 11,
     compagno: { nome: "Luca Bianchi", v: 6, n: 8 }, bestia_nera: { nome: "Paolo Verdi", p: 3 }, circolo: "Padel Club" }, { logo, mese: "novembre", dl: 42, giorno: "giovedì" }), "Wrapped di novembre"]]);
   sezione("Settimana perfetta", [[disegnaSettimana({ settimana: [{ xp: 30, titolo: "Gioca 2 partite" }, { xp: 40, titolo: "Vinci un set al tie-break" }, { xp: 30, titolo: "Gioca con un compagno nuovo" }],
