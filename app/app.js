@@ -45,6 +45,29 @@
   const TEL = IOS || ANDROID;
   const INSTALLATA = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true || !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
   const IN_APP = /FBAN|FBAV|Instagram|Line\/|TikTok|musical_ly|Snapchat/i.test(UA);
+  // app degli store (Capacitor): la WebView di Android non ha la condivisione di file e non scarica i blob,
+  // quindi navigator.share passa dal menu di sistema nativo (plugin Share + Filesystem)
+  const NATIVA = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  if (NATIVA && window.Capacitor.Plugins && window.Capacitor.Plugins.Share) {
+    const { Share, Filesystem } = window.Capacitor.Plugins;
+    const base64 = (f) => new Promise((r, x) => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(",")[1]); fr.onerror = x; fr.readAsDataURL(f); });
+    navigator.canShare = () => true;
+    navigator.share = async (d) => {
+      try {
+        const files = [];
+        if (d.files && d.files.length && Filesystem) {
+          for (const f of d.files) {
+            const w = await Filesystem.writeFile({ path: f.name, data: await base64(f), directory: "CACHE" });
+            files.push(w.uri);
+          }
+        }
+        await Share.share({ text: d.text || undefined, url: d.url || undefined, files: files.length ? files : undefined, dialogTitle: "Condividi" });
+      } catch (e) {
+        const m = String((e && e.message) || e);
+        const er = new Error(m); if (/cancel|annull/i.test(m)) er.name = "AbortError"; throw er;
+      }
+    };
+  }
   const PUSH_OK = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
   const VERSIONE = (($('script[src*="app.js"]') || {}).src || "").replace(/.*v=/, "");
   let promptInstalla = null;
@@ -367,6 +390,7 @@
   const IG_WEB = "https://www.instagram.com/quintoincampo/";
   function apriInstagram() {
     memo.set("segui_fatto", "1");
+    if (NATIVA) { location.href = IG_WEB; return; }
     if (ANDROID) { location.href = "intent://instagram.com/_u/quintoincampo/#Intent;package=com.instagram.android;scheme=https;S.browser_fallback_url=" + encodeURIComponent(IG_WEB) + ";end"; return; }
     if (IOS) {
       let via = false; const nascosta = () => { via = true; };
@@ -478,6 +502,7 @@
         <div class="campo-mini" aria-hidden="true">${[[17, 31, "Tu", 1], [17, 69, "Luca"], [83, 31, "Marco"], [83, 69, "Gio"]].map(([l, t, n, io]) => `<span class="pos${io ? " io" : ""}" style="left:${l}%;top:${t}%"><span class="avatar">${n[0]}</span><b>${n}</b></span>`).join("")}</div>
       </section>
       <div id="google-box" hidden><button class="btn google" id="google" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.2-2.1 3.5-5.1 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 7.9-2.9l-3.9-3a7.2 7.2 0 0 1-10.8-3.8h-4v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.2 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.2 6.6l4 3.1A7.2 7.2 0 0 1 12 4.8z"/></svg>Entra con Google</button>
+        ${NATIVA && IOS ? `<button class="btn apple" id="apple" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.5 2-3.7 2.1-3.8-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.9-1.7 0-3.3 1-4.2 2.5-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8s2 .8 3.3.8c1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.8-1.1-2.8-4.1zM14 5.2c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.1.1 2.3-.6 3-1.5z"/></svg>Entra con Apple</button>` : ""}
         <p class="oppure">oppure con l'email</p></div>
       <form class="scheda" id="f-email">
         <label class="campo">La tua email<input type="email" name="email" autocomplete="email" required placeholder="nome@esempio.it" value="${esc(memo.get("email") || "")}"></label>
@@ -494,9 +519,11 @@
     let email = "";
     googleAttivo().then((ok) => { if (ok && location.hostname !== "127.0.0.1" && $("#google-box")) $("#google-box").hidden = false; });
     $("#google").onclick = async () => {
+      if (NATIVA) return entraNativo("google");
       const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: C.APP_URL } });
       if (error) avviso(errore(error), true);
     };
+    if ($("#apple")) $("#apple").onclick = () => entraNativo("apple");
     $("#f-email").onsubmit = async (e) => {
       e.preventDefault();
       email = e.target.email.value.trim().toLowerCase();
@@ -1145,7 +1172,7 @@
   // TikTok resta col menu di sistema: lì TikTok riceve già l'immagine.
   const APRI_APP = { instagram: "intent://story-camera#Intent;scheme=instagram;package=com.instagram.android;end" };
   async function versoSocial(blob, file, social, fatto) {
-    if (!APRI_APP[social] || IN_APP) return false;
+    if (!APRI_APP[social] || IN_APP || NATIVA) return false;
     const nomeApp = "Instagram";
     if (ANDROID) {
       const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
@@ -1363,10 +1390,16 @@
       ${mio ? `<a class="wr-invito" href="#/wrapped/${meseChiave(new Date())}"><span>${ic("gift")}</span><div><b>Il tuo mese su Tabellino</b><small>Il Wrapped di ${meseNome(meseChiave(new Date()))} e dei mesi passati</small></div><i>${ic("arrow")}</i></a>` : ""}
       </div>
       ${mio ? consiglioQIC(sk) : ""}
-      ${!mio && IO && IO.profilo ? tastoSegnala({ giocatore: gi.id }) : ""}
+      ${!mio && IO && IO.profilo ? `<div class="riga-segnala">${tastoSegnala({ giocatore: gi.id })}${!gi.ospite ? `<button type="button" class="link-segnala" id="blocca">⊘ Blocca</button>` : ""}</div>` : ""}
       ${mio ? `<a class="btn vuoto" href="#/impostazioni">Impostazioni</a>` : ""}`;
     $$("[data-img]").forEach((b) => (b.onclick = () => condividiCarta(a, b.dataset.social)));
     attivaTilt($(".carta-ombra.cv"));
+    const bl = $("#blocca");
+    if (bl) bl.onclick = async () => {
+      const nome = esc(gi.nome.split(/\s+/)[0]);
+      if (!(await chiedi({ titolo: `Bloccare ${nome}?`, testo: `Sparisce dalla tua rubrica e dalla ricerca, e non potrà più trovarti, aggiungerti alla rubrica o metterti in una partita nuova. Non gli diciamo niente.<br>Le partite già giocate restano. Puoi sbloccarlo dalle Impostazioni.`, ok: "Blocca", pericolo: true }))) return;
+      try { await rpc("blocca", { p_giocatore: gi.id }); avviso(`${gi.nome.split(/\s+/)[0]} è bloccato`); vai("#/amici"); } catch (er) { avviso(errore(er), true); }
+    };
     const sf = $("#sfida-carte"); if (sf) sf.onclick = (e) => { e.preventDefault(); condividiSfida(a, gi.id); };
     if (mio) {
       const T = window.temaCarta(OVR(a.giocatore.livello), a.speciale, a.giocatore.partite_livello < 5), prima = memo.get("carta_tema");
@@ -1863,6 +1896,7 @@
         <p><b>Impara</b>: nella barra in basso trovi i video e le guide di Quinto in Campo. In cima ci sono quelli scelti per te, in base alla skill più bassa delle tue pagelle.</p>`],
       ["privacy", "lock", "Segnalazioni e privacy", `
         <p>Nome offensivo, foto non adatta o partita inventata? Usa <b>Segnala</b> sul profilo o sulla partita: arriva solo a noi.</p>
+        <p>Qualcuno ti dà fastidio? Dal suo profilo tocca <b>Blocca</b>: sparisce dalla tua rubrica e non può più trovarti né metterti nelle partite nuove. Lo sblocchi dalle Impostazioni.</p>
         <p>Dalle Impostazioni puoi <b>scaricare i tuoi dati</b> o <b>cancellare l'account</b> in ogni momento. Tutto il resto è nell'<a href="https://quintoincampo.it/privacy.html" target="_blank" rel="noopener">informativa privacy</a>.</p>`],
     ];
     vista.innerHTML = `<p class="contesto"><a href="#/impara">‹ Impara</a></p><h1>Come funziona<br><em>Tabellino.</em></h1>
@@ -2249,6 +2283,44 @@
     };
   }
 
+  // ---------- accesso nell'app degli store ----------
+  // Google: dentro una WebView Google rifiuta l'accesso, quindi si apre la pagina di Google nel browser di sistema
+  // (Browser) e si torna nell'app con tabellino://login (schema registrato in Android e iOS).
+  // Apple (solo iPhone, obbligatorio se c'è Google): finestra nativa di Apple, poi il token va a Supabase.
+  async function entraNativo(chi) {
+    const P = window.Capacitor.Plugins;
+    try {
+      if (chi === "apple") {
+        const crudo = [...crypto.getRandomValues(new Uint8Array(16))].map((x) => x.toString(16).padStart(2, "0")).join("");
+        const h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(crudo)))].map((x) => x.toString(16).padStart(2, "0")).join("");
+        const r = await P.SignInWithApple.authorize({ clientId: "it.quintoincampo.tabellino", redirectURI: C.APP_URL, scopes: "email name", nonce: h });
+        const { error } = await sb.auth.signInWithIdToken({ provider: "apple", token: r.response.identityToken, nonce: crudo });
+        if (error) throw error;
+        await carica(); mostra(); return;
+      }
+      const { data, error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: "tabellino://login", skipBrowserRedirect: true } });
+      if (error) throw error;
+      await P.Browser.open({ url: data.url, presentationStyle: "popover" });
+    } catch (er) {
+      if (/cancel|annull|1001/i.test(String((er && er.message) || er))) return;
+      avviso(errore(er), true);
+    }
+  }
+  if (NATIVA && window.Capacitor.Plugins.App) {
+    window.Capacitor.Plugins.App.addListener("appUrlOpen", async ({ url }) => {
+      if (!url || !url.startsWith("tabellino://login")) return;
+      try { await window.Capacitor.Plugins.Browser.close(); } catch (e) {}
+      try {
+        const u = new URL(url.replace("tabellino://", "https://x/"));
+        const f = new URLSearchParams(u.hash.slice(1)), q = u.searchParams;
+        if (q.get("code")) { const { error } = await sb.auth.exchangeCodeForSession(q.get("code")); if (error) throw error; }
+        else if (f.get("access_token")) { const { error } = await sb.auth.setSession({ access_token: f.get("access_token"), refresh_token: f.get("refresh_token") }); if (error) throw error; }
+        else throw new Error(f.get("error_description") || q.get("error_description") || "Accesso non riuscito");
+        await carica(); mostra();
+      } catch (er) { avviso(errore(er), true); }
+    });
+  }
+
   // ---------- impostazioni ----------
   function vImpostazioni() {
     vista.innerHTML = `
@@ -2265,6 +2337,7 @@
         <a class="btn vuoto" id="numeri-link" href="#/numeri" hidden>I numeri di Tabellino (amministratore)</a>
         <p class="nota">Cancellando l'account le partite restano per gli altri, ma al posto del tuo nome compare «Giocatore uscito». <a href="https://quintoincampo.it/privacy.html" target="_blank" rel="noopener">Privacy</a></p>
       </div>
+      <div class="scheda" id="bloccati" hidden><h2>Giocatori bloccati</h2><div class="lista" id="bloccati-lista"></div></div>
       ${bloccoPush()}
       ${TEL && !INSTALLATA ? `<a class="wr-invito installa-invito" href="#/installa"><span>${ic("phone")}</span><div><b>Metti Tabellino sulla Home</b><small>Come un'app vera, senza rifare il codice</small></div><i>${ic("arrow")}</i></a>` : ""}
       <p class="nota">Tabellino è un'app di <a href="https://quintoincampo.it" target="_blank" rel="noopener">Quinto in Campo</a> · versione ${esc(VERSIONE)}</p>`;
@@ -2278,10 +2351,19 @@
     $("#esporta").onclick = async () => {
       try {
         const d = await rpc("esporta_dati");
-        const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: "application/json" })); a.download = "tabellino-i-miei-dati.json"; a.click();
+        const blob = new Blob([JSON.stringify(d, null, 2)], { type: "application/json" });
+        if (NATIVA) { try { await navigator.share({ files: [new File([blob], "tabellino-i-miei-dati.json", { type: "application/json" })] }); } catch (e) {} return; }
+        const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "tabellino-i-miei-dati.json"; a.click();
       } catch (er) { avviso(errore(er), true); }
     };
     $("#esci").onclick = async () => { await sb.auth.signOut(); IO = null; vai("#/"); };
+    const disegnaBloccati = () => rpc("miei_bloccati").then((l) => {
+      const box = $("#bloccati"); if (!box) return;
+      box.hidden = !l || !l.length; if (box.hidden) return;
+      $("#bloccati-lista").innerHTML = l.map((x) => `<div class="voce"><b>${esc(x.nome)}</b><button type="button" class="btn vuoto piccolo" data-sblocca="${x.id}">Sblocca</button></div>`).join("");
+      $$("[data-sblocca]").forEach((b) => (b.onclick = async () => { try { await rpc("sblocca", { p_giocatore: b.dataset.sblocca }); avviso("Sbloccato"); disegnaBloccati(); } catch (er) { avviso(errore(er), true); } }));
+    }).catch(() => {});
+    disegnaBloccati();
     rpc("sono_admin").then((x) => { if (x && $("#admin-link")) { $("#admin-link").hidden = false; $("#numeri-link").hidden = false; } }).catch(() => {});
     $("#cancella").onclick = async () => {
       if (!(await chiedi({ titolo: "Cancellare il tuo account?", testo: "Cancelliamo email, foto, livello, XP, traguardi, le pagelle che hai ricevuto e il contatto per le email. Le partite restano per gli altri con «Giocatore uscito» al posto del tuo nome.<br><b>Non si può annullare.</b>", ok: "Cancella l'account", pericolo: true }))) return;

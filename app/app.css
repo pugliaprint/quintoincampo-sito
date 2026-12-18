@@ -976,3 +976,26 @@ body.con-indietro .marchio small{display:none}
 .si-tasti{grid-column:1/-1;display:flex;gap:8px}.si-tasti .btn{flex:1;margin:0}
 @media (prefers-reduced-motion:reduce){.segui-invito{transition:none}}
 .sq-altri a:last-child svg{fill:none;stroke:currentColor;stroke-width:1.8}
+.riga-segnala{display:flex;justify-content:center;gap:22px;flex-wrap:wrap}.riga-segnala .link-segnala{margin:14px 0 0}
+#bloccati .voce{display:flex;align-items:center;justify-content:space-between;gap:10px}
+
+/* ---------- barra in basso fluttuante "a vetro" (18/12/26) ---------- */
+:root{--vetro-menu:rgba(255,255,255,.58);--vetro-bordo:rgba(255,255,255,.75);--vetro-ombra:rgba(11,27,77,.22);--menu-attivo:rgba(23,71,198,.11)}
+@media (prefers-color-scheme:dark){:root{--vetro-menu:rgba(22,33,74,.55);--vetro-bordo:rgba(255,255,255,.14);--vetro-ombra:rgba(0,0,0,.5);--menu-attivo:rgba(255,255,255,.12)}}
+.menu{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;padding:6px;border-radius:999px;align-items:center;
+  background:var(--vetro-menu);backdrop-filter:saturate(1.9) blur(22px);-webkit-backdrop-filter:saturate(1.9) blur(22px);
+  border:1px solid var(--vetro-bordo);border-top:1px solid var(--vetro-bordo);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(255,255,255,.12),0 12px 32px -10px var(--vetro-ombra),0 2px 8px -2px var(--vetro-ombra)}
+.menu a{position:relative;padding:8px 2px 6px;border-radius:999px;z-index:0}
+.menu a:not(.palla)::before{content:"";position:absolute;inset:0 2px;border-radius:999px;background:var(--menu-attivo);opacity:0;transform:scale(.7);transition:opacity .2s,transform .3s var(--esce);z-index:-1}
+.menu a.attivo:not(.palla)::before{opacity:1;transform:none}
+.menu a.palla i{width:54px;height:54px;margin-top:-22px;box-shadow:0 0 0 4px rgba(255,255,255,.55),0 10px 22px -6px rgba(23,71,198,.6)}
+.menu a.palla i::before,.menu a.palla i::after{width:54px;height:54px}
+.menu a.palla i::before{left:-36px}.menu a.palla i::after{left:36px}
+@media (prefers-color-scheme:dark){.menu a.palla i{box-shadow:0 0 0 4px rgba(255,255,255,.12),0 10px 22px -6px rgba(0,0,0,.6)}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.menu{background:var(--vetro)}}
+body.con-menu .vista{padding-bottom:calc(130px + env(safe-area-inset-bottom))}
+:root{--menu-spento:#46557F}@media (prefers-color-scheme:dark){:root{--menu-spento:#B8C3E6}}
+.menu a:not(.attivo){color:var(--menu-spento)}
+.btn.apple{display:flex;align-items:center;justify-content:center;gap:10px;background:#000;color:#fff;border:1.5px solid #000;box-shadow:none;margin-top:10px}.btn.apple svg{width:20px;height:20px}
+@media (prefers-color-scheme:dark){.btn.apple{background:#fff;color:#000;border-color:#fff}}
