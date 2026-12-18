@@ -363,6 +363,37 @@
   const usciti = (d) => { const ora = new Date(); return d.video.filter((v) => !v.quando || new Date(v.quando.replace(" ", "T") + ":00") <= ora).reverse(); };
   const visti = () => new Set(JSON.parse(memo.get("visti") || "[]"));
   const NOMI_SK = { ret: "il gioco a rete", fon: "il gioco da fondo", sma: "lo smash", dif: "la difesa", tat: "la tattica", ten: "la testa" };
+  // Instagram: apre direttamente l'app sul nostro profilo (lì basta un tocco su «Segui»), se non c'è il sito
+  const IG_WEB = "https://www.instagram.com/quintoincampo/";
+  function apriInstagram() {
+    memo.set("segui_fatto", "1");
+    if (ANDROID) { location.href = "intent://instagram.com/_u/quintoincampo/#Intent;package=com.instagram.android;scheme=https;S.browser_fallback_url=" + encodeURIComponent(IG_WEB) + ";end"; return; }
+    if (IOS) {
+      let via = false; const nascosta = () => { via = true; };
+      document.addEventListener("visibilitychange", nascosta, { once: true });
+      location.href = "instagram://user?username=quintoincampo";
+      setTimeout(() => { document.removeEventListener("visibilitychange", nascosta); if (!via && !document.hidden) window.open(IG_WEB, "_blank", "noopener"); }, 1200);
+      return;
+    }
+    window.open(IG_WEB, "_blank", "noopener");
+  }
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-instagram]"); if (!b) return; e.preventDefault(); apriInstagram(); });
+  const tastoIG = (t, cl) => `<a class="btn ${cl || ""} btn-ig" href="${IG_WEB}" data-instagram rel="noopener">${logo("instagram")}<span>${t || "Seguici su Instagram"}</span></a>`;
+  // invito a seguirci nei momenti giusti: dopo un video, dopo le pagelle, dopo una condivisione
+  function invitoSegui(testo) {
+    if (memo.get("segui_fatto") || $(".segui-invito") || $(".foglio:not([hidden])")) return;
+    const ultimo = +memo.get("segui_visto") || 0;
+    if (Date.now() - ultimo < 4 * 864e5) return;
+    memo.set("segui_visto", String(Date.now()));
+    const d = document.createElement("div"); d.className = "segui-invito"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Segui Quinto in Campo");
+    d.innerHTML = `<img src="img/qic-logo.png" alt="" width="48" height="48"><div class="si-t"><b>${testo}</b><small>Ogni giorno un errore da circolo spiegato in 15 secondi.</small></div>
+      <div class="si-tasti">${tastoIG("Seguici", "piccolo")}<button type="button" class="btn vuoto piccolo" data-si-no>Non ora</button></div>`;
+    document.body.appendChild(d);
+    requestAnimationFrame(() => d.classList.add("su"));
+    const via = () => { d.classList.remove("su"); setTimeout(() => d.remove(), 300); };
+    d.addEventListener("click", (e) => { if (e.target.closest("[data-si-no]") || e.target.closest("[data-instagram]")) via(); });
+  }
+
   function rigaVideo(v, vs) {
     return `<button type="button" class="video${vs.has(v.yt) ? " visto" : ""}" data-yt="${v.yt}"><span class="video-img"><img src="https://i.ytimg.com/vi/${v.yt}/hqdefault.jpg" alt="" loading="lazy" width="480" height="360"><i>${ic("play")}</i></span>
       <span class="video-t"><b>${esc(v.titolo)}</b><small>${esc(IMPARA.categorie[v.cat])}${vs.has(v.yt) ? " · visto" : ""}</small></span></button>`;
@@ -373,9 +404,9 @@
     f.innerHTML = `<div class="foglio-box"><div class="riga fra"><h2>${esc(v.titolo)}</h2><button type="button" class="foglio-x" data-chiudi-video aria-label="Chiudi">✕</button></div>
       <div class="video-player"><iframe src="https://www.youtube-nocookie.com/embed/${v.yt}?autoplay=1&playsinline=1&rel=0" title="${esc(v.titolo)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
       ${v.guida ? `<a class="btn vuoto" href="${v.guida}" target="_blank" rel="noopener">${ic("book")} Leggi la guida sul sito</a>` : ""}
-      <a class="btn vuoto" href="https://www.instagram.com/quintoincampo/" target="_blank" rel="noopener">Ogni giorno un video nuovo: segui Quinto in Campo</a></div>`;
+      ${tastoIG("Ogni giorno un video nuovo: seguici")}</div>`;
     document.body.appendChild(f); document.body.classList.add("foglio-aperto");
-    const chiudi = () => { f.remove(); if (!$(".foglio:not([hidden])")) document.body.classList.remove("foglio-aperto"); const b = $(`.video[data-yt="${v.yt}"]`); if (b) { b.classList.add("visto"); } };
+    const chiudi = () => { f.remove(); if (!$(".foglio:not([hidden])")) document.body.classList.remove("foglio-aperto"); const b = $(`.video[data-yt="${v.yt}"]`); if (b) { b.classList.add("visto"); } setTimeout(() => invitoSegui("Ti è piaciuto? Ne esce uno nuovo ogni giorno"), 400); };
     f.addEventListener("click", (e) => { if (e.target === f || e.target.closest("[data-chiudi-video]")) chiudi(); });
   }
   async function vImpara() {
@@ -392,6 +423,9 @@
     vista.innerHTML = `
       <h1>Impara</h1>
       <p class="sotto">I video e le guide di Quinto in Campo: tattica, regole e colpi spiegati in pochi secondi.</p>
+      <section class="segui-qic"><div class="sq-testa"><img src="img/qic-logo.png" alt="" width="56" height="56"><div><b>Quinto in Campo</b><small>@quintoincampo · un video nuovo ogni giorno</small></div></div>
+        ${tastoIG("Seguici su Instagram")}
+        <div class="sq-altri"><a href="https://www.tiktok.com/@quintoincampo" target="_blank" rel="noopener">${logo("tiktok")} TikTok</a><a href="https://www.youtube.com/@quintoincampo" target="_blank" rel="noopener">${ic("play")} YouTube</a></div></section>
       ${perTe.length ? `<section class="scheda per-te"><div class="riga fra"><h2>Per te</h2><span class="nota">${vs.size ? `${tutti.filter((v) => vs.has(v.yt)).length} di ${tutti.length} visti` : ""}</span></div><p class="per-te-perche">${perche}</p>
         <div class="video-lista">${perTe.map((v) => rigaVideo(v, vs)).join("")}</div></section>` : ""}
       <div class="filtri" role="tablist">${[["tutti", "Tutti"], ...Object.entries(d.categorie)].map(([c, t]) => `<button type="button" role="tab" data-cat="${c}" aria-selected="${c === "tutti"}">${t}</button>`).join("")}</div>
@@ -399,10 +433,7 @@
       <div class="sez"><h2>Le guide</h2></div>
       <div class="lista">${d.guide.map(([t, u]) => `<a class="voce" href="${u}" target="_blank" rel="noopener"><b>${esc(t)}</b>${ic("arrow")}</a>`).join("")}</div>
       <a class="wr-invito" href="#/guida"><span>${ic("book")}</span><div><b>Come funziona Tabellino</b><small>Livello, XP, carta, pagelle, giri: tutte le risposte</small></div><i>${ic("arrow")}</i></a>
-      <div class="segui"><span class="nota">Ogni giorno un video nuovo</span><div class="riga">
-        <a class="btn vuoto piccolo" href="https://www.instagram.com/quintoincampo/" target="_blank" rel="noopener">Instagram</a>
-        <a class="btn vuoto piccolo" href="https://www.tiktok.com/@quintoincampo" target="_blank" rel="noopener">TikTok</a>
-        <a class="btn vuoto piccolo" href="https://www.youtube.com/@quintoincampo" target="_blank" rel="noopener">YouTube</a></div></div>`;
+`;
     const disegna = () => { const l = tutti.filter((v) => cat === "tutti" || v.cat === cat); $("#video-tutti").innerHTML = l.map((v) => rigaVideo(v, visti())).join("") || `<p class="vuoto-msg">Nessun video qui per ora.</p>`; };
     disegna();
     $$(".filtri button").forEach((b) => (b.onclick = () => { cat = b.dataset.cat; $$(".filtri button").forEach((x) => x.setAttribute("aria-selected", x === b)); disegna(); }));
@@ -1143,7 +1174,7 @@
     const file = new File([blob], "tabellino-" + p.codice + ".png", { type: "image/png" });
     if (await versoSocial(blob, file, social, () => xpCondivisione(xpCod, social))) return;
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], text: "Su Tabellino: " + linkPartita(p.codice) }); await xpCondivisione(xpCod, social); return; } catch (e) { if (e.name === "AbortError") return; }
+      try { await navigator.share({ files: [file], text: "Su Tabellino: " + linkPartita(p.codice) }); await xpCondivisione(xpCod, social); setTimeout(() => invitoSegui("Condivisa! Vuoi più consigli per vincere?"), 1500); return; } catch (e) { if (e.name === "AbortError") return; }
     }
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
     avviso("Immagine salvata: pubblicala nelle storie!");
@@ -1370,7 +1401,7 @@
     const file = new File([blob], "carta-tabellino.png", { type: "image/png" });
     if (await versoSocial(blob, file, social)) return;
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], text: "La mia carta Tabellino. E la tua quanto vale? " + C.APP_URL }); return; } catch (e) { if (e.name === "AbortError") return; }
+      try { await navigator.share({ files: [file], text: "La mia carta Tabellino. E la tua quanto vale? " + C.APP_URL }); setTimeout(() => invitoSegui("Carta condivisa! Vuoi farla salire?"), 1500); return; } catch (e) { if (e.name === "AbortError") return; }
     }
     const l = document.createElement("a"); l.href = URL.createObjectURL(blob); l.download = file.name; l.click();
     avviso("Carta salvata: pubblicala nelle storie!");
@@ -1934,6 +1965,7 @@
         vista.innerHTML = `<h1>Fatto,<br><em>grazie!</em></h1>
           <p class="sotto">I voti restano anonimi: nessuno saprà chi li ha dati. Il migliore in campo e le medie compaiono nella partita quando hanno votato tutti, o dopo 3 giorni.</p>
           <a class="btn" href="#/">Torna alle partite</a>`;
+        setTimeout(() => invitoSegui("Grazie dei voti! Vuoi migliorare anche tu?"), 1200);
         return;
       }
       const q = partite[i];

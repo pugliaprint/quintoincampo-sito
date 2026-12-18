@@ -956,3 +956,23 @@ body.con-indietro .marchio small{display:none}
 @media (prefers-reduced-motion:reduce){.rivela-giro .carta-ombra{animation:none}.cv .carta-scudo{transform:none}}
 .rivela{overflow-y:auto}
 .rivela-giro .carta-ombra{max-width:320px}
+
+/* Segui Quinto in Campo */
+.btn-ig{background:linear-gradient(90deg,#F58529,#DD2A7B 45%,#8134AF 75%,#515BD4);color:#fff;border:0;gap:10px}
+.btn-ig svg{width:22px;height:22px;fill:currentColor;flex:none}
+.btn-ig.piccolo svg{width:18px;height:18px}
+.segui-qic{display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:var(--raggio);background:var(--carta);box-shadow:var(--ombra)}
+.sq-testa{display:flex;align-items:center;gap:12px}
+.sq-testa img{width:56px;height:56px;border-radius:50%;flex:none;box-shadow:0 0 0 3px var(--carta),0 0 0 5px #DD2A7B}
+.sq-testa b{display:block;font-size:17px}.sq-testa small{display:block;color:var(--grigio);font-size:13.5px;margin-top:2px}
+.sq-altri{display:flex;justify-content:center;gap:22px}
+.sq-altri a{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:14px;color:var(--testo2,var(--grigio));text-decoration:none;min-height:36px}
+.sq-altri svg{width:18px;height:18px;fill:currentColor}
+.segui-invito{position:fixed;left:12px;right:12px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:60;max-width:520px;margin:0 auto;display:grid;grid-template-columns:48px 1fr;gap:10px 12px;align-items:center;
+  padding:14px;border-radius:20px;background:var(--carta);box-shadow:0 18px 40px -12px rgba(11,27,77,.45),0 0 0 1px var(--filo);transform:translateY(140%);opacity:0;transition:transform .35s var(--esce),opacity .25s}
+.segui-invito.su{transform:none;opacity:1}
+.segui-invito img{width:48px;height:48px;border-radius:50%}
+.si-t b{display:block;font-size:15px;line-height:1.25}.si-t small{display:block;color:var(--grigio);font-size:13px;margin-top:2px}
+.si-tasti{grid-column:1/-1;display:flex;gap:8px}.si-tasti .btn{flex:1;margin:0}
+@media (prefers-reduced-motion:reduce){.segui-invito{transition:none}}
+.sq-altri a:last-child svg{fill:none;stroke:currentColor;stroke-width:1.8}
