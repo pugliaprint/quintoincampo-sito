@@ -48,7 +48,7 @@
     g.fillStyle = "rgba(255,255,255,.03)"; for (let i = 0; i < 2400; i++) g.fillRect(rnd() * W, rnd() * H, 2, 2);
   }
   function testata(g, opt, destra) {
-    if (opt.logo) { g.save(); g.beginPath(); g.arc(112, 118, 42, 0, Math.PI * 2); g.clip(); g.drawImage(opt.logo, 70, 76, 84, 84); g.restore(); }
+    if (opt.logo) { g.save(); g.beginPath(); g.roundRect(70, 76, 84, 84, 19); g.clip(); g.drawImage(opt.logo, 70, 76, 84, 84); g.restore(); }
     scrivi(g, "Tabellino", 172, 128, 850, 54, BIANCO, "left", null, null, "semi-expanded");
     scrivi(g, "BY QUINTO IN CAMPO", 174, 162, 700, 24, PALLA, "left", null, null, "normal");
     if (destra) scrivi(g, destra, W - 70, 132, 650, 30, CHIARO, "right", 470, 20, "normal");
@@ -312,7 +312,7 @@
       scrivi(g, ruolo[0], lx, cy + 362, 900, 64, T.testo, "left", 300, 40, "normal");
       scrivi(g, ruolo[1], lx, cy + 398, 700, 24, T.sotto, "left", 300, 16, "normal");
     }
-    if (opt.logo) { g.save(); g.beginPath(); g.arc(lx + 34, cy + 462, 34, 0, Math.PI * 2); g.clip(); g.drawImage(opt.logo, lx, cy + 428, 68, 68); g.restore();
+    if (opt.logo) { g.save(); g.beginPath(); g.roundRect(lx, cy + 428, 68, 68, 15); g.clip(); g.drawImage(opt.logo, lx, cy + 428, 68, 68); g.restore();
       g.beginPath(); g.arc(lx + 34, cy + 462, 37, 0, Math.PI * 2); g.lineWidth = 3; g.strokeStyle = alfa(T.bordo, 0.9); g.stroke(); }
 
     // ---- nome su fascia metallica

@@ -10,18 +10,19 @@
 <meta property="og:image" content="https://quintoincampo.it/app/img/icona-512.png">
 <meta name="theme-color" content="#1747C6">
 <!-- il manifest lo aggiunge app.js, ma NON su iPhone: lì l'icona sulla Home deve aprire l'indirizzo col codice "ponte" -->
-<link rel="icon" href="img/icona-192.png">
+<link rel="icon" href="img/favicon-32.png" sizes="32x32">
+<link rel="icon" href="img/icona-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tabellino">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preload" href="font/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="app.css?v=38">
+<link rel="stylesheet" href="app.css?v=39">
 </head>
 <body>
 <header class="testata">
   <button type="button" class="indietro" id="indietro" aria-label="Indietro" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5.5 8.5 12l6.5 6.5"/></svg></button>
-  <a class="marchio" href="./"><img src="img/icona-192.png" alt="" width="32" height="32"><span>Tabellino<small>by Quinto in Campo</small></span></a>
+  <a class="marchio" href="./"><img src="img/marchio.png" alt="" width="32" height="32"><span>Tabellino<small>by Quinto in Campo</small></span></a>
   <div class="azioni-testa">
   <a class="ingranaggio campanella" id="campanella" href="#/notifiche" aria-label="Notifiche" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><b id="n-notifiche" hidden></b></a>
   <a class="ingranaggio" id="ingranaggio" href="#/impostazioni" aria-label="Impostazioni: foto, profilo, account" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
@@ -38,7 +39,7 @@
 <div class="avviso" id="avviso" role="status" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=1"></script>
-<script src="card.js?v=38"></script>
-<script src="app.js?v=38"></script>
+<script src="card.js?v=39"></script>
+<script src="app.js?v=39"></script>
 </body>
 </html>
