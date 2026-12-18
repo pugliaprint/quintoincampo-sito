@@ -68,7 +68,11 @@
       }
     };
   }
-  const PUSH_OK = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  const FM = NATIVA && window.Capacitor.Plugins && window.Capacitor.Plugins.FirebaseMessaging;
+  const PUSH_OK = !!FM || ("serviceWorker" in navigator && "PushManager" in window && "Notification" in window);
+  // permesso notifiche: nell'app degli store lo chiede Firebase (stato letto all'avvio), nel sito il browser
+  let PERM_NATIVO = "default";
+  const permessoPush = () => (FM ? PERM_NATIVO : window.Notification ? Notification.permission : "default");
   const VERSIONE = (($('script[src*="app.js"]') || {}).src || "").replace(/.*v=/, "");
   let promptInstalla = null;
   window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); promptInstalla = e; });
@@ -693,7 +697,7 @@
         <p><b>Vuoi migliorare partita dopo partita?</b> Una volta a settimana l'errore da circolo da evitare e le nostre guide. Niente spam, ti cancelli quando vuoi.</p>
         <button class="btn" id="consenso-si">Sì: mandatemi ogni tanto le guide e i consigli di Quinto in Campo</button>
         <button class="btn vuoto" id="consenso-no">No, grazie</button></div>` : ""}
-      ${INSTALLATA && PUSH_OK && Notification.permission === "default" && !memo.get("push_no") ? `<div class="scheda chiara" id="chiedi-push"><p><b>Attiva le notifiche</b><br>Ti avvisiamo quando un amico segna una partita con te, quando viene confermata e quando sblocchi un traguardo.</p>
+      ${INSTALLATA && PUSH_OK && permessoPush() === "default" && !memo.get("push_no") ? `<div class="scheda chiara" id="chiedi-push"><p><b>Attiva le notifiche</b><br>Ti avvisiamo quando un amico segna una partita con te, quando viene confermata e quando sblocchi un traguardo.</p>
         <button class="btn" id="push-si">Attiva le notifiche</button><button class="btn vuoto" id="push-no">Non ora</button></div>` : ""}
       ${attesa.length ? `<div class="sez"><h2>In attesa degli altri</h2></div><div class="lista">${attesa.map((p) => voce(p) + `<a class="sollecita" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Ho segnato la nostra partita del ${dataIt(p.data)} (${punteggio(p, mia(p))}). Me la confermi su Tabellino? Basta un tocco 👉 ${linkPartita(p.codice)}`)}">${logo("whatsapp")} Ricordaglielo su WhatsApp</a>`).join("")}</div><p class="nota">Basta che confermi un avversario. Dopo 48 ore la partita conta lo stesso.</p>` : ""}
       ${ultima ? `<div class="sez"><h2>Ultima partita</h2></div>
@@ -1679,6 +1683,13 @@
   // ---------- notifiche sul telefono ----------
   const b64 = (t) => { const p = "=".repeat((4 - (t.length % 4)) % 4), r = atob((t + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(r, (c) => c.charCodeAt(0)); };
   async function iscriviPush() {
+    if (FM) {
+      const { token } = await FM.getToken();
+      if (!token) throw new Error("Notifiche non disponibili, riprova più tardi");
+      memo.set("fcm", token);
+      await rpc("salva_push", { p_endpoint: "fcm:" + token, p_p256dh: "fcm", p_auth: "fcm" });
+      return;
+    }
     const reg = await navigator.serviceWorker.ready;
     let sub = await reg.pushManager.getSubscription();
     if (!sub) {
@@ -1691,18 +1702,25 @@
   }
   async function attivaPush() {
     if (!PUSH_OK) { avviso(IOS && !INSTALLATA ? "Prima metti Tabellino sulla Home, poi attiva le notifiche dall'app" : "Questo telefono non supporta le notifiche", true); return false; }
-    const perm = await Notification.requestPermission();
+    const perm = FM ? ((await FM.requestPermissions()).receive === "granted" ? "granted" : "denied") : await Notification.requestPermission();
+    if (FM) PERM_NATIVO = perm;
     if (perm !== "granted") { avviso("Notifiche non attivate: puoi cambiarlo dalle impostazioni del telefono", true); return false; }
     try { await iscriviPush(); avviso("Notifiche attive 🔔"); return true; } catch (e) { avviso(errore(e), true); return false; }
   }
   async function disattivaPush() {
+    if (FM) {
+      const t = memo.get("fcm");
+      if (t) { try { await rpc("togli_push", { p_endpoint: "fcm:" + t }); } catch (e) {} }
+      try { await FM.deleteToken(); } catch (e) {}
+      PERM_NATIVO = "default"; avviso("Notifiche spente"); return;
+    }
     const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
     if (sub) { try { await rpc("togli_push", { p_endpoint: sub.endpoint }); } catch (e) {} await sub.unsubscribe(); }
     avviso("Notifiche spente");
   }
   function bloccoPush() {
     if (!PUSH_OK) return IOS && !INSTALLATA ? `<div class="scheda"><h2>Notifiche sul telefono</h2><p class="nota">Su iPhone le notifiche arrivano solo se Tabellino è sulla Home. <a href="#/installa">Mettilo sulla Home</a></p></div>` : "";
-    const st = Notification.permission;
+    const st = permessoPush();
     return `<div class="scheda" id="blocco-push"><h2>Notifiche sul telefono</h2>
       ${st === "denied" ? `<p class="nota">Le hai bloccate: per riattivarle vai nelle impostazioni del telefono → Notifiche → Tabellino.</p>`
         : st === "granted" ? `<p class="nota">Attive: ti avvisiamo di partite da confermare, punti e traguardi.</p><button class="btn vuoto" id="push-off">Spegni le notifiche</button>`
@@ -2376,6 +2394,12 @@
 
   // ---------- avvio ----------
   (async function avvio() {
+    if (FM) {
+      // app degli store: tocco sulla notifica -> apre la pagina giusta; app aperta -> avviso in basso
+      FM.addListener("notificationActionPerformed", (e) => { const l = e && e.notification && e.notification.data && e.notification.data.link; if (l) location.hash = l.replace(/^#/, ""); });
+      FM.addListener("notificationReceived", (e) => { if (e && e.notification && e.notification.body) avviso(e.notification.body); });
+      try { const r = await FM.checkPermissions(); PERM_NATIVO = r.receive === "granted" ? "granted" : r.receive === "denied" ? "denied" : "default"; } catch (e) {}
+    }
     const q = new URLSearchParams(location.search);
     // ritorno da Google: i dati di accesso arrivano nell'indirizzo (#access_token=… oppure ?error=…)
     if (/access_token=|error_description=/.test(location.hash) || q.get("error_description")) {
@@ -2414,6 +2438,6 @@
     // iPhone nel browser: l'indirizzo porta sempre un codice "ponte" fresco, così l'icona aggiunta alla Home entra senza rifare il codice
     assicuraPonte();
     // notifiche già permesse: tengo aggiornato l'abbonamento di questo telefono
-    if (IO && IO.profilo && PUSH_OK && Notification.permission === "granted") iscriviPush().catch(() => {});
+    if (IO && IO.profilo && PUSH_OK && permessoPush() === "granted") iscriviPush().catch(() => {});
   })();
 })();
