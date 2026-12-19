@@ -1,6 +1,6 @@
 // Tabellino: service worker minimo. Serve a rendere l'app installabile e ad aprirla anche con rete lenta.
 // Pagine e file dell'app: prima la rete, se manca si usa la copia salvata. Supabase non passa mai dalla cache.
-const CACHE = "tabellino-v49";
+const CACHE = "tabellino-v50";
 const BASE = ["./", "index.html", "app.css?v=49", "app.js?v=49", "card.js?v=49", "config.js?v=1", "impara.json?v=1", "img/icona-192.png", "font/archivo-latin.woff2"];
 
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(BASE)).then(() => self.skipWaiting())); });

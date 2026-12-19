@@ -169,6 +169,9 @@
   // xpCod: codice partita, se condividere su Instagram/TikTok dà XP
   function tastiCondividi(testo, url, conImmagine, etichetta, xpCod) {
     const t = encodeURIComponent(testo), u = encodeURIComponent(url), tu = encodeURIComponent(testo + " " + url);
+    // app degli store: niente menu nostro, si apre subito il foglio di condivisione di iOS/Android
+    // con l'immagine vera (Storie Instagram, WhatsApp, TikTok…) o con testo e link
+    if (NATIVA) return `<button type="button" class="btn condividi-apri" ${conImmagine ? `data-img data-social="sistema"` : `data-nativo="${esc(testo)}" data-url="${esc(url)}"`}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>${etichetta || "Condividi"}</button>`;
     return `<button type="button" class="btn condividi-apri" data-apri-condividi><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>${etichetta || "Condividi"}</button>
     <div class="foglio" hidden role="dialog" aria-modal="true" aria-label="Condividi"><div class="foglio-box">
       <div class="riga fra"><h2>Condividi</h2><button type="button" class="foglio-x" data-chiudi aria-label="Chiudi">✕</button></div>
@@ -2597,7 +2600,20 @@
     }
   }
   if (NATIVA && window.Capacitor.Plugins.App) {
+    // link universali (iOS) e app link (Android): un link quintoincampo.it/app/… (QR del circolo, partita, invito)
+    // apre l'app; la pagina giusta si carica dentro, come nel sito
+    const apriLink = (url) => {
+      if (!/^https:\/\/(www\.)?quintoincampo\.it\/app\b/.test(url || "")) return false;
+      const u = new URL(url); u.hostname = "quintoincampo.it";
+      if (u.href !== location.href) location.replace(u.href);
+      return true;
+    };
+    window.Capacitor.Plugins.App.getLaunchUrl().then((r) => {
+      const url = r && r.url; if (!url || sessionStorage.getItem("link-aperto") === url) return;
+      sessionStorage.setItem("link-aperto", url); apriLink(url);
+    }).catch(() => {});
     window.Capacitor.Plugins.App.addListener("appUrlOpen", async ({ url }) => {
+      if (apriLink(url)) return;
       if (!url || !url.startsWith("tabellino://login")) return;
       try { await window.Capacitor.Plugins.Browser.close(); } catch (e) {}
       try {
