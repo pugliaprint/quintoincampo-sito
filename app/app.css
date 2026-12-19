@@ -1032,6 +1032,7 @@ body.con-menu .vista{padding-bottom:calc(130px + env(safe-area-inset-bottom))}
 .c-pos{color:#E4F542}
 .c-mia .nota{color:#C9D6FA}
 .c-classifica .voce{justify-content:flex-start}
+.c-classifica .voce::before{content:none;display:none}
 .c-classifica .nome{flex:1;min-width:0}
 .c-classifica .nome b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .c-classifica .nome small{color:var(--grigio)}
