@@ -1059,3 +1059,4 @@ body.con-menu .vista{padding-bottom:calc(130px + env(safe-area-inset-bottom))}
 .c-admin .nome{display:flex;align-items:center;gap:10px;min-width:0}
 .c-admin small{display:block;color:var(--grigio)}
 .c-app .riga{gap:8px;margin:8px 0}
+.c-consenso{font-size:15.5px;line-height:1.5;color:var(--inchiostro);padding:10px 12px;border-radius:12px;background:var(--tinta);border-left:4px solid var(--campo-t)}

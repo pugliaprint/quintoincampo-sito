@@ -1649,7 +1649,7 @@
         : c.altro ? `<div class="scheda"><p>Sei già nella classifica di <b>${esc(c.altro)}</b>. Per ora si può essere in un solo circolo: esci da lì (dalla sua pagina) per entrare qui.</p></div>`
         : `<div class="scheda c-patto"><p><b>Come funziona</b></p>
             <p>Segni le partite che giochi qui, un avversario le conferma e salgono i punti. Ogni mese una classifica nuova.</p>
-            <p class="nota">Entrando, il tuo <b>nome</b>, la tua <b>foto</b> e i <b>risultati delle partite del circolo</b> compaiono nella classifica pubblica del circolo, visibile agli altri iscritti e al gestore. La tua email e il tuo telefono non li vede nessuno. Puoi uscire quando vuoi.</p></div>
+            <p class="c-consenso">Entrando, il tuo <b>nome</b>, la tua <b>foto</b> e i <b>risultati delle partite del circolo</b> compaiono nella classifica pubblica del circolo, visibile agli altri iscritti e al gestore. La tua email e il tuo telefono non li vede nessuno. Puoi uscire quando vuoi.</p></div>
           <button class="btn" id="entra-c">${IO && IO.profilo ? "Entra nella classifica" : "Entra nella classifica: bastano 30 secondi"}</button>
           ${IO ? "" : `<p class="nota centro">Ti chiediamo solo come ti chiami e come entrare (Google, Apple o email). Niente da installare.</p>`}`}
       <a class="btn vuoto" href="#/">${IO ? "Torna a Tabellino" : "Cos'è Tabellino?"}</a>`;
