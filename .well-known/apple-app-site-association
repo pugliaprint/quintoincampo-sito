@@ -1,0 +1,10 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["F77BHP2C26.it.quintoincampo.tabellino"],
+        "components": [{ "/": "/app/*" }, { "/": "/app" }]
+      }
+    ]
+  }
+}
