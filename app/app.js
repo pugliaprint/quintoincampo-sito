@@ -102,6 +102,7 @@
     return pontePromessa;
   }
   const vai = (h) => { if (location.hash === h) mostra(); else location.hash = h; };
+  const REVISORI = ["revisione@quintoincampo.it"];
   const linkPartita = (cod) => C.APP_URL + "?p=" + cod;
   const linkGiro = (cod) => C.APP_URL + "?g=" + cod;
   const wa = (testo) => "https://wa.me/?text=" + encodeURIComponent(testo);
@@ -536,6 +537,10 @@
         <button class="btn" type="submit">Entra</button>
         <p class="nota">Non arriva? Guarda nella posta indesiderata. <a href="#" id="altra">Cambia email</a></p>
       </form>
+      <form id="f-pass" class="scheda" hidden>
+        <label class="campo">Password dell'account di revisione<input type="password" name="password" autocomplete="current-password" required></label>
+        <button class="btn" type="submit">Entra</button>
+      </form>
       <p class="nota">Entrando accetti i <a href="https://quintoincampo.it/termini.html" target="_blank" rel="noopener">termini di servizio</a> e l'<a href="https://quintoincampo.it/privacy.html" target="_blank" rel="noopener">informativa privacy</a>.</p>
       <p class="g-link"><a href="#/guida">${ic("book")} Come funziona Tabellino</a></p>`;
     let email = "";
@@ -549,6 +554,8 @@
     $("#f-email").onsubmit = async (e) => {
       e.preventDefault();
       email = e.target.email.value.trim().toLowerCase();
+      // account dei revisori di App Store e Google Play: non possono ricevere il codice, entrano con la password
+      if (REVISORI.includes(email)) { $("#f-email").hidden = true; $("#f-pass").hidden = false; $("#f-pass input").focus(); return; }
       const b = e.target.querySelector("button"); b.disabled = true;
       const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: C.APP_URL } });
       b.disabled = false;
@@ -556,6 +563,14 @@
       memo.set("email", email);
       $("#f-email").hidden = true; $("#f-codice").hidden = false; $("#f-codice input").focus();
       avviso("Codice inviato a " + email);
+    };
+    $("#f-pass").onsubmit = async (e) => {
+      e.preventDefault();
+      const b = e.target.querySelector("button"); b.disabled = true;
+      const { error } = await sb.auth.signInWithPassword({ email, password: e.target.password.value });
+      b.disabled = false;
+      if (error) return avviso("Password non corretta", true);
+      await carica(); mostra();
     };
     $("#altra").onclick = (e) => { e.preventDefault(); $("#f-codice").hidden = true; $("#f-email").hidden = false; };
     $("#f-codice").onsubmit = async (e) => {
