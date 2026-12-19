@@ -68,6 +68,20 @@
       }
     };
   }
+  // app degli store: guide, privacy, termini e pagine web si aprono DENTRO l'app (foglio con "Fine"),
+  // mentre WhatsApp, Telegram e i social restano alle loro app
+  if (NATIVA && window.Capacitor.Plugins && window.Capacitor.Plugins.Browser) {
+    const ESTERNI = /(^|\.)(wa\.me|whatsapp\.com|t\.me|instagram\.com|tiktok\.com|youtube\.com|youtu\.be|facebook\.com)$/i;
+    document.addEventListener("click", (e) => {
+      const a = e.target.closest("a[href^='http']");
+      if (!a || a.hasAttribute("data-instagram")) return;
+      let u; try { u = new URL(a.href); } catch (er) { return; }
+      if (u.origin === location.origin && u.pathname.startsWith("/app/")) return;
+      if (ESTERNI.test(u.hostname)) return;
+      e.preventDefault();
+      window.Capacitor.Plugins.Browser.open({ url: u.href, presentationStyle: "popover" }).catch(() => { location.href = u.href; });
+    }, true);
+  }
   const FM = NATIVA && window.Capacitor.Plugins && window.Capacitor.Plugins.FirebaseMessaging;
   const PUSH_OK = !!FM || ("serviceWorker" in navigator && "PushManager" in window && "Notification" in window);
   // permesso notifiche: nell'app degli store lo chiede Firebase (stato letto all'avvio), nel sito il browser
@@ -430,7 +444,7 @@
     const vs = visti(); vs.add(v.yt); memo.set("visti", JSON.stringify([...vs].slice(-300)));
     const f = document.createElement("div"); f.className = "foglio foglio-video"; f.setAttribute("role", "dialog"); f.setAttribute("aria-modal", "true"); f.setAttribute("aria-label", v.titolo);
     f.innerHTML = `<div class="foglio-box"><div class="riga fra"><h2>${esc(v.titolo)}</h2><button type="button" class="foglio-x" data-chiudi-video aria-label="Chiudi">✕</button></div>
-      <div class="video-player"><iframe src="https://www.youtube-nocookie.com/embed/${v.yt}?autoplay=1&playsinline=1&rel=0" title="${esc(v.titolo)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
+      <div class="video-player" style="background-image:url(https://i.ytimg.com/vi/${v.yt}/hqdefault.jpg)"><iframe src="https://www.youtube-nocookie.com/embed/${v.yt}?autoplay=1&playsinline=1&rel=0" title="${esc(v.titolo)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
       ${v.guida ? `<a class="btn vuoto" href="${v.guida}" target="_blank" rel="noopener">${ic("book")} Leggi la guida sul sito</a>` : ""}
       ${tastoIG("Ogni giorno un video nuovo: seguici")}</div>`;
     document.body.appendChild(f); document.body.classList.add("foglio-aperto");
@@ -451,9 +465,6 @@
     vista.innerHTML = `
       <h1>Impara</h1>
       <p class="sotto">I video e le guide di Quinto in Campo: tattica, regole e colpi spiegati in pochi secondi.</p>
-      <section class="segui-qic"><div class="sq-testa"><img src="img/qic-logo.png" alt="" width="56" height="56"><div><b>Quinto in Campo</b><small>@quintoincampo · un video nuovo ogni giorno</small></div></div>
-        ${tastoIG("Seguici su Instagram")}
-        <div class="sq-altri"><a href="https://www.tiktok.com/@quintoincampo" target="_blank" rel="noopener">${logo("tiktok")} TikTok</a><a href="https://www.youtube.com/@quintoincampo" target="_blank" rel="noopener">${ic("play")} YouTube</a></div></section>
       ${perTe.length ? `<section class="scheda per-te"><div class="riga fra"><h2>Per te</h2><span class="nota">${vs.size ? `${tutti.filter((v) => vs.has(v.yt)).length} di ${tutti.length} visti` : ""}</span></div><p class="per-te-perche">${perche}</p>
         <div class="video-lista">${perTe.map((v) => rigaVideo(v, vs)).join("")}</div></section>` : ""}
       <div class="filtri" role="tablist">${[["tutti", "Tutti"], ...Object.entries(d.categorie)].map(([c, t]) => `<button type="button" role="tab" data-cat="${c}" aria-selected="${c === "tutti"}">${t}</button>`).join("")}</div>
@@ -461,6 +472,9 @@
       <div class="sez"><h2>Le guide</h2></div>
       <div class="lista">${d.guide.map(([t, u]) => `<a class="voce" href="${u}" target="_blank" rel="noopener"><b>${esc(t)}</b>${ic("arrow")}</a>`).join("")}</div>
       <a class="wr-invito" href="#/guida"><span>${ic("book")}</span><div><b>Come funziona Tabellino</b><small>Livello, XP, carta, pagelle, giri: tutte le risposte</small></div><i>${ic("arrow")}</i></a>
+      <section class="segui-qic"><div class="sq-testa"><img src="img/qic-logo.png" alt="" width="56" height="56"><div><b>Quinto in Campo</b><small>@quintoincampo · un video nuovo ogni giorno</small></div></div>
+        ${tastoIG("Seguici su Instagram")}
+        <div class="sq-altri"><a href="https://www.tiktok.com/@quintoincampo" target="_blank" rel="noopener">${logo("tiktok")} TikTok</a><a href="https://www.youtube.com/@quintoincampo" target="_blank" rel="noopener">${ic("play")} YouTube</a></div></section>
 `;
     const disegna = () => { const l = tutti.filter((v) => cat === "tutti" || v.cat === cat); $("#video-tutti").innerHTML = l.map((v) => rigaVideo(v, visti())).join("") || `<p class="vuoto-msg">Nessun video qui per ora.</p>`; };
     disegna();
@@ -518,7 +532,7 @@
         <button class="btn" type="submit">Entra</button>
         <p class="nota">Non arriva? Guarda nella posta indesiderata. <a href="#" id="altra">Cambia email</a></p>
       </form>
-      <p class="nota">Entrando accetti l'<a href="https://quintoincampo.it/privacy.html" target="_blank" rel="noopener">informativa privacy</a>.</p>
+      <p class="nota">Entrando accetti i <a href="https://quintoincampo.it/termini.html" target="_blank" rel="noopener">termini di servizio</a> e l'<a href="https://quintoincampo.it/privacy.html" target="_blank" rel="noopener">informativa privacy</a>.</p>
       <p class="g-link"><a href="#/guida">${ic("book")} Come funziona Tabellino</a></p>`;
     let email = "";
     googleAttivo().then((ok) => { if (ok && location.hostname !== "127.0.0.1" && $("#google-box")) $("#google-box").hidden = false; });
@@ -804,7 +818,7 @@
         ${giri && giri.length ? `<label class="campo">Giro<select id="giro"><option value="">Nessuno</option>${giri.map((g) => `<option value="${g.id}"${base && base.giro && base.giro.id === g.id ? " selected" : ""}>${esc(g.nome)}</option>`).join("")}</select></label>` : ""}
       </div>
       ${pm ? `<a class="btn vuoto" href="#/p/${pm.codice}">Annulla, lascia com'era</a>` : `<a class="btn vuoto" href="#/">Annulla</a>`}
-      <div class="fisso"><button class="btn" id="salva">${pm ? "Salva le modifiche" : "Salva e manda agli altri"}</button></div>`;
+      <div class="fisso"><p class="mancano" id="mancano" aria-live="polite"></p><button class="btn" id="salva">${pm ? "Salva le modifiche" : "Salva e manda agli altri"}</button></div>`;
 
     const _iscrittiTrovati = {};
     const info = (x) => {
@@ -830,7 +844,7 @@
       }).join("");
       $("#schiera-aiuto").textContent = sposta ? "Tocca dove spostarlo" : attivo ? "Tocca un posto per cambiarlo" : "Tutti in campo";
       disegnaScegli();
-      aggiornaPronostico();
+      aggiornaPronostico(); aggiornaMancano();
     }
     function disegnaScegli() {
       const box = $("#scegli");
@@ -907,6 +921,26 @@
       scegli(g ? { id: g.id } : { nome: n });
     });
 
+    // tie-break incoerente: messaggio, altrimenti stringa vuota
+    function tbStorto(s) {
+      if (!tieBreak(s) || s[2] == null || s[3] == null) return "";
+      const [a, b] = [s[2], s[3]], vinto = s[0] > s[1];
+      if (vinto !== (a > b)) return `Il set l'ha vinto ${vinto ? "la vostra coppia" : "l'altra coppia"}: anche il tie-break deve essere ${vinto ? "vostro" : "loro"}`;
+      if (Math.max(a, b) < 7 || Math.abs(a - b) < 2 || (Math.max(a, b) > 7 && Math.abs(a - b) !== 2)) return "Il tie-break si vince a 7 con 2 punti di scarto (ai vantaggi: 8-6, 9-7…)";
+      return "";
+    }
+    // cosa manca per salvare, scritto sopra il tasto
+    function aggiornaMancano() {
+      const el = $("#mancano"); if (!el) return;
+      const sel = giocatori(), m = [];
+      if (!sel.compagno) m.push("il compagno");
+      if (!sel.a1 || !sel.a2) m.push(!sel.a1 && !sel.a2 ? "2 avversari" : "1 avversario");
+      if (!sets.some((s) => s[0] || s[1])) m.push("il punteggio");
+      else if (sets.some((s) => tbStorto(s))) m.push("un tie-break corretto");
+      el.textContent = m.length ? "Mancano: " + m.join(", ") : "";
+      el.hidden = !m.length;
+      $("#salva").classList.toggle("incompleto", m.length > 0);
+    }
     const giocatori = () => {
       const m = mioPosto(), comp = m === "A_sinistra" ? "A_destra" : "A_sinistra";
       return { compagno: posto[comp], a1: posto.B_destra, a2: posto.B_sinistra, lato: latoNome(m) };
@@ -969,8 +1003,10 @@
       const V = [[6, 0], [6, 1], [6, 2], [6, 3], [6, 4], [7, 5], [7, 6]];
       $("#veloci").innerHTML = `<p class="veloci-et">Tocco veloce · ${i + 1}° set</p><div class="veloci">${V.map(([a, b]) => `<button type="button" data-v="${a}-${b}">${a}-${b}</button>`).join("")}</div>
         <div class="veloci loro">${V.map(([a, b]) => `<button type="button" data-v="${b}-${a}">${b}-${a}</button>`).join("")}</div>`;
+      aggiornaMancano();
     }
-    const cambia = (i, k, v) => { sets[i][k] = Math.max(0, Math.min(7, v)); if (!tieBreak(sets[i])) sets[i].length = 2; disegnaSet(); };
+    // se cambia chi ha vinto il set, il tie-break segnato prima non vale più
+    const cambia = (i, k, v) => { const prima = sets[i][0] > sets[i][1]; sets[i][k] = Math.max(0, Math.min(7, v)); if (!tieBreak(sets[i]) || (sets[i][0] > sets[i][1]) !== prima) sets[i].length = 2; disegnaSet(); };
     disegnaSet();
     $("#veloci").addEventListener("click", (e) => {
       const b = e.target.closest("[data-v]"); if (!b) return;
@@ -996,6 +1032,11 @@
       const i = +t.closest(".tb-box").dataset.i, v = t.value.replace(/\D/g, "");
       sets[i][+t.dataset.t] = v === "" ? null : +v;
       $$(`.tb-box[data-i="${i}"] [data-tbv]`).forEach((b) => b.setAttribute("aria-pressed", b.dataset.tbv === `${sets[i][2]}-${sets[i][3]}`));
+      const box = $(`.tb-box[data-i="${i}"]`), err = tbStorto(sets[i]);
+      box.classList.toggle("errore", !!err);
+      let m = $(".tb-errore", box); if (!m) { m = document.createElement("p"); m.className = "tb-errore"; m.setAttribute("role", "alert"); box.appendChild(m); }
+      m.textContent = err || "";
+      aggiornaMancano();
     });
     $("#sets").addEventListener("click", (e) => {
       const b = e.target.closest("[data-tbv]"); if (!b) return;
@@ -1012,7 +1053,7 @@
       const giocati = sets.filter((s) => s[0] || s[1]);
       if (!giocati.length) { $("#sets").scrollIntoView({ behavior: "smooth", block: "center" }); return avviso("Manca il punteggio: segna almeno un set", true); }
       if (sets.some((s, i) => !s[0] && !s[1] && i < sets.length - 1 && sets.slice(i + 1).some((t) => t[0] || t[1]))) return avviso("C'è un set a 0-0 in mezzo: toglilo o completalo", true);
-      const tbMale = giocati.findIndex((s) => tieBreak(s) && s[2] != null && s[3] != null && (Math.max(s[2], s[3]) < 7 || Math.abs(s[2] - s[3]) < 2 || (s[0] > s[1]) !== (s[2] > s[3]) || (Math.max(s[2], s[3]) > 7 && Math.abs(s[2] - s[3]) !== 2)));
+      const tbMale = giocati.findIndex((s) => tbStorto(s));
       if (tbMale >= 0) return avviso(`Il tie-break del ${tbMale + 1}° set non torna: si vince a 7 con 2 punti di scarto, e lo vince chi ha vinto il set`, true);
       const circolo = $("#circolo").value.trim();
       const p = {
@@ -1359,10 +1400,10 @@
       <div class="pannello" data-pannello="numeri">
       ${a.skill ? `<div class="scheda"><h2>In partita</h2><p class="nota">Calcolati dai risultati, non dai voti.</p><div class="in-partita">${window.disegnaCarta.ATTR.map(([k, et]) => `<div><span>${et[0] + et.slice(1).toLowerCase()}</span><div class="barra"><i style="width:${Math.max(4, Math.round(((a.attributi[k] - 30) / 69) * 100))}%"></i></div><b>${a.attributi[k]}</b></div>`).join("")}</div></div>` : ""}
       <div class="numeri">
-        <div><b>${s.partite}</b><span>Partite</span></div><div><b>${s.vinte}</b><span>Vinte</span></div><div><b>${pct(s.vinte, s.partite)}%</b><span>Vittorie</span></div>
+        <div><b>${s.partite}</b><span>Partite</span></div><div><b>${s.vinte}</b><span>Vinte</span></div><div><b>${s.partite >= 5 ? pct(s.vinte, s.partite) + "%" : "—"}</b><span>Vittorie</span></div>
         <div><b>${s.set_vinti}-${s.set_persi}</b><span>Set</span></div><div><b>${s.game_vinti}-${s.game_persi}</b><span>Game</span></div><div><b>${s.partite ? s.serie.n : 0}</b><span>${{ vittorie: "Vittorie di fila", pareggi: "Pareggi di fila" }[s.serie.tipo] || "Sconfitte di fila"}</span></div>
       </div>
-      <div class="numeri">
+      ${s.partite < 5 ? `<div class="scheda bloccate">${ic("lock")}<div><b>Statistiche avanzate</b><p class="nota">${mio ? "Ti mancano" : "Gli mancano"} <b>${5 - s.partite} ${5 - s.partite === 1 ? "partita" : "partite"}</b> per sbloccarle: destra o sinistra, terzi set, compagno migliore e bestia nera. Con meno partite le percentuali non dicono niente.</p></div></div>` : `<div class="numeri">
         <div><b>${ds ? pct(ds.v, ds.n) + "%" : "—"}</b><span>A destra</span></div><div><b>${sn ? pct(sn.v, sn.n) + "%" : "—"}</b><span>A sinistra</span></div>
         <div><b>${s.terzi_set.giocati ? `${s.terzi_set.vinti}/${s.terzi_set.giocati}` : "—"}</b><span>Terzi set</span></div>
       </div>
@@ -1372,6 +1413,7 @@
         ${persona("Bestia nera", s.bestia_nera, (x) => `${x.n - x.v} perse su ${x.n}`)}
         ${persona("Vittima preferita", s.vittima, (x) => `${x.v} vinte su ${x.n}`)}
       </div>
+      `}
       ${s.pareggi ? `<p class="nota">Pareggi: ${s.pareggi}.</p>` : ""}
       ${s.rimonte ? `<p class="nota">Rimonte: ${s.rimonte} partite vinte dopo aver perso il primo set.</p>` : ""}
       <h2>Ultime partite</h2>
@@ -2358,7 +2400,7 @@
       <div class="scheda" id="bloccati" hidden><h2>Giocatori bloccati</h2><div class="lista" id="bloccati-lista"></div></div>
       ${bloccoPush()}
       ${TEL && !INSTALLATA ? `<a class="wr-invito installa-invito" href="#/installa"><span>${ic("phone")}</span><div><b>Metti Tabellino sulla Home</b><small>Come un'app vera, senza rifare il codice</small></div><i>${ic("arrow")}</i></a>` : ""}
-      <p class="nota">Tabellino è un'app di <a href="https://quintoincampo.it" target="_blank" rel="noopener">Quinto in Campo</a> · versione ${esc(VERSIONE)}</p>`;
+      <p class="nota">Tabellino è un'app di <a href="https://quintoincampo.it" target="_blank" rel="noopener">Quinto in Campo</a> · versione ${esc(VERSIONE)}<br><a href="https://quintoincampo.it/supporto.html" target="_blank" rel="noopener">Supporto</a> · <a href="https://quintoincampo.it/termini.html" target="_blank" rel="noopener">Termini di servizio</a> · <a href="https://quintoincampo.it/privacy.html" target="_blank" rel="noopener">Privacy</a></p>`;
     attivaBloccoPush();
     attivaScelte(vista);
     attivaFoto(IO.profilo.nome, true);

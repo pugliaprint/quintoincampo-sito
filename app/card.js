@@ -347,10 +347,14 @@
     scrivi(g, "◆  " + T.nome + "  ◆", cx + cw / 2, ry, 850, 26, chiaro ? T.testo : T.bordo, "center", 420, 16, "expanded");
 
     // numeri sotto la carta
-    const st = a.stat || {}, tiles = [[String(st.partite || 0), "PARTITE"], [st.partite ? Math.round((st.vinte / st.partite) * 100) + "%" : "—", "VITTORIE"], [String(a.mvp || 0), "MIGLIORE IN CAMPO"]];
+    // sotto le 5 partite niente "0%" o "0 migliore in campo": partite, livello e punto forte
+    const st = a.stat || {}, pochi = (st.partite || 0) < 5, liv = gi && gi.livello ? String(Math.round(gi.livello)) : "—";
+    const tiles = pochi
+      ? [[String(st.partite || 0), "PARTITE"], [liv, "LIVELLO"], [top.et, "PUNTO FORTE"]]
+      : [[String(st.partite || 0), "PARTITE"], [Math.round((st.vinte / st.partite) * 100) + "%", "VITTORIE"], [String(a.mvp || 0), "MIGLIORE IN CAMPO"]];
     const tw = (W - 140 - 2 * 18) / 3;
     tiles.forEach(([v, et], i) => {
-      const x = 70 + i * (tw + 18), on = i === 2 && a.mvp;
+      const x = 70 + i * (tw + 18), on = !pochi && i === 2 && a.mvp;
       rr(g, x, 1574, tw, 150, 26); g.fillStyle = on ? PALLA : "rgba(7,20,64,.78)"; g.fill();
       if (!on) { g.lineWidth = 2; g.strokeStyle = "rgba(255,255,255,.12)"; g.stroke(); }
       if (on) corona(g, x + tw - 58, 1590, 36, SCURO);
