@@ -326,7 +326,7 @@
     const radice = !v || v === "amici" || v === "impara" || (v === "profilo" && !arg) || !(IO && IO.profilo);
     $("#indietro").hidden = radice;
     document.body.classList.toggle("con-indietro", !radice);
-    const tab = { giri: "amici", giro: "amici", h2h: "amici", guida: "impara" }[v] || v || "home";
+    const tab = { giri: "amici", giro: "amici", circolo: "amici", h2h: "amici", guida: "impara" }[v] || v || "home";
     $$("#menu a").forEach((a) => a.classList.toggle("attivo", a.dataset.v === tab));
     window.scrollTo(0, 0);
     // se la pagina tarda, si vede la sua sagoma invece di una pagina vuota
@@ -336,6 +336,7 @@
       if (v === "g" && arg) return await vInvitoGiro(arg.toUpperCase());
       if (v === "a" && arg) return await vInvitoAmico(arg.toUpperCase());
       if (v === "o" && arg) return await vInvitoOspite(arg.toUpperCase());
+      if (v === "c" && arg) return await vCircoloIngresso(arg.toLowerCase(), arg2 || null);
       if (v === "guida") return vGuida(arg);
       if (!IO && !v && !memo.get("benvenuto")) return vBenvenuto();
       if (!IO) return vAccedi();
@@ -359,6 +360,9 @@
       if (v === "admin") return await vAdmin();
       if (v === "numeri") return await vNumeri();
       if (v === "h2h" && arg) return await vTestaATesta(arg);
+      if (v === "circolo" && arg && arg2 === "gestione") return await vCircoloGestione(arg);
+      if (v === "circolo" && arg) return await vCircolo(arg);
+      if (v === "circoli") return await vCircoliAdmin();
       if (v === "giro" && arg && arg2) return await vGiroGiocatore(arg, arg2);
       if (v === "giro" && arg) return await vGiro(arg);
       if (v === "impostazioni") return vImpostazioni();
@@ -742,7 +746,7 @@
   // ---------- nuova partita ----------
   // codMod: codice della partita da modificare (solo chi l'ha creata, finché non è confermata)
   async function vNuova(codMod, codRivincita, conId) {
-    const [noti, { data: giri }, { data: cir }] = await Promise.all([rpc("rubrica"), sb.from("giri").select("id,nome").order("nome"),
+    const [noti, { data: giri }, { data: cir }] = await Promise.all([rpc("rubrica"), sb.from("giri").select("id,nome,tipo").order("nome"),
       sb.from("partite").select("circolo").not("circolo", "is", null).order("data", { ascending: false }).limit(400)]);
     const recenti = JSON.parse(memo.get("circoli") || "[]");
     const conta = new Map(); (cir || []).forEach((x) => { const c = x.circolo.trim(); if (c) conta.set(c, (conta.get(c) || 0) + 1); });
@@ -815,7 +819,8 @@
           <input type="date" id="data" value="${pm ? pm.data : oggi()}" max="${oggi()}" aria-label="Data della partita"${pm && pm.data !== oggi() && pm.data !== ieri() ? "" : " hidden"}></div>
         <label class="campo">Circolo (facoltativo)<input type="text" id="circolo" maxlength="60" list="circoli" placeholder="Es. Padel Club Bari" value="${base && base.circolo ? esc(base.circolo) : ""}"><datalist id="circoli">${circoli.map((c) => `<option value="${esc(c)}">`).join("")}</datalist></label>
         ${circoli.length ? `<div class="chips circoli-chips">${circoli.slice(0, 4).map((c) => `<button type="button" class="chip" data-circolo="${esc(c)}">${esc(c)}</button>`).join("")}</div>` : ""}
-        ${giri && giri.length ? `<label class="campo">Giro<select id="giro"><option value="">Nessuno</option>${giri.map((g) => `<option value="${g.id}"${base && base.giro && base.giro.id === g.id ? " selected" : ""}>${esc(g.nome)}</option>`).join("")}</select></label>` : ""}
+        ${giri && giri.length ? `<label class="campo">Giro<select id="giro"><option value="">Nessuno</option>${giri.map((g) => `<option value="${g.id}" data-tipo="${g.tipo || "giro"}" data-nome="${esc(g.nome)}"${(base && base.giro ? base.giro.id === g.id : !pm && g.tipo === "circolo") ? " selected" : ""}>${esc(g.nome)}${g.tipo === "circolo" ? " (classifica del circolo)" : ""}</option>`).join("")}</select></label>
+        ${giri.some((g) => g.tipo === "circolo") ? `<p class="nota">Per la classifica del circolo la partita deve essere collegata al circolo e confermata da un avversario.</p>` : ""}` : ""}
       </div>
       ${pm ? `<a class="btn vuoto" href="#/p/${pm.codice}">Annulla, lascia com'era</a>` : `<a class="btn vuoto" href="#/">Annulla</a>`}
       <div class="fisso"><p class="mancano" id="mancano" aria-live="polite"></p><button class="btn" id="salva">${pm ? "Salva le modifiche" : "Salva e manda agli altri"}</button></div>`;
@@ -971,6 +976,9 @@
     }
     disegnaCampo();
     vista.addEventListener("click", (e) => { const c = e.target.closest("[data-circolo]"); if (c) { $("#circolo").value = c.dataset.circolo; vibra(); } });
+    // scelto un circolo: se il campo "Circolo" è vuoto lo riempio col suo nome
+    const nomeDaCircolo = () => { const o = $("#giro") && $("#giro").selectedOptions[0]; if (o && o.dataset.tipo === "circolo" && !$("#circolo").value.trim()) $("#circolo").value = o.dataset.nome; };
+    if ($("#giro")) { $("#giro").addEventListener("change", nomeDaCircolo); nomeDaCircolo(); }
     $("#quando").onclick = (e) => {
       const b = e.target.closest("[data-q]"); if (!b) return;
       $$("#quando button").forEach((x) => x.setAttribute("aria-pressed", x === b));
@@ -1534,8 +1542,9 @@
   }
   const punti = (set) => (set || []).map((x) => `${x[0]}-${x[1]}`).join(" ");
   async function vGiro(id) {
-    const { data: g, error } = await sb.from("giri").select("id,nome,codice").eq("id", id).maybeSingle();
+    const { data: g, error } = await sb.from("giri").select("id,nome,codice,tipo").eq("id", id).maybeSingle();
     if (error) throw error;
+    if (g && g.tipo === "circolo") return vCircolo(id);
     if (!g) { vista.innerHTML = `<p class="vuoto-msg">Giro non trovato.</p>`; return; }
     const per = periodoGiro[id] || meseChiave(new Date());
     const d = await rpc("giro_dettaglio", { p_giro: id, p_mese: pMese(per) });
@@ -1599,6 +1608,211 @@
     $("#entra").onclick = async () => {
       if (!IO || !IO.profilo) { memo.set("dopo", "#/g/" + cod); return vai("#/"); }
       try { const id = await rpc("entra_giro", { p_codice: cod }); await carica(); vaiDopoInvito("#/giro/" + id, "Sei dentro!"); } catch (er) { avviso(errore(er), true); }
+    };
+  }
+
+  // ---------- circoli (pilota) ----------
+  // Un circolo è un giro speciale: si entra dal QR in reception (#/c/slug/fonte), anche senza installare niente.
+  const STORE = { ios: "https://apps.apple.com/app/id6848328024", android: "https://play.google.com/store/apps/details?id=it.quintoincampo.tabellino", attivi: false };
+  const linkCircolo = (slug, fonte) => C.APP_URL + "?c=" + slug + (fonte ? "&f=" + fonte : "");
+  const inizialiCircolo = (n) => iniziali(String(n || "").split(/\s+/).filter((w) => w.length > 3 || /^[A-Z0-9]/.test(w)).join(" ") || n);
+  const logoCircolo = (c, cl) => (c.logo ? `<img class="c-logo ${cl || ""}" src="${esc(c.logo)}" alt="">` : `<span class="c-logo ${cl || ""}" aria-hidden="true">${esc(inizialiCircolo(c.nome))}</span>`);
+  const REGOLE_PUNTI = `<details class="scheda regole-punti" open><summary><b>Come si fanno i punti</b>${ic("arrow")}</summary>
+      <ul><li><b>3 punti</b> a vittoria, <b>2</b> a pareggio, <b>1</b> a sconfitta: chi gioca viene premiato, chi vince di più.</li>
+      <li><b>+1 punto</b> se batti una coppia più forte della vostra (livello prima della partita).</li>
+      <li>Contano solo le partite collegate al circolo e <b>confermate da un avversario</b>. Quelle chiuse da sole dopo 48 ore qui non valgono.</li>
+      <li>Al massimo <b>2 partite al giorno</b> per giocatore.</li>
+      <li>Contro la stessa coppia nello stesso mese: la 1ª partita vale tutto, la 2ª metà, dalla 3ª un quarto.</li></ul></details>`;
+
+  async function vCircoloIngresso(slug, fonte) {
+    const c = await rpc("vedi_circolo", { p_slug: slug });
+    if (!c) { vista.innerHTML = `<p class="vuoto-msg">Circolo non trovato.</p><a class="btn vuoto" href="#/">Vai a Tabellino</a>`; return; }
+    const entra = async () => {
+      try {
+        const id = await rpc("entra_circolo", { p_slug: slug, p_fonte: fonte || "link" });
+        memo.set("entra_circolo", null); await carica(); memo.set("proponi_app", NATIVA ? null : "1");
+        avviso(`Sei nella classifica di ${c.nome}!`); vai("#/circolo/" + id);
+      } catch (er) { memo.set("entra_circolo", null); avviso(errore(er), true); }
+    };
+    // tornato dal login dopo aver già toccato "Entra": entra subito
+    if (IO && IO.profilo && !c.dentro && !c.altro && memo.get("entra_circolo") === slug) return entra();
+    vista.innerHTML = `
+      <section class="c-ingresso">
+        ${logoCircolo(c, "grande")}
+        <p class="c-occhio">Classifica ufficiale del circolo</p>
+        <h1>${esc(c.nome)}</h1>
+        ${c.citta ? `<p class="sotto">${esc(c.citta)}</p>` : ""}
+        ${c.descrizione ? `<p>${esc(c.descrizione)}</p>` : ""}
+        ${c.membri ? `<p class="c-membri"><b>${c.membri}</b> ${c.membri === 1 ? "giocatore già in classifica" : "giocatori già in classifica"}</p>` : `<p class="c-membri">La classifica è appena partita: entra per primo</p>`}
+      </section>
+      ${c.dentro ? `<a class="btn" href="#/circolo/${c.id}">Vai alla classifica</a>`
+        : c.altro ? `<div class="scheda"><p>Sei già nella classifica di <b>${esc(c.altro)}</b>. Per ora si può essere in un solo circolo: esci da lì (dalla sua pagina) per entrare qui.</p></div>`
+        : `<div class="scheda c-patto"><p><b>Come funziona</b></p>
+            <p>Segni le partite che giochi qui, un avversario le conferma e salgono i punti. Ogni mese una classifica nuova.</p>
+            <p class="nota">Entrando, il tuo <b>nome</b>, la tua <b>foto</b> e i <b>risultati delle partite del circolo</b> compaiono nella classifica pubblica del circolo, visibile agli altri iscritti e al gestore. La tua email e il tuo telefono non li vede nessuno. Puoi uscire quando vuoi.</p></div>
+          <button class="btn" id="entra-c">${IO && IO.profilo ? "Entra nella classifica" : "Entra nella classifica: bastano 30 secondi"}</button>
+          ${IO ? "" : `<p class="nota centro">Ti chiediamo solo come ti chiami e come entrare (Google, Apple o email). Niente da installare.</p>`}`}
+      <a class="btn vuoto" href="#/">${IO ? "Torna a Tabellino" : "Cos'è Tabellino?"}</a>`;
+    if ($("#entra-c")) $("#entra-c").onclick = () => {
+      if (!IO || !IO.profilo) { memo.set("entra_circolo", slug); memo.set("dopo", `#/c/${slug}${fonte ? "/" + fonte : ""}`); memo.set("benvenuto", "1"); return vai("#/"); }
+      entra();
+    };
+  }
+
+  const periodoCircolo = {};
+  async function vCircolo(id) {
+    const per = periodoCircolo[id] || meseChiave(new Date());
+    const d = await rpc("circolo_dettaglio", { p_circolo: id, p_mese: pMese(per) });
+    const cl = d.classifica, mia = cl.findIndex((r) => r.id === d.mio), io = cl[mia];
+    const proponi = memo.get("proponi_app") && !NATIVA && !INSTALLATA;
+    const msg = `Entra nella classifica di ${d.nome} su Tabellino: segni le partite e scali la classifica del circolo 👉`;
+    vista.innerHTML = `
+      <p class="contesto"><a href="#/amici">‹ Amici</a></p>
+      <section class="c-testa">${logoCircolo(d)}<div><p class="c-occhio">Circolo</p><h1>${esc(d.nome)}</h1><p class="nota">${d.citta ? esc(d.citta) + " · " : ""}${d.membri} ${d.membri === 1 ? "iscritto" : "iscritti"}</p></div></section>
+      ${d.gestore ? `<a class="wr-invito" href="#/circolo/${id}/gestione"><span>${ic("chart")}</span><div><b>Pagina del gestore</b><small>Iscritti, partite, report del pilota, QR da stampare</small></div><i>${ic("arrow")}</i></a>` : ""}
+      ${proponi ? `<div class="scheda chiara c-app"><p><b>Sei dentro!</b> Con l'app ti avvisiamo quando un avversario conferma e quando sali in classifica.</p>
+        ${STORE.attivi ? `<div class="riga"><a class="btn piccolo" href="${STORE.ios}">App Store</a><a class="btn piccolo" href="${STORE.android}">Google Play</a></div>` : `<a class="btn piccolo" href="#/installa">Metti Tabellino sulla Home</a>`}
+        <button type="button" class="btn vuoto piccolo" id="no-app">Più tardi</button></div>` : ""}
+      ${io ? `<div class="scheda c-mia"><div><span class="c-pos">${mia + 1}°</span><span class="nota">su ${cl.length} ${etichettaPer(per)}</span></div><div><b>${fmtPunti(io.punti)}</b><span class="nota">punti</span></div>
+        <button type="button" class="btn piccolo" id="c-carta">Condividi</button></div>`
+        : `<div class="scheda"><p>Non sei ancora in classifica ${etichettaPer(per)}: segna una partita giocata qui e falla confermare da un avversario.</p><a class="btn" href="#/nuova">${ic("plus")} Segna una partita</a></div>`}
+      <div class="scheda">${sceltaPeriodo(per, d.mesi)}</div>
+      <h2>Classifica ${etichettaPer(per)}</h2>
+      <div class="lista classifica c-classifica">${cl.length ? cl.map((r, i) => `<div class="voce${r.id === d.mio ? " io" : ""}"><span class="c-n">${i + 1}</span>${avatar(r.nome, r.foto, "mini")}<span class="nome"><b>${esc(r.nome)}</b><small>${r.partite} ${r.partite === 1 ? "partita" : "partite"} · ${r.vinte} vinte${r.bonus ? ` · ${r.bonus} imprese` : ""}</small></span><span class="c-punti">${fmtPunti(r.punti)}<small>pt</small></span></div>`).join("") : `<p class="vuoto-msg">Nessuna partita confermata ${etichettaPer(per)}.</p>`}</div>
+      ${REGOLE_PUNTI}
+      ${d.ultime.length ? `<h2>Ultime partite del circolo</h2><div class="lista">${d.ultime.map((u) => `<a class="voce" href="#/p/${u.codice}"><div><b>${esc(u.a)} vs ${esc(u.b)}</b><small>${dataIt(u.data)} · ${punti(u.set)}</small></div><span>›</span></a>`).join("")}</div>` : ""}
+      ${tastiCondividi(msg, linkCircolo(d.slug, "invito"), false, "Invita al circolo")}
+      ${d.gestore && !cl.some((r) => r.id === d.mio) ? "" : `<button class="btn rosso" id="esci-c">Esci dal circolo</button>`}`;
+    $("#periodo").onchange = (e) => { periodoCircolo[id] = e.target.value; mostra(); };
+    if ($("#no-app")) $("#no-app").onclick = () => { memo.set("proponi_app", null); $(".c-app").remove(); };
+    if ($("#c-carta")) $("#c-carta").onclick = () => condividiClassifica(d, per).catch((er) => avviso(errore(er), true));
+    if ($("#esci-c")) $("#esci-c").onclick = async () => {
+      if (!(await chiedi({ titolo: "Uscire dal circolo?", testo: `Sparisci dalla classifica di «${esc(d.nome)}». Le partite restano nel tuo profilo e potrai rientrare dal QR.`, ok: "Esci dal circolo", pericolo: true }))) return;
+      try { await rpc("esci_circolo", { p_circolo: id }); await carica(); vai("#/amici"); } catch (er) { avviso(errore(er), true); }
+    };
+  }
+  const fmtPunti = (p) => String(+(+p).toFixed(2)).replace(".", ",");
+
+  async function condividiClassifica(d, per) {
+    avviso("Preparo l'immagine…");
+    await window.caricaFontCard();
+    const img = (src, cross) => new Promise((r) => { if (!src) return r(null); const im = new Image(); if (cross) im.crossOrigin = "anonymous"; im.onload = () => r(im); im.onerror = () => r(null); im.src = src; });
+    const [logo, logoC] = await Promise.all([img("img/icona-192.png"), img(d.logo, true)]);
+    const cv = window.disegnaClassifica(d, { logo, logoC, mio: d.mio, periodo: per === "sempre" ? "DI SEMPRE" : (meseNome(per) + " " + per.slice(0, 4)).toUpperCase() });
+    const blob = await new Promise((r) => cv.toBlob(r, "image/png"));
+    const file = new File([blob], "classifica-" + d.slug + ".png", { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], text: `La classifica di ${d.nome} su Tabellino 👉 ${linkCircolo(d.slug, "storia")}` }); return; } catch (e) { if (e.name === "AbortError") return; }
+    }
+    const l = document.createElement("a"); l.href = URL.createObjectURL(blob); l.download = file.name; l.click();
+    avviso("Immagine salvata: pubblicala nelle storie!");
+  }
+
+  // QR: libreria qrcode-generator caricata solo quando serve
+  let _qrLib;
+  const caricaQR = () => _qrLib || (_qrLib = new Promise((ok, ko) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"; s.onload = () => ok(window.qrcode); s.onerror = ko; document.head.appendChild(s); }));
+  async function disegnaQR(testo, lato) {
+    const qrcode = await caricaQR(), q = qrcode(0, "M"); q.addData(testo); q.make();
+    const n = q.getModuleCount(), m = 4, px = Math.floor(lato / (n + 2 * m)), cv = document.createElement("canvas");
+    cv.width = cv.height = px * (n + 2 * m); const g = cv.getContext("2d");
+    g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = "#0A1F63";
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) g.fillRect((c + m) * px, (r + m) * px, px, px);
+    return cv;
+  }
+  // cartello da stampare per la reception: logo, titolo, QR grande
+  async function cartelloQR(d, fonte) {
+    await window.caricaFontCard();
+    const qr = await disegnaQR(linkCircolo(d.slug, fonte), 1100);
+    const img = (src) => new Promise((r) => { if (!src) return r(null); const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => r(im); im.onerror = () => r(null); im.src = src; });
+    return window.disegnaCartello(d, qr, { logoC: await img(d.logo), logo: await img("img/icona-192.png") });
+  }
+  const scaricaFile = async (blob, nome) => {
+    if (NATIVA) { try { await navigator.share({ files: [new File([blob], nome, { type: blob.type })] }); } catch (e) {} return; }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nome; a.click();
+  };
+  const csv = (righe) => "\ufeff" + righe.map((r) => r.map((x) => `"${String(x ?? "").replace(/"/g, '""')}"`).join(";")).join("\r\n");
+
+  async function vCircoloGestione(id) {
+    const [g, d] = await Promise.all([rpc("circolo_gestione", { p_circolo: id }), rpc("circolo_dettaglio", { p_circolo: id, p_mese: pMese(meseChiave(new Date())) })]);
+    const giorni = Math.max(1, Math.round((Date.now() - new Date(g.creato)) / 864e5));
+    const fonti = Object.entries(g.per_fonte || {}).sort((a, b) => b[1] - a[1]);
+    const maxS = Math.max(1, ...g.settimane.map((s) => s.partite));
+    const report = `Pilota Tabellino · ${g.nome} · ${giorni} ${giorni === 1 ? "giorno" : "giorni"}\n` +
+      `Iscritti: ${g.iscritti} (dal QR: ${g.iscritti_qr}, ultimi 7 giorni: ${g.iscritti_7g})\n` +
+      `Membri attivi (30 giorni): ${g.attivi_30g}\nGiocatori tornati a giocare (2+ giorni di partite): ${g.tornati}\n` +
+      `Partite segnate: ${g.partite} (confermate: ${g.partite_confermate}, in attesa: ${g.partite_attesa})`;
+    vista.innerHTML = `
+      <p class="contesto"><a href="#/circolo/${id}">‹ ${esc(g.nome)}</a></p>
+      <p class="c-occhio">Pagina del gestore</p><h1>${esc(g.nome)}</h1>
+      <p class="sotto">Pilota attivo da ${giorni} ${giorni === 1 ? "giorno" : "giorni"}. Qui vedi solo nomi e numeri: email e telefoni dei giocatori non li vede nessuno.</p>
+      <div class="numeri c-numeri">
+        <div><b>${g.iscritti}</b><span>Iscritti</span></div><div><b>${g.iscritti_qr}</b><span>Dal QR</span></div><div><b>${g.iscritti_7g}</b><span>Ultimi 7 giorni</span></div>
+        <div><b>${g.attivi_30g}</b><span>Attivi (30 gg)</span></div><div><b>${g.tornati}</b><span>Tornati a giocare</span></div><div><b>${g.partite}</b><span>Partite segnate</span></div>
+      </div>
+      <p class="nota">Partite confermate: ${g.partite_confermate} · in attesa di conferma: ${g.partite_attesa}. «Tornati a giocare» = iscritti con partite in almeno 2 giorni diversi.</p>
+      ${g.settimane.length ? `<div class="scheda"><h2>Partite per settimana</h2><div class="c-barre">${g.settimane.map((s) => `<div title="${s.partite} partite, ${s.giocatori} giocatori"><i style="height:${Math.round((s.partite / maxS) * 100)}%"></i><b>${s.partite}</b><span>${dataIt(s.da).replace(/^\w+ /, "")}</span></div>`).join("")}</div></div>` : ""}
+      ${fonti.length ? `<div class="scheda"><h2>Da dove arrivano</h2><div class="lista">${fonti.map(([f, n]) => `<div class="voce"><b>${esc(f)}</b><span>${n}</span></div>`).join("")}</div></div>` : ""}
+      <div class="scheda"><h2>Report del pilota</h2><pre class="c-report">${esc(report)}</pre>
+        <div class="riga"><button type="button" class="btn piccolo" id="copia-report">Copia il report</button><button type="button" class="btn vuoto piccolo" id="csv">Scarica CSV</button></div>
+        <p class="nota">Il CSV contiene la classifica del mese e l'elenco iscritti: solo nomi, punti e partite.</p></div>
+      <div class="scheda"><h2>QR per la reception</h2><p class="nota">Stampalo e mettilo al bancone o nello spogliatoio: chi lo inquadra entra in classifica in 30 secondi, senza installare niente.</p>
+        <div class="c-qr" id="c-qr"></div>
+        <div class="riga"><button type="button" class="btn piccolo" id="cartello">Scarica il cartello da stampare</button><button type="button" class="btn vuoto piccolo" id="copia-link">Copia il link</button></div></div>
+      <div class="scheda"><h2>Iscritti</h2><div class="lista">${g.membri.map((m) => `<div class="voce"><span class="nome"><b>${esc(m.nome)}</b><small>dal ${dataIt(m.entrato.slice(0, 10))} · ${esc(m.fonte)}</small></span><span>${m.partite}</span></div>`).join("") || `<p class="vuoto-msg">Ancora nessuno: metti il QR in reception.</p>`}</div></div>`;
+    disegnaQR(linkCircolo(g.slug, "qr"), 520).then((cv) => { cv.setAttribute("aria-label", "QR del circolo"); $("#c-qr").appendChild(cv); }).catch(() => { $("#c-qr").textContent = "QR non disponibile: controlla la connessione."; });
+    $("#copia-report").onclick = async () => { try { await navigator.clipboard.writeText(report); avviso("Report copiato"); } catch (e) { avviso("Non riesco a copiare", true); } };
+    $("#copia-link").onclick = async () => { try { await navigator.clipboard.writeText(linkCircolo(g.slug, "qr")); avviso("Link copiato"); } catch (e) { avviso("Non riesco a copiare", true); } };
+    $("#csv").onclick = () => {
+      const righe = [["Classifica " + meseNome(meseChiave(new Date()))], ["Posizione", "Nome", "Punti", "Partite", "Vinte", "Pari", "Perse"],
+        ...d.classifica.map((r, i) => [i + 1, r.nome, fmtPunti(r.punti), r.partite, r.vinte, r.pari, r.perse]), [],
+        ["Iscritti"], ["Nome", "Iscritto il", "Da dove", "Partite confermate"], ...g.membri.map((m) => [m.nome, m.entrato.slice(0, 10), m.fonte, m.partite])];
+      scaricaFile(new Blob([csv(righe)], { type: "text/csv" }), `tabellino-${g.slug}.csv`);
+    };
+    $("#cartello").onclick = async () => {
+      try { avviso("Preparo il cartello…"); const cv = await cartelloQR(d, "qr"); const blob = await new Promise((r) => cv.toBlob(r, "image/png")); scaricaFile(blob, `qr-${g.slug}.png`); } catch (er) { avviso(errore(er), true); }
+    };
+  }
+
+  // amministratori: crea un circolo in 2 minuti (nome, logo, gestore) e prendi subito link e QR
+  const slugDa = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+  async function caricaLogo(file, slug) {
+    const im = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = URL.createObjectURL(file); });
+    const L = 400, cv = document.createElement("canvas"); cv.width = cv.height = L; const g = cv.getContext("2d");
+    g.fillStyle = "#fff"; g.fillRect(0, 0, L, L);
+    const k = Math.min(L / im.width, L / im.height) * 0.92, w = im.width * k, h = im.height * k; g.drawImage(im, (L - w) / 2, (L - h) / 2, w, h);
+    const blob = await new Promise((r) => cv.toBlob(r, "image/jpeg", 0.9));
+    const percorso = `${IO.user.id}/circolo-${slug}-${Date.now()}.jpg`;
+    const { error } = await sb.storage.from("foto").upload(percorso, blob, { contentType: "image/jpeg", upsert: true });
+    if (error) throw error;
+    return sb.storage.from("foto").getPublicUrl(percorso).data.publicUrl;
+  }
+  async function vCircoliAdmin() {
+    const lista = await rpc("admin_circoli");
+    vista.innerHTML = `<p class="occhiello">Solo per te</p><h1>Circoli</h1>
+      <form class="scheda" id="nuovo-c"><h2>Nuovo circolo</h2>
+        <label class="campo">Nome<input name="nome" required maxlength="50" placeholder="Es. Padel Club Bari"></label>
+        <label class="campo">Indirizzo<input name="slug" required maxlength="40" pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="padel-club-bari"><small class="nota" id="anteprima-link"></small></label>
+        <label class="campo">Città<input name="citta" maxlength="60" placeholder="Bari"></label>
+        <label class="campo">Descrizione (facoltativa)<textarea name="descrizione" maxlength="300" rows="2" placeholder="Una riga sul circolo"></textarea></label>
+        <label class="campo">Logo (facoltativo)<input name="logo" type="file" accept="image/*"></label>
+        <label class="campo">Email del gestore (facoltativa: deve avere già un account Tabellino)<input name="email" type="email" maxlength="120"></label>
+        <button class="btn">Crea il circolo</button></form>
+      <h2>I circoli</h2>
+      <div class="lista">${lista.map((c) => `<div class="voce c-admin"><span class="nome">${logoCircolo(c, "mini")}<span><b>${esc(c.nome)}</b><small>${esc(c.citta || "")} · ${c.membri} iscritti · gestore: ${c.gestori.length ? c.gestori.map(esc).join(", ") : "nessuno"}</small></span></span>
+        <span class="riga"><a class="btn vuoto piccolo" href="#/circolo/${c.id}">Classifica</a><a class="btn piccolo" href="#/circolo/${c.id}/gestione">Gestore</a></span></div>`).join("") || `<p class="vuoto-msg">Nessun circolo ancora.</p>`}</div>`;
+    const f = $("#nuovo-c"); let toccato = false;
+    f.slug.oninput = () => { toccato = true; $("#anteprima-link").textContent = linkCircolo(f.slug.value || "…"); };
+    f.nome.oninput = () => { if (!toccato) { f.slug.value = slugDa(f.nome.value); $("#anteprima-link").textContent = linkCircolo(f.slug.value || "…"); } };
+    f.onsubmit = async (e) => {
+      e.preventDefault(); const b = $("button", f); b.disabled = true;
+      try {
+        const slug = slugDa(f.slug.value);
+        const logo = f.logo.files[0] ? await caricaLogo(f.logo.files[0], slug) : null;
+        const r = await rpc("admin_crea_circolo", { p_nome: f.nome.value.trim(), p_slug: slug, p_citta: f.citta.value.trim(), p_descrizione: f.descrizione.value.trim(), p_logo: logo });
+        if (f.email.value.trim()) { try { const n = await rpc("admin_gestore_circolo", { p_circolo: r.id, p_email: f.email.value.trim() }); avviso(`Circolo creato, gestore: ${n}`); } catch (er) { avviso("Circolo creato, ma il gestore no: " + errore(er), true); } }
+        else avviso("Circolo creato");
+        vai(`#/circolo/${r.id}/gestione`);
+      } catch (er) { avviso(errore(er), true); b.disabled = false; }
     };
   }
 
@@ -1842,7 +2056,7 @@
   async function vAdmin() {
     const lista = await rpc("segnalazioni_aperte");
     const tipi = { nome: "Nome", foto: "Foto", partita: "Partita", altro: "Altro" };
-    vista.innerHTML = `<p class="occhiello">Solo per te</p><h1>Segnalazioni<br><em>da controllare.</em></h1><a class="btn vuoto" href="#/numeri">📊 I numeri di Tabellino</a>
+    vista.innerHTML = `<p class="occhiello">Solo per te</p><h1>Segnalazioni<br><em>da controllare.</em></h1><a class="btn vuoto" href="#/numeri">📊 I numeri di Tabellino</a><a class="btn vuoto" href="#/circoli">🏟️ Circoli</a>
       ${lista.length ? lista.map((x) => `<div class="scheda segn" data-id="${x.id}">
         <div class="riga fra"><b>${tipi[x.tipo]}${x.quante_su_questo > 1 ? ` · ${x.quante_su_questo} segnalazioni` : ""}</b><span class="nota">${dataIt(x.creata.slice(0, 10))}</span></div>
         ${x.giocatore ? `<div class="pg-chi">${avatar(x.giocatore.nome, x.giocatore.foto, "grande")}<div><b>${esc(x.giocatore.nome)}</b><p class="nota">${x.giocatore.iscritto ? "iscritto" : "non iscritto (ospite)"} · <a href="#/profilo/${x.giocatore.id}">profilo</a></p></div></div>` : ""}
@@ -2236,7 +2450,7 @@
 
   // ---------- rubrica amici ----------
   async function vAmici() {
-    const [lista, cod, inv, { data: giri }] = await Promise.all([rpc("rubrica"), rpc("mio_codice_amico"), rpc("miei_invitati").catch(() => []), sb.from("giri").select("id,nome").order("nome")]);
+    const [lista, cod, inv, { data: giri }] = await Promise.all([rpc("rubrica"), rpc("mio_codice_amico"), rpc("miei_invitati").catch(() => []), sb.from("giri").select("id,nome,tipo").order("nome")]);
     const testo = "Segniamo le nostre partite di padel su Tabellino: livello, statistiche e chi vince di più. Aggiungimi qui 👉";
     const iscr = lista.filter((x) => !x.ospite), noi = [{ id: IO.giocatore.id, nome: IO.profilo.nome, foto: IO.giocatore.foto, liv: Math.round(IO.giocatore.livello), calib: IO.giocatore.partite_livello < 5, io: true },
       ...iscr.map((x) => ({ id: x.id, nome: x.nome, foto: x.foto, liv: x.liv, calib: (x.partite_livello || 0) < 5 }))].sort((a, b) => b.liv - a.liv);
@@ -2249,7 +2463,7 @@
         ${noi.length > 5 ? `<button type="button" class="btn vuoto piccolo" id="cl-tutti">Vedi tutti (${noi.length})</button>` : ""}
         ${noi.some((x) => x.calib) ? `<p class="nota">«provv.» = livello provvisorio: si assesta dopo 5 partite.</p>` : ""}</section>` : ""}
       <section class="scheda giri-box"><div class="riga fra"><h2>I tuoi giri</h2><a class="btn vuoto piccolo" href="#/giri">${giri && giri.length ? "Gestisci" : "Crea un giro"}</a></div>
-        ${giri && giri.length ? `<div class="lista-giri">${giri.map((g) => `<a class="voce" href="#/giro/${g.id}"><b>${esc(g.nome)}</b>${ic("arrow")}</a>`).join("")}</div>` : `<p class="nota">Il gruppo con cui giochi di solito: classifica del mese e partite di tutti in un posto solo.</p>`}</section>
+        ${giri && giri.length ? `<div class="lista-giri">${giri.map((g) => `<a class="voce" href="#/${g.tipo === "circolo" ? "circolo" : "giro"}/${g.id}"><b>${esc(g.nome)}${g.tipo === "circolo" ? ` <span class="c-tag">Circolo</span>` : ""}</b>${ic("arrow")}</a>`).join("")}</div>` : `<p class="nota">Il gruppo con cui giochi di solito: classifica del mese e partite di tutti in un posto solo.</p>`}</section>
       <h2 class="sez-tit">Rubrica</h2>
       <p class="sotto">Chi hai incontrato in partita c'è già. Con la stella metti i preferiti: li trovi per primi quando segni una partita.</p>
       <div class="scheda"><h2>Invita un amico · +25 XP</h2><p class="nota">Chi apre il tuo link entra nella tua rubrica, e tu nella sua. Se è nuovo su Tabellino, alla sua prima partita prendete <b>25 XP a testa</b>.</p>${tastiCondividi(testo, linkAmico(cod), false, "Invia l'invito")}
@@ -2455,7 +2669,8 @@
         if (error) setTimeout(() => avviso("Accesso con Google non riuscito: " + error.message, true), 300);
       }
     }
-    if (q.get("p") || q.get("g") || q.get("a") || q.get("o")) {
+    if (q.get("c")) history.replaceState(null, "", location.pathname + "#/c/" + encodeURIComponent(q.get("c")) + (q.get("f") ? "/" + encodeURIComponent(q.get("f")) : ""));
+    else if (q.get("p") || q.get("g") || q.get("a") || q.get("o")) {
       const h = q.get("p") ? "#/p/" + q.get("p") : q.get("g") ? "#/g/" + q.get("g") : q.get("a") ? "#/a/" + q.get("a") : "#/o/" + q.get("o");
       history.replaceState(null, "", location.pathname + h);
     }

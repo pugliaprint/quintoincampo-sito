@@ -461,6 +461,78 @@
     return cv;
   };
 
+  // =================================================================== classifica del circolo (storie 1080×1920)
+  function logoTondo(g, img, nome, x, y, r) {
+    g.save(); g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.closePath(); g.fillStyle = BIANCO; g.fill();
+    if (img) { g.clip(); const k = Math.min((r * 1.7) / img.width, (r * 1.7) / img.height); g.drawImage(img, x - (img.width * k) / 2, y - (img.height * k) / 2, img.width * k, img.height * k); }
+    else scrivi(g, iniziali(String(nome || "").split(/\s+/).filter((w) => w.length > 3 || /^[A-Z0-9]/.test(w)).join(" ") || nome), x, y + r * 0.3, 900, r * 0.8, CAMPO, "center", null, null, "normal");
+    g.restore();
+    g.beginPath(); g.arc(x, y, r + 6, 0, Math.PI * 2); g.lineWidth = 8; g.strokeStyle = PALLA; g.stroke();
+  }
+  const pt = (p) => String(+(+p).toFixed(2)).replace(".", ",");
+  window.disegnaClassifica = function (d, opt) {
+    opt = opt || {};
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const g = cv.getContext("2d");
+    fondo(g, 21);
+    testata(g, opt, opt.periodo || "");
+    logoTondo(g, opt.logoC, d.nome, W / 2, 350, 110);
+    scrivi(g, "CLASSIFICA DEL CIRCOLO", W / 2, 530, 800, 30, PALLA, "center", W - 160, 20, "expanded");
+    scrivi(g, d.nome.toUpperCase(), W / 2, 612, 900, 74, BIANCO, "center", W - 140, 36, "condensed");
+    const cl = d.classifica || [], top = cl.slice(0, 5), mia = cl.findIndex((r) => r.id === opt.mio);
+    let y = 680;
+    top.forEach((r, i) => {
+      const io = r.id === opt.mio, h = 150;
+      rr(g, 70, y, W - 140, h - 18, 30); g.fillStyle = io ? PALLA : i === 0 ? "rgba(228,245,66,.14)" : "rgba(7,20,64,.72)"; g.fill();
+      if (!io) { g.lineWidth = 2; g.strokeStyle = "rgba(255,255,255,.10)"; g.stroke(); }
+      const col = io ? SCURO : BIANCO;
+      scrivi(g, String(i + 1), 140, y + 92, 900, 76, io ? SCURO : i === 0 ? PALLA : CHIARO, "center", 100, 40, "normal");
+      if (i === 0) corona(g, 118, y + 6, 44, io ? SCURO : PALLA);
+      scrivi(g, r.nome, 210, y + 70, 850, 50, col, "left", 560, 28, "semi-expanded");
+      scrivi(g, `${r.partite} ${r.partite === 1 ? "partita" : "partite"} · ${r.vinte} vinte`, 210, y + 110, 600, 28, io ? SCURO : CHIARO, "left", 560, 18, "normal");
+      scrivi(g, pt(r.punti), W - 110, y + 82, 900, 66, col, "right", 220, 34, "normal");
+      scrivi(g, "PUNTI", W - 110, y + 112, 700, 22, io ? SCURO : CHIARO, "right", 200, 16, "normal");
+      y += h;
+    });
+    if (!top.length) scrivi(g, "La classifica si apre con la prima partita confermata", W / 2, y + 80, 700, 34, CHIARO, "center", W - 160, 20, "normal");
+    if (mia >= 5) {
+      const r = cl[mia]; y += 10;
+      scrivi(g, "· · ·", W / 2, y + 10, 900, 40, CHIARO, "center");
+      y += 40; rr(g, 70, y, W - 140, 132, 30); g.fillStyle = PALLA; g.fill();
+      scrivi(g, String(mia + 1), 140, y + 92, 900, 76, SCURO, "center", 100, 40, "normal");
+      scrivi(g, r.nome, 210, y + 70, 850, 50, SCURO, "left", 560, 28, "semi-expanded");
+      scrivi(g, `${r.partite} ${r.partite === 1 ? "partita" : "partite"} · ${r.vinte} vinte`, 210, y + 110, 600, 28, SCURO, "left", 560, 18, "normal");
+      scrivi(g, pt(r.punti), W - 110, y + 82, 900, 66, SCURO, "right", 220, 34, "normal");
+      scrivi(g, "PUNTI", W - 110, y + 112, 700, 22, SCURO, "right", 200, 16, "normal");
+    }
+    invito(g, "Entra anche tu nella classifica del circolo");
+    return cv;
+  };
+
+  // =================================================================== cartello QR per la reception (A4 verticale)
+  window.disegnaCartello = function (d, qr, opt) {
+    opt = opt || {};
+    const CW = 1240, CH = 1754, cv = document.createElement("canvas"); cv.width = CW; cv.height = CH;
+    const g = cv.getContext("2d");
+    const sf = g.createLinearGradient(0, 0, 0, CH); sf.addColorStop(0, CAMPO); sf.addColorStop(1, CAMPO3); g.fillStyle = sf; g.fillRect(0, 0, CW, CH);
+    logoTondo(g, opt.logoC, d.nome, CW / 2, 190, 105);
+    scrivi(g, d.nome.toUpperCase(), CW / 2, 390, 900, 70, BIANCO, "center", CW - 160, 36, "condensed");
+    scrivi(g, "Entra nella classifica del circolo", CW / 2, 470, 850, 54, PALLA, "center", CW - 160, 30, "semi-expanded");
+    const q = 760, qx = (CW - q) / 2, qy = 540;
+    rr(g, qx - 30, qy - 30, q + 60, q + 60, 40); g.fillStyle = BIANCO; g.fill();
+    g.imageSmoothingEnabled = false; g.drawImage(qr, qx, qy, q, q); g.imageSmoothingEnabled = true;
+    const passi = ["Inquadra il QR con la fotocamera", "Entra con Google, Apple o email", "Segna le partite: un avversario conferma e sali in classifica"];
+    passi.forEach((t, i) => {
+      const y = 1420 + i * 82;
+      g.beginPath(); g.arc(170, y - 14, 30, 0, Math.PI * 2); g.fillStyle = PALLA; g.fill();
+      scrivi(g, String(i + 1), 170, y, 900, 36, SCURO, "center");
+      scrivi(g, t, 222, y, 700, 38, BIANCO, "left", CW - 300, 24, "normal");
+    });
+    if (opt.logo) { g.save(); g.beginPath(); g.roundRect(CW / 2 - 250, CH - 108, 56, 56, 13); g.clip(); g.drawImage(opt.logo, CW / 2 - 250, CH - 108, 56, 56); g.restore(); }
+    scrivi(g, "Tabellino · gratis, niente da installare", CW / 2 - 178, CH - 66, 700, 30, CHIARO, "left", 560, 20, "normal");
+    return cv;
+  };
+
   // =================================================================== wrapped del mese
   window.disegnaWrapped = function (w, opt) {
     opt = opt || {};
