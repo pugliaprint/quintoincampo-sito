@@ -651,8 +651,7 @@ body.foglio-aperto{overflow:hidden}
 .btn.pericolo{background:#C8202F;border-color:#C8202F;box-shadow:0 8px 18px -12px rgba(200,32,47,.9)}
 /* ---------- nuova partita: si sceglie sul campo ---------- */
 .campo-edit{aspect-ratio:1.55/1;border-radius:16px}
-.campo-edit .lato-et{position:absolute;top:8px;z-index:2;font:800 10.5px/1 var(--f);letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.75)}
-.campo-edit .lato-et.noi{left:14px}.campo-edit .lato-et.loro{right:14px}
+.campo-et{display:grid;grid-template-columns:1fr 1fr;margin:12px 0 6px;font:800 11px/1 var(--f);letter-spacing:.14em;text-transform:uppercase;color:var(--campo-t);text-align:center}
 .slot{position:absolute;transform:translate(-50%,-50%);z-index:3;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:84px;padding:6px 4px;border:0;border-radius:14px;background:transparent;color:#fff;cursor:pointer;transition:background .2s,transform .2s var(--esce)}
 .slot .avatar{width:44px;height:44px;font-size:16px;border:2.5px solid #fff;box-shadow:0 4px 10px -4px rgba(0,0,0,.5)}
 .slot.io .avatar{border-color:var(--palla)}

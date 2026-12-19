@@ -821,6 +821,7 @@
       ${pm ? `<p class="nota">Dopo il salvataggio gli altri la devono confermare di nuovo e le 48 ore ripartono.</p>` : ""}
       <section class="scheda schiera">
         <div class="riga fra"><h2>In campo</h2><span class="nota" id="schiera-aiuto"></span></div>
+        <div class="campo-et" aria-hidden="true"><span>Noi</span><span>Loro</span></div>
         <div class="campo-mini campo-edit" id="campo-edit"></div>
         <div class="schiera-tasti"><button type="button" class="btn vuoto piccolo" data-inverti="A">${ic("rotate")} Inverti noi</button><button type="button" class="btn vuoto piccolo" data-inverti="B">${ic("rotate")} Inverti loro</button></div>
         <div id="scegli"></div>
@@ -857,7 +858,7 @@
     const XY = { A_sinistra: [21, 30], A_destra: [21, 70], B_destra: [79, 30], B_sinistra: [79, 70] };
     const stessoPosto = (a, b) => a && b && ((a.io && b.io) || (a.id && a.id === b.id) || (!a.id && !a.io && !b.id && !b.io && a.nome === b.nome));
     function disegnaCampo() {
-      $("#campo-edit").innerHTML = `<span class="lato-et noi">Noi</span><span class="lato-et loro">Loro</span>` + POSTI.map((k) => {
+      $("#campo-edit").innerHTML = POSTI.map((k) => {
         const x = posto[k], g = info(x), [l, t] = XY[k];
         return `<button type="button" class="slot${x ? " pieno" : ""}${x && x.io ? " io" : ""}${k === attivo ? " attivo" : ""}${sposta && k !== attivo ? " bersaglio" : ""}" data-k="${k}" style="left:${l}%;top:${t}%" aria-label="${descr(k)}, ${latoNome(k)}${g ? ": " + esc(g.nome) : ": vuoto"}">
           ${g ? avatar(g.nome, g.foto) : `<span class="vuoto-slot">${ic("plus")}</span>`}<b>${g ? esc(x.io ? "Tu" : g.nome.split(/\s+/)[0]) : k[0] === "A" ? "Compagno" : "Avversario"}</b><small>${latoNome(k)}</small></button>`;
@@ -1438,7 +1439,7 @@
       </div>
       `}
       ${s.pareggi ? `<p class="nota">Pareggi: ${s.pareggi}.</p>` : ""}
-      ${s.rimonte ? `<p class="nota">Rimonte: ${s.rimonte} partite vinte dopo aver perso il primo set.</p>` : ""}
+      ${s.rimonte ? `<p class="nota">Rimonte: ${s.rimonte} ${s.rimonte === 1 ? "partita vinta" : "partite vinte"} dopo aver perso il primo set.</p>` : ""}
       <h2>Ultime partite</h2>
       <div class="lista">${s.ultime.length ? s.ultime.map((u) => `<a class="voce" href="#/p/${u.codice}"><div><b>${dataIt(u.data, true)}</b>${u.stato !== "confermata" ? stato(u.stato) : ""}</div><span class="esito ${(u.esito || (u.vinta ? "V" : "P")).toLowerCase()}">${u.esito === "N" ? "=" : u.esito || (u.vinta ? "V" : "P")}</span></a>`).join("") : `<p class="vuoto-msg">Ancora nessuna partita.</p>`}</div>
       ${mio ? consigli.map((c) => `<div class="scheda consiglio"><p>${c}</p></div>`).join("") : ""}
