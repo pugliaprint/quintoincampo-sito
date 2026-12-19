@@ -607,7 +607,7 @@
       <p class="occhiello">Ci siamo quasi</p>
       <h1>Il tuo<br><em>profilo.</em></h1>
       <form class="scheda" id="f-prof">${fotoCampo("", null)}${moduloProfilo({ nome: ((IO && IO.user && IO.user.user_metadata && (IO.user.user_metadata.full_name || IO.user.user_metadata.name)) || "").slice(0, 40) })}
-        <label class="spunta"><input type="checkbox" name="eta" required><span>Ho almeno 14 anni.</span></label>
+        <label class="spunta"><input type="checkbox" name="eta" required><span>Ho almeno 16 anni.</span></label>
         <button class="btn" type="submit">Iniziamo</button>
       </form>`;
     attivaScelte(vista);
@@ -1693,7 +1693,7 @@
         : `<div class="scheda"><p>Non sei ancora in classifica ${etichettaPer(per)}: segna una partita giocata qui e falla confermare da un avversario.</p><a class="btn" href="#/nuova">${ic("plus")} Segna una partita</a></div>`}
       <div class="scheda">${sceltaPeriodo(per, d.mesi)}</div>
       <h2>Classifica ${etichettaPer(per)}</h2>
-      <div class="lista classifica c-classifica">${cl.length ? cl.map((r, i) => `<div class="voce${r.id === d.mio ? " io" : ""}"><span class="c-n">${i + 1}</span>${avatar(r.nome, r.foto, "mini")}<span class="nome"><b>${esc(r.nome)}</b><small>${r.partite} ${r.partite === 1 ? "partita" : "partite"} · ${r.vinte} vinte${r.bonus ? ` · ${r.bonus} imprese` : ""}</small></span><span class="c-punti">${fmtPunti(r.punti)}<small>pt</small></span></div>`).join("") : `<p class="vuoto-msg">Nessuna partita confermata ${etichettaPer(per)}.</p>`}</div>
+      <div class="lista classifica c-classifica">${cl.length ? cl.map((r, i) => `<a class="voce${r.id === d.mio ? " io" : ""}" href="#/profilo/${r.id}"><span class="c-n">${i + 1}</span>${avatar(r.nome, r.foto, "mini")}<span class="nome"><b>${esc(r.nome)}</b><small>${r.partite} ${r.partite === 1 ? "partita" : "partite"} · ${r.vinte} vinte${r.bonus ? ` · ${r.bonus} imprese` : ""}</small></span><span class="c-punti">${fmtPunti(r.punti)}<small>pt</small></span></a>`).join("") : `<p class="vuoto-msg">Nessuna partita confermata ${etichettaPer(per)}.</p>`}</div>
       ${REGOLE_PUNTI}
       ${d.ultime.length ? `<h2>Ultime partite del circolo</h2><div class="lista">${d.ultime.map((u) => `<a class="voce" href="#/p/${u.codice}"><div><b>${esc(u.a)} vs ${esc(u.b)}</b><small>${dataIt(u.data)} · ${punti(u.set)}</small></div><span>›</span></a>`).join("")}</div>` : ""}
       ${tastiCondividi(msg, linkCircolo(d.slug, "invito"), false, "Invita al circolo")}
