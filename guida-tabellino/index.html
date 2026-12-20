@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guida a Tabellino · Quinto in Campo</title>
+<meta name="description" content="Come si usa Tabellino, l'app per segnare le partite di padel: accesso, partite, livello, carta, amici, giri, circolo, notifiche. Passo passo, con le schermate.">
+<meta name="theme-color" content="#1747C6">
+<link rel="icon" href="icona.png">
+<style>
+@font-face{font-family:Archivo;font-weight:100 900;font-stretch:62% 125%;font-display:swap;src:url(archivo-latin.woff2) format('woff2')}
+:root{--campo:#1747C6;--campo2:#0E2C86;--notte:#0A1F63;--palla:#E4F542;--fondo:#F2F5FB;--carta:#fff;--filo:#DCE3F2;--ink:#0B1B4D;--t2:#33426E;--grigio:#5A6890}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{font:450 17px/1.5 Archivo,system-ui,sans-serif;color:var(--ink);background:var(--fondo);-webkit-font-smoothing:antialiased}
+a{color:var(--campo)}
+b{font-weight:700}
+.testa{background:var(--campo);color:#fff;position:relative;overflow:hidden}
+.testa::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent calc(50% - 2px),rgba(255,255,255,.08) calc(50% - 2px) calc(50% + 2px),transparent 0),linear-gradient(transparent calc(62% - 2px),rgba(255,255,255,.08) 0 calc(62% + 2px),transparent 0)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 22px;position:relative}
+.marca{display:flex;align-items:center;gap:10px;padding:22px 0 0;font-weight:800;font-stretch:112%;color:#fff;text-decoration:none;font-size:17px}
+.marca img{width:34px;height:34px;border-radius:9px}
+.marca small{display:block;font-weight:500;font-stretch:100%;font-size:12px;color:#C9D6FA}
+.testa h1{font-weight:850;font-stretch:112%;letter-spacing:-.025em;line-height:1;font-size:clamp(44px,8vw,84px);margin:56px 0 18px}
+.testa h1 em{font-style:normal;color:var(--palla);display:block}
+.testa .sotto{font-size:clamp(18px,2.2vw,21px);color:#DCE5FF;max-width:600px}
+.azioni{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0 0}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:14px 22px;border-radius:14px;font-weight:700;text-decoration:none;font-size:16px}
+.btn.giallo{background:var(--palla);color:var(--notte)}
+.btn.vuoto{color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.45)}
+.indice{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin:44px 0 0;padding:0 0 40px}
+.indice a{display:flex;gap:12px;align-items:baseline;color:#fff;text-decoration:none;font-weight:600;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.08)}
+.indice a:hover{background:rgba(255,255,255,.16)}
+.indice span{font-weight:800;color:var(--palla);font-size:14px}
+.sez{padding:64px 0 8px;border-bottom:1px solid var(--filo)}
+.sez header{display:grid;grid-template-columns:auto 1fr;column-gap:16px;align-items:baseline;max-width:760px}
+.ns{font-weight:850;font-stretch:112%;color:var(--campo);font-size:22px}
+.sez h2{font-weight:850;font-stretch:108%;letter-spacing:-.02em;font-size:clamp(30px,4.4vw,42px);line-height:1.05}
+.intro{grid-column:2;color:var(--t2);font-size:18.5px;margin-top:10px}
+.passi{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:34px 28px;margin:36px 0 0}
+.passo{display:flex;flex-direction:column;gap:16px}
+.tel{background:var(--notte);border-radius:38px;padding:9px;box-shadow:0 26px 50px -28px rgba(10,31,99,.6);max-width:300px;width:100%}
+.schermo{position:relative;border-radius:30px;overflow:hidden;aspect-ratio:390/844;background:#fff}
+.schermo img{display:block;width:100%;height:100%}
+.anello{position:absolute;border-radius:12px;box-shadow:0 0 0 3px var(--palla),0 0 0 5px var(--ink);margin:-3px 0 0 -3px;padding:3px;box-sizing:content-box}
+.num{position:absolute;transform:translate(-55%,-55%);width:30px;height:30px;border-radius:50%;background:var(--palla);color:var(--ink);font-weight:850;font-size:16px;display:grid;place-items:center;box-shadow:0 0 0 2.5px var(--ink)}
+figcaption p{color:var(--t2)}
+figcaption ol{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:10px}
+figcaption li{display:grid;grid-template-columns:26px 1fr;gap:10px;align-items:start}
+.n{width:26px;height:26px;border-radius:50%;background:var(--palla);color:var(--ink);font-size:14px;display:grid;place-items:center;box-shadow:0 0 0 2px var(--ink);margin-top:-1px}
+.nota{margin:34px 0 0;max-width:760px;background:var(--carta);border-radius:16px;padding:16px 20px 16px 18px;border-left:5px solid var(--palla);color:var(--t2)}
+.piede{padding:56px 0 70px;color:var(--grigio);font-size:15px}
+.piede p+p{margin-top:8px}
+@media (max-width:620px){
+  .passi{grid-template-columns:1fr;gap:40px}
+  .tel{max-width:270px;margin:0 auto}
+  .intro{grid-column:1/-1}
+}
+@page{size:A4;margin:14mm 13mm}
+@media print{
+  body{background:#fff;font-size:10.5pt}
+  .testa{-webkit-print-color-adjust:exact;print-color-adjust:exact;border-radius:0}
+  .testa h1{margin-top:34mm;font-size:52pt}
+  .azioni{display:none}
+  .indice{margin-top:22mm;grid-template-columns:1fr 1fr}
+  .indice a{padding:7px 10px}
+  .stampa-pdf{display:block}
+  .sez{break-before:page;border:0;padding-top:0}
+  .sez h2{font-size:24pt}
+  .intro{font-size:11.5pt}
+  .passi{grid-template-columns:repeat(3,1fr);gap:7mm 6mm;margin-top:7mm}
+  .passi.n4{grid-template-columns:repeat(4,1fr);gap:7mm 4mm}
+  .passi.n4 figcaption{font-size:9pt}
+  .passo{break-inside:avoid;gap:3mm}
+  .tel{border-radius:22px;padding:5px;box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .schermo{border-radius:18px}
+  .num,.n,.anello{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .num{width:22px;height:22px;font-size:12px}
+  .anello{border-radius:8px}
+  .n{width:20px;height:20px;font-size:11px}
+  figcaption li{grid-template-columns:20px 1fr;gap:6px}
+  .nota{margin-top:7mm;background:#F2F5FB;-webkit-print-color-adjust:exact;print-color-adjust:exact;break-inside:avoid}
+  .piede{display:none}
+  .solo-stampa{display:block!important}
+  /* copertina a pagina intera */
+  .testa{height:269mm;display:flex;flex-direction:column}
+  .testa .wrap{flex:1;display:flex;flex-direction:column;padding:0 12mm}
+  .testa .marca{padding-top:12mm;font-size:15pt}
+  .testa .marca img{width:12mm;height:12mm}
+  .testa .sotto{font-size:14pt;max-width:140mm}
+  .indice{margin-top:auto;padding-bottom:6mm}
+  .indice a{font-size:11pt}
+  /* telefoni grandi quando i passi sono pochi */
+  .passi.n1{grid-template-columns:72mm 1fr;align-items:start;gap:8mm}
+  .passi.n1 .passo{display:contents}
+  .passi.n2{grid-template-columns:repeat(2,72mm);gap:8mm 14mm}
+  .passi.n1 .tel,.passi.n2 .tel{max-width:none}
+  .passi.n1 figcaption,.passi.n2 figcaption{font-size:11.5pt}
+  .passi.n3 .tel{max-width:none}
+  .passi.n4 .tel{max-width:none}
+}
+</style></head>
+<body>
+<header class="testa"><div class="wrap">
+  <a class="marca" href="https://quintoincampo.it/app/"><img src="icona.png" alt=""><span>Tabellino<small>by Quinto in Campo</small></span></a>
+  <h1>Guida a <em>Tabellino.</em></h1>
+  <p class="sotto">Tutte le funzioni dell'app, passo passo, con le schermate vere. I numeri gialli ti dicono dove toccare.</p>
+  <div class="azioni"><a class="btn giallo" href="https://quintoincampo.it/app/">Apri Tabellino</a><a class="btn vuoto" href="Guida-Tabellino.pdf" download>Scarica il PDF</a></div>
+  <nav class="indice" aria-label="Argomenti"><a href="#entra"><span>01</span>Entra in Tabellino</a><a href="#home"><span>02</span>La schermata Partite</a><a href="#segna"><span>03</span>Segna una partita</a><a href="#conferma"><span>04</span>Conferma e pagina della partita</a><a href="#partite"><span>05</span>Tutte le tue partite</a><a href="#profilo"><span>06</span>Il tuo profilo: livello e carta</a><a href="#amici"><span>07</span>Amici e inviti</a><a href="#giri"><span>08</span>I giri</a><a href="#circolo"><span>09</span>Il circolo</a><a href="#impara"><span>10</span>Impara</a><a href="#notifiche"><span>11</span>Notifiche e Wrapped</a><a href="#impostazioni"><span>12</span>Impostazioni e privacy</a></nav>
+  <p class="solo-stampa" style="display:none;color:#C9D6FA;font-size:11pt;padding:0 0 10mm">Apri l'app su <b style="color:#fff">quintoincampo.it/app</b> · Guida online: <b style="color:#fff">quintoincampo.it/guida-tabellino</b> · Aiuto: <b style="color:#fff">quintoincampo.it/supporto.html</b></p>
+</div></header>
+<main class="wrap">
+<section class="sez" id="entra">
+  <header><span class="ns">01</span><h2>Entra in Tabellino</h2><p class="intro">Dal telefono apri <b>quintoincampo.it/app</b>, oppure l'app <b>Tabellino Padel</b> se l'hai scaricata dallo store. Niente password da ricordare.</p></header>
+  <div class="passi n3"><figure class="passo"><div class="tel"><div class="schermo"><img src="img/accesso.webp" alt="La prima volta ti mostriamo in tre schermate cosa fa l'app." width="390" height="844"><i class="anello" style="left:4.10%;top:81.34%;width:91.79%;height:6.16%"></i><b class="num" style="left:4.10%;top:81.34%">1</b></div></div>
+  <figcaption><p>La prima volta ti mostriamo in tre schermate cosa fa l'app.</p><ol><li><b class='n'>1</b><span>Tocca <b>Avanti</b> fino alla fine, oppure «Ho già un account».</span></li></ol></figcaption></figure><figure class="passo"><div class="tel"><div class="schermo"><img src="img/accesso-form.webp" alt="Scrivi la tua email e ti arriva un codice di 6 cifre." width="390" height="844"><i class="anello" style="left:8.21%;top:62.92%;width:83.59%;height:6.00%"></i><b class="num" style="left:8.21%;top:62.92%">1</b><i class="anello" style="left:8.21%;top:70.34%;width:83.59%;height:6.16%"></i><b class="num" style="left:8.21%;top:70.34%">2</b></div></div>
+  <figcaption><p>Scrivi la tua email e ti arriva un codice di 6 cifre.</p><ol><li><b class='n'>1</b><span>La tua email.</span></li><li><b class='n'>2</b><span>Tocca <b>Mandami il codice</b> e scrivi il codice che ti arriva (guarda anche nello spam).</span></li></ol></figcaption></figure><figure class="passo"><div class="tel"><div class="schermo"><img src="img/partenza.webp" alt="Rispondi a poche domande: serve a partire dal livello giusto invece che da zero. Se hai un livello Playtomic o una classifica FITP, mettili qui." width="390" height="844"></div></div>
+  <figcaption><p>Rispondi a poche domande: serve a partire dal livello giusto invece che da zero. Se hai un livello Playtomic o una classifica FITP, mettili qui.</p></figcaption></figure></div>
+  <p class="nota">Nell'app scaricata da App Store o Google Play puoi entrare anche con <b>Apple</b> o con <b>Google</b>, con un tocco.</p>
+</section><section class="sez" id="home">
+  <header><span class="ns">02</span><h2>La schermata Partite</h2><p class="intro">È la prima schermata: il tuo livello, l'ultima partita, gli obiettivi della settimana.</p></header>
+  <div class="passi n2"><figure class="passo"><div class="tel"><div class="schermo"><img src="img/home.webp" alt="In alto il tuo livello e come si è mosso. Sotto, le cose da fare e l'ultima partita." width="390" height="844"><i class="anello" style="left:41.00%;top:92.97%;width:18.09%;height:3.79%"></i><b class="num" style="left:41.00%;top:92.97%">1</b></div></div>
+  <figcaption><p>In alto il tuo <b>livello</b> e come si è mosso. Sotto, le cose da fare e l'ultima partita.</p><ol><li><b class='n'>1</b><span>La <b>pallina gialla</b> in basso: da qui segni una partita nuova, da qualsiasi schermata.</span></li></ol></figcaption></figure><figure class="passo"><div class="tel"><div class="schermo"><img src="img/home-obiettivi.webp" alt="Ogni lunedì hai 3 obiettivi nuovi. Completandoli guadagni XP; con tutti e 3 è settimana perfetta." width="390" height="844"></div></div>
+  <figcaption><p>Ogni lunedì hai <b>3 obiettivi</b> nuovi. Completandoli guadagni XP; con tutti e 3 è settimana perfetta.</p></figcaption></figure></div>
+  
+</section><section class="sez" id="segna">
+  <header><span class="ns">03</span><h2>Segna una partita</h2><p class="intro">Ci vogliono 30 secondi: metti in campo chi ha giocato, il risultato, e mandi il link agli altri.</p></header>
+  <div class="passi n4"><figure class="passo"><div class="tel"><div class="schermo"><img src="img/nuova-vuota.webp" alt="Il campo disegnato: tu sei già al tuo posto. A sinistra la tua coppia, a destra gli avversari." width="390" height="844"><i class="anello" style="left:15.01%;top:28.40%;width:21.54%;height:10.09%"></i><b class="num" style="left:15.01%;top:28.40%">1</b><i class="anello" style="left:63.55%;top:28.40%;width:21.54%;height:10.09%"></i><b class="num" style="left:63.55%;top:28.40%">2</b></div></div>
+  <figcaption><p>Il campo disegnato: tu sei già al tuo posto. A sinistra la tua coppia, a destra gli avversari.</p><ol><li><b class='n'>1</b><span>Tocca il posto del <b>compagno</b>.</span></li><li><b class='n'>2</b><span>Poi i posti degli <b>avversari</b>, ognuno sul suo lato (destra o sinistra).</span></li></ol></figcaption></figure><figure class="passo"><div class="tel"><div class="schermo"><img src="img/nuova-scegli.webp" alt="Scegli dalla rubrica chi ha giocato. Chi non è ancora su Tabellino lo scrivi con il nome: entra come ospite." width="390" height="844"><i class="anello" style="left:8.21%;top:44.52%;width:42.79%;height:4.69%"></i><b class="num" style="left:8.21%;top:44.52%">1</b></div></div>
+  <figcaption><p>Scegli dalla rubrica chi ha giocato. Chi non è ancora su Tabellino lo scrivi con il nome: entra come <b>ospite</b>.</p><ol><li><b class='n'>1</b><span>Tocca il nome. In basso puoi cercare o scrivere un nome nuovo.</span></li></ol></figcaption></figure><figure class="passo"><div class="tel"><div class="schermo"><img src="img/nuova-punteggio.webp" alt="Metti il punteggio set per set, con le frecce o con i tocchi veloci. Se un set finisce 7-6 compare il tie-break." width="390" height="844"><i class="anello" style="left:8.21%;top:53.82%;width:10.86%;height:4.74%"></i><b class="num" style="left:8.21%;top:53.82%">1</b></div></div>
+  <figcaption><p>Metti il punteggio set per set, con le frecce o con i <b>tocchi veloci</b>. Se un set finisce 7-6 compare il tie-break.</p><ol><li><b class='n'>1</b><span>Un tocco e il set è fatto: 6-4, 6-3…</span></li></ol></figcaption></figure><figure class="passo"><div class="tel"><div class="schermo"><img src="img/nuova-salva.webp" alt="Scegli quando avete giocato e il circolo. Se la colleghi al circolo, la partita conta per la sua classifica." width="390" height="844"><i class="anello" style="left:4.10%;top:92.42%;width:91.90%;height:6.16%"></i><b class="num" style="left:4.10%;top:92.42%">1</b></div></div>
+  <figcaption><p>Scegli quando avete giocato e il circolo. Se la colleghi al circolo, la partita conta per la sua classifica.</p><ol><li><b class='n'>1</b><span>Tocca <b>Salva e manda agli altri</b> e invia il link su WhatsApp.</span></li></ol></figcaption></figure></div>
+  <p class="nota">Avete rigiocato con gli stessi quattro? Usa <b>Rivincita</b>: i giocatori sono già al loro posto.</p>
+</section><section class="sez" id="conferma">
+  <header><span class="ns">04</span><h2>Conferma e pagina della partita</h2><p class="intro">La partita conta quando la conferma <b>almeno un avversario</b>. Se nessuno risponde entro <b>48 ore</b>, conta lo stesso.</p></header>
+  <div class="passi n2"><figure class="passo"><div class="tel"><div class="schermo"><img src="img/partita.webp" alt="La pagina della partita: chi ha giocato, il risultato, quanto si è mosso il livello di ognuno e il pronostico di prima." width="390" height="844"><i class="anello" style="left:35.09%;top:57.06%;width:16.58%;height:2.49%"></i><b class="num" style="left:35.09%;top:57.06%">1</b></div></div>
+  <figcaption><p>La pagina della partita: chi ha giocato, il risultato, quanto si è mosso il livello di ognuno e il pronostico di prima.</p><ol><li><b class='n'>1</b><span><b>Invita</b>: manda il link a chi non è ancora iscritto. Quando entra, le partite giocate da ospite passano sul suo profilo.</span></li></ol></figcaption></figure><figure class="passo"><div class="tel"><div class="schermo"><img src="img/partita-giu.webp" alt="Più in basso: come ti hanno visto gli altri nelle pagelle, la foto della partita e la condivisione." width="390" height="844"><i class="anello" style="left:4.10%;top:51.92%;width:91.90%;height:6.16%"></i><b class="num" style="left:4.10%;top:51.92%">1</b><i class="anello" style="left:4.10%;top:70.86%;width:91.90%;height:6.16%"></i><b class="num" style="left:4.10%;top:70.86%">2</b></div></div>
+  <figcaption><p>Più in basso: come ti hanno visto gli altri nelle pagelle, la foto della partita e la condivisione.</p><ol><li><b class='n'>1</b><span><b>Rivincita</b> con gli stessi 4 giocatori.</span></li><li><b class='n'>2</b><span><b>Condividi</b> l'immagine della partita su WhatsApp o Instagram.</span></li></ol></figcaption></figure></div>
+  <p class="nota">Hai sbagliato qualcosa? Finché la partita non è confermata, chi l'ha segnata la può <b>modificare</b> o <b>eliminare</b>. Chi ha giocato può toccare «C'è un errore».</p>
+</section><section class="sez" id="partite">
+  <header><span class="ns">05</span><h2>Tutte le tue partite</h2><p class="intro">Dalla schermata Partite tocca «Vedi tutte»: l'elenco completo, con vinte (V) e perse (P).</p></header>
+  <div class="passi n1"><figure class="passo"><div class="tel"><div class="schermo"><img src="img/partite.webp" alt="Ogni riga è una partita: tocca per aprirla." width="390" height="844"><i class="anello" style="left:4.10%;top:15.30%;width:91.90%;height:5.21%"></i><b class="num" style="left:4.10%;top:15.30%">1</b></div></div>
+  <figcaption><p>Ogni riga è una partita: tocca per aprirla.</p><ol><li><b class='n'>1</b><span>Filtra per <b>mese</b>, per vinte o perse e per giocatore.</span></li></ol></figcaption></figure></div>
+  
+</section><section class="sez" id="profilo">
+  <header><span class="ns">06</span><h2>Il tuo profilo: livello e carta</h2><p class="intro">Il <b>livello</b> dice quanto sei forte: sale quando vinci, scende quando perdi, e battere chi è più forte vale di più. Si parte da 1000 o dal questionario.</p></header>
+  <div class="passi n4"><figure class="passo"><div class="tel"><div class="schermo"><img src="img/profilo.webp" alt="La tua carta giocatore: livello, lato in cui giochi e colore (bronzo, argento, oro). Nelle prime 5 partite è in calibrazione." width="390" height="844"><i class="anello" style="left:4.10%;top:66.92%;width:91.90%;height:6.16%"></i><b class="num" style="left:4.10%;top:66.92%">1</b></div></div>
+  <figcaption><p>La tua <b>carta giocatore</b>: livello, lato in cui giochi e colore (bronzo, argento, oro). Nelle prime 5 partite è in calibrazione.</p><ol><li><b class='n'>1</b><span><b>Condividi</b> la carta come immagine.</span></li></ol></figcaption></figure><figure class="passo"><div class="tel"><div class="schermo"><img src="img/profilo-stile.webp" alt="Il tuo stile di gioco: rete, fondo, smash, difesa, tattica e mentale. Viene dalle pagelle anonime di chi ha giocato con te." width="390" height="844"></div></div>
+  <figcaption><p><b>Il tuo stile di gioco</b>: rete, fondo, smash, difesa, tattica e mentale. Viene dalle pagelle anonime di chi ha giocato con te.</p></figcaption></figure><figure class="passo"><div class="tel"><div class="schermo"><img src="img/profilo-andamento.webp" alt="La scheda Andamento: le tue pagelle partita per partita, la forma e il grafico del livello." width="390" height="844"><i class="anello" style="left:35.42%;top:10.69%;width:29.27%;height:4.74%"></i><b class="num" style="left:35.42%;top:10.69%">1</b></div></div>
+  <figcaption><p>La scheda Andamento: le tue pagelle partita per partita, la forma e il grafico del livello.</p><ol><li><b class='n'>1</b><span>Tocca <b>Andamento</b>.</span></li></ol></figcaption></figure><figure class="passo"><div class="tel"><div class="schermo"><img src="img/profilo-traguardi.webp" alt="Gli XP premiano quanto giochi (salgono e basta) e ti fanno salire di grado. I traguardi restano nel profilo per sempre." width="390" height="844"><i class="anello" style="left:65.71%;top:10.69%;width:29.27%;height:4.74%"></i><b class="num" style="left:65.71%;top:10.69%">1</b></div></div>
+  <figcaption><p>Gli <b>XP</b> premiano quanto giochi (salgono e basta) e ti fanno salire di grado. I <b>traguardi</b> restano nel profilo per sempre.</p><ol><li><b class='n'>1</b><span>Tocca <b>Traguardi</b>.</span></li></ol></figcaption></figure></div>
+  <p class="nota"><b>Pagelle</b>: dopo ogni partita dai un voto veloce agli altri (Male, Ok, Bene, Benissimo) e scegli il migliore in campo. I voti sono <b>anonimi</b>: nessuno vede chi li ha dati.</p>
+</section><section class="sez" id="amici">
+  <header><span class="ns">07</span><h2>Amici e inviti</h2><p class="intro">Chi incontri in partita entra da solo nella tua rubrica. Con la stella metti i preferiti.</p></header>
+  <div class="passi n2"><figure class="passo"><div class="tel"><div class="schermo"><img src="img/amici.webp" alt="La scheda Amici: i tuoi giri, la rubrica e l'invito." width="390" height="844"><i class="anello" style="left:8.21%;top:60.80%;width:83.69%;height:6.16%"></i><b class="num" style="left:8.21%;top:60.80%">1</b><i class="anello" style="left:4.10%;top:70.28%;width:91.90%;height:5.95%"></i><b class="num" style="left:4.10%;top:70.28%">2</b></div></div>
+  <figcaption><p>La scheda Amici: i tuoi giri, la rubrica e l'invito.</p><ol><li><b class='n'>1</b><span><b>Invia l'invito</b>: chi è nuovo e gioca la prima partita vi fa prendere 25 XP a testa.</span></li><li><b class='n'>2</b><span>Cerca un amico o un iscritto. Accanto a chi non è iscritto c'è il tasto di <b>WhatsApp</b> per invitarlo.</span></li></ol></figcaption></figure><figure class="passo"><div class="tel"><div class="schermo"><img src="img/amico.webp" alt="Il profilo di un amico: la sua carta, il suo stile e il testa a testa con te." width="390" height="844"><i class="anello" style="left:4.10%;top:39.12%;width:91.90%;height:6.16%"></i><b class="num" style="left:4.10%;top:39.12%">1</b></div></div>
+  <figcaption><p>Il profilo di un amico: la sua carta, il suo stile e il <b>testa a testa</b> con te.</p><ol><li><b class='n'>1</b><span><b>Segna una partita</b> con lui, già messo in campo.</span></li></ol></figcaption></figure></div>
+  
+</section><section class="sez" id="giri">
+  <header><span class="ns">08</span><h2>I giri</h2><p class="intro">Un giro è il gruppo con cui giochi di solito: il giovedì sera, i colleghi, la squadra.</p></header>
+  <div class="passi n1"><figure class="passo"><div class="tel"><div class="schermo"><img src="img/giri.webp" alt="Ogni giro ha la sua classifica del mese, le coppie migliori e le ultime partite." width="390" height="844"><i class="anello" style="left:8.21%;top:45.30%;width:83.69%;height:6.16%"></i><b class="num" style="left:8.21%;top:45.30%">1</b></div></div>
+  <figcaption><p>Ogni giro ha la sua <b>classifica del mese</b>, le coppie migliori e le ultime partite.</p><ol><li><b class='n'>1</b><span>Scrivi il nome e tocca <b>Crea e invita</b>: mandi il link nel gruppo WhatsApp.</span></li></ol></figcaption></figure></div>
+  
+</section><section class="sez" id="circolo">
+  <header><span class="ns">09</span><h2>Il circolo</h2><p class="intro">Se il tuo circolo è su Tabellino, entri inquadrando il suo <b>QR</b> o aprendo il suo link: l'app si apre direttamente sulla pagina del circolo.</p></header>
+  <div class="passi n2"><figure class="passo"><div class="tel"><div class="schermo"><img src="img/circolo.webp" alt="La pagina del circolo con la tua posizione del mese." width="390" height="844"><i class="anello" style="left:37.04%;top:44.74%;width:26.03%;height:4.74%"></i><b class="num" style="left:37.04%;top:44.74%">1</b></div></div>
+  <figcaption><p>La pagina del circolo con la tua posizione del mese.</p><ol><li><b class='n'>1</b><span><b>Condividi</b> la tua posizione in classifica.</span></li></ol></figcaption></figure><figure class="passo"><div class="tel"><div class="schermo"><img src="img/circolo-classifica.webp" alt="La classifica del mese: ogni mese si riparte da zero. «Come si fanno i punti» spiega tutte le regole." width="390" height="844"></div></div>
+  <figcaption><p>La <b>classifica del mese</b>: ogni mese si riparte da zero. «Come si fanno i punti» spiega tutte le regole.</p></figcaption></figure></div>
+  <p class="nota">Contano solo le partite <b>collegate al circolo</b> e confermate da un avversario.</p>
+</section><section class="sez" id="impara">
+  <header><span class="ns">10</span><h2>Impara</h2><p class="intro">Nella barra in basso trovi i video e le guide di Quinto in Campo: tattica, regole, colpi.</p></header>
+  <div class="passi n1"><figure class="passo"><div class="tel"><div class="schermo"><img src="img/impara.webp" alt="In cima ci sono quelli scelti per te, in base al punto più debole delle tue pagelle." width="390" height="844"></div></div>
+  <figcaption><p>In cima ci sono quelli scelti <b>per te</b>, in base al punto più debole delle tue pagelle.</p></figcaption></figure></div>
+  
+</section><section class="sez" id="notifiche">
+  <header><span class="ns">11</span><h2>Notifiche e Wrapped</h2><p class="intro">La campanella in alto raccoglie tutto quello che succede: partite da confermare, conferme, traguardi.</p></header>
+  <div class="passi n2"><figure class="passo"><div class="tel"><div class="schermo"><img src="img/notifiche.webp" alt="Le notifiche. Se le attivi sul telefono ti arrivano anche ad app chiusa: tocchi la notifica e si apre la partita." width="390" height="844"></div></div>
+  <figcaption><p>Le notifiche. Se le attivi sul telefono ti arrivano anche ad app chiusa: tocchi la notifica e si apre la partita.</p></figcaption></figure><figure class="passo"><div class="tel"><div class="schermo"><img src="img/wrapped.webp" alt="Il Wrapped: a inizio mese il riassunto del mese prima, da condividere." width="390" height="844"></div></div>
+  <figcaption><p>Il <b>Wrapped</b>: a inizio mese il riassunto del mese prima, da condividere.</p></figcaption></figure></div>
+  
+</section><section class="sez" id="impostazioni">
+  <header><span class="ns">12</span><h2>Impostazioni e privacy</h2><p class="intro">Tocca l'ingranaggio in alto a destra.</p></header>
+  <div class="passi n2"><figure class="passo"><div class="tel"><div class="schermo"><img src="img/impostazioni.webp" alt="Foto, nome, mano e lato in cui giochi." width="390" height="844"></div></div>
+  <figcaption><p>Foto, nome, mano e lato in cui giochi.</p></figcaption></figure><figure class="passo"><div class="tel"><div class="schermo"><img src="img/impostazioni-giu.webp" alt="Qui scarichi i tuoi dati, attivi le notifiche ed esci." width="390" height="844"><i class="anello" style="left:8.21%;top:72.06%;width:83.69%;height:6.16%"></i><b class="num" style="left:8.21%;top:72.06%">1</b><i class="anello" style="left:8.21%;top:39.06%;width:83.69%;height:6.16%"></i><b class="num" style="left:8.21%;top:39.06%">2</b></div></div>
+  <figcaption><p>Qui scarichi i tuoi dati, attivi le notifiche ed esci.</p><ol><li><b class='n'>1</b><span><b>Attiva le notifiche</b> sul telefono.</span></li><li><b class='n'>2</b><span><b>Cancella il mio account</b>, in ogni momento.</span></li></ol></figcaption></figure></div>
+  <p class="nota">Qualcuno ti dà fastidio? Dal suo profilo puoi <b>segnalarlo</b> (controlliamo noi) o <b>bloccarlo</b>: non può più trovarti né metterti nelle partite.</p>
+</section>
+</main>
+<footer class="wrap piede">
+  <p>Domande o problemi? Scrivici dalla pagina <a href="https://quintoincampo.it/supporto.html">Supporto</a>.</p>
+  <p>Tabellino è un'app di <a href="https://quintoincampo.it/">Quinto in Campo</a>. Le schermate vengono da un account di prova.</p>
+</footer>
+</body></html>
