@@ -51,7 +51,14 @@
     if (opt.logo) { g.save(); g.beginPath(); g.roundRect(70, 76, 84, 84, 19); g.clip(); g.drawImage(opt.logo, 70, 76, 84, 84); g.restore(); }
     scrivi(g, "Tabellino", 172, 128, 850, 54, BIANCO, "left", null, null, "semi-expanded");
     scrivi(g, "BY QUINTO IN CAMPO", 174, 162, 700, 24, PALLA, "left", null, null, "normal");
-    if (destra) scrivi(g, destra, W - 70, 132, 650, 30, CHIARO, "right", 470, 20, "normal");
+    // logo del circolo (partite collegate a un circolo): tondo in alto a destra, la scritta si sposta a sinistra
+    if (opt.logoC) {
+      const r = 46, x = W - 70 - r, y = 118;
+      g.save(); g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.closePath(); g.fillStyle = "#fff"; g.fill(); g.clip();
+      const k = Math.min((r * 2) / opt.logoC.width, (r * 2) / opt.logoC.height) * 0.9; g.drawImage(opt.logoC, x - (opt.logoC.width * k) / 2, y - (opt.logoC.height * k) / 2, opt.logoC.width * k, opt.logoC.height * k);
+      g.restore(); g.beginPath(); g.arc(x, y, r + 3, 0, Math.PI * 2); g.lineWidth = 6; g.strokeStyle = PALLA; g.stroke();
+      if (destra) scrivi(g, destra, W - 70 - r * 2 - 22, 132, 650, 30, CHIARO, "right", 380, 20, "normal");
+    } else if (destra) scrivi(g, destra, W - 70, 132, 650, 30, CHIARO, "right", 470, 20, "normal");
   }
   function invito(g, riga1) {
     const iy = 1752;

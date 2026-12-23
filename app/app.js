@@ -48,6 +48,10 @@
   // app degli store (Capacitor): la WebView di Android non ha la condivisione di file e non scarica i blob,
   // quindi navigator.share passa dal menu di sistema nativo (plugin Share + Filesystem)
   const NATIVA = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  // app negli store: si accende un sistema alla volta (iPhone online dal 23/12/26, Android quando Google Play è pubblico)
+  const STORE = { ios: { url: "https://apps.apple.com/app/id6848328024", attivo: true }, android: { url: "https://play.google.com/store/apps/details?id=it.quintoincampo.tabellino", attivo: false } };
+  const STORE_MIO = NATIVA || INSTALLATA ? null : IOS && STORE.ios.attivo ? { url: STORE.ios.url, nome: "App Store" } : ANDROID && STORE.android.attivo ? { url: STORE.android.url, nome: "Google Play" } : null;
+  const btnStore = (cl) => `<a class="btn${cl ? " " + cl : ""}" href="${STORE_MIO.url}" target="_blank" rel="noopener">Scarica da ${STORE_MIO.nome}</a>`;
   if (NATIVA && window.Capacitor.Plugins && window.Capacitor.Plugins.Share) {
     const { Share, Filesystem } = window.Capacitor.Plugins;
     const base64 = (f) => new Promise((r, x) => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(",")[1]); fr.onerror = x; fr.readAsDataURL(f); });
@@ -316,7 +320,8 @@
   })();
   async function mostra() {
     const h = location.hash.replace(/^#\/?/, "");
-    const [v, arg, arg2] = h.split("/");
+    const [v, arg, arg2, arg3] = h.split("/");
+    fermaTimer(); document.body.classList.remove("modo-tv");
     const flusso = v === "nuova" || v === "modifica" || v === "rivincita" || v === "pagelle" || v === "partenza"; // compiti a schermo pieno: niente barra in basso
     $("#menu").hidden = !(IO && IO.profilo) || flusso;
     document.body.classList.toggle("con-menu", !!(IO && IO.profilo) && !flusso);
@@ -330,7 +335,7 @@
     const radice = !v || v === "amici" || v === "impara" || (v === "profilo" && !arg) || !(IO && IO.profilo);
     $("#indietro").hidden = radice;
     document.body.classList.toggle("con-indietro", !radice);
-    const tab = { giri: "amici", giro: "amici", circolo: "amici", h2h: "amici", guida: "impara" }[v] || v || "home";
+    const tab = { giri: "amici", giro: "amici", circolo: "amici", campo: "amici", torneo: "amici", h2h: "amici", guida: "impara" }[v] || v || "home";
     $$("#menu a").forEach((a) => a.classList.toggle("attivo", a.dataset.v === tab));
     window.scrollTo(0, 0);
     // se la pagina tarda, si vede la sua sagoma invece di una pagina vuota
@@ -342,6 +347,8 @@
       if (v === "o" && arg) return await vInvitoOspite(arg.toUpperCase());
       if (v === "c" && arg) return await vCircoloIngresso(arg.toLowerCase(), arg2 || null);
       if (v === "guida") return vGuida(arg);
+      if (v === "torneo" && arg) return await vTorneo(arg.toUpperCase(), arg2 === "tv");
+      if (v === "tv" && arg) return await vTV(arg.toLowerCase());
       if (!IO && !v && !memo.get("benvenuto")) return vBenvenuto();
       if (!IO) return vAccedi();
       if (!IO.profilo) return vProfiloNuovo();
@@ -364,7 +371,8 @@
       if (v === "admin") return await vAdmin();
       if (v === "numeri") return await vNumeri();
       if (v === "h2h" && arg) return await vTestaATesta(arg);
-      if (v === "circolo" && arg && arg2 === "gestione") return await vCircoloGestione(arg);
+      if (v === "circolo" && arg && arg2 === "gestione") return await vCircoloGestione(arg, arg3);
+      if (v === "campo" && arg) return await vCampo(arg);
       if (v === "circolo" && arg) return await vCircolo(arg);
       if (v === "circoli") return await vCircoliAdmin();
       if (v === "giro" && arg && arg2) return await vGiroGiocatore(arg, arg2);
@@ -743,7 +751,7 @@
       ${obiettiviHTML(ob, g)}
       ${partite.length ? consiglioQIC(sk) : ""}
       ${[
-        TEL && !INSTALLATA ? `<a class="wr-invito installa-invito" href="#/installa"><span>${ic("phone")}</span><div><b>Metti Tabellino sulla Home</b><small>Si apre come un'app, ti avvisa delle partite e non ti chiede più il codice</small></div><i>${ic("arrow")}</i></a>` : "",
+        TEL && !INSTALLATA ? `<a class="wr-invito installa-invito" href="#/installa"><span>${ic("phone")}</span><div><b>${STORE_MIO ? "Scarica l'app da " + STORE_MIO.nome : "Metti Tabellino sulla Home"}</b><small>${STORE_MIO ? "Gratis: ti avvisa delle partite e sei sempre dentro" : "Si apre come un'app, ti avvisa delle partite e non ti chiede più il codice"}</small></div><i>${ic("arrow")}</i></a>` : "",
         conWrapped ? `<a class="wr-invito" href="#/wrapped/${mp}"><span>${ic("gift")}</span><div><b>Il tuo ${meseNome(mp)} su Tabellino</b><small>Partite, compagno del mese, bestia nera e livello: guardalo e condividilo</small></div><i>${ic("arrow")}</i></a>` : "",
         !g.foto ? `<a class="wr-invito" href="#/impostazioni"><span>${ic("camera")}</span><div><b>Aggiungi la tua foto</b><small>La vedono gli amici e compare sulla tua carta giocatore</small></div><i>${ic("arrow")}</i></a>` : "",
         (inv || []).filter((x) => x.ha_giocato).length < 3 ? `<a class="wr-invito" href="#/amici"><span>${ic("users")}</span><div><b>Invita un amico · +25 XP</b><small>Quando si iscrive col tuo link e gioca la prima partita, prendete 25 XP a testa</small></div><i>${ic("arrow")}</i></a>` : "",
@@ -769,6 +777,9 @@
     const recenti = JSON.parse(memo.get("circoli") || "[]");
     const conta = new Map(); (cir || []).forEach((x) => { const c = x.circolo.trim(); if (c) conta.set(c, (conta.get(c) || 0) + 1); });
     const circoli = [...new Set([...recenti, ...[...conta].sort((a, b) => b[1] - a[1]).map((x) => x[0])])].slice(0, 30);
+    // chi è in più circoli: si propone quello dell'ultima partita (o il primo)
+    const mieiCircoli = (giri || []).filter((g) => g.tipo === "circolo");
+    const circDef = mieiCircoli.find((g) => g.nome === recenti[0]) || mieiCircoli[0] || null;
     // i 4 posti in campo: coppia A = noi (a sinistra nel disegno), B = loro. Ogni posto ha il suo lato.
     const POSTI = ["A_sinistra", "A_destra", "B_destra", "B_sinistra"];
     const posto = { A_sinistra: null, A_destra: null, B_destra: null, B_sinistra: null };
@@ -838,7 +849,7 @@
           <input type="date" id="data" value="${pm ? pm.data : oggi()}" max="${oggi()}" aria-label="Data della partita"${pm && pm.data !== oggi() && pm.data !== ieri() ? "" : " hidden"}></div>
         <label class="campo">Circolo (facoltativo)<input type="text" id="circolo" maxlength="60" list="circoli" placeholder="Es. Padel Club Bari" value="${base && base.circolo ? esc(base.circolo) : ""}"><datalist id="circoli">${circoli.map((c) => `<option value="${esc(c)}">`).join("")}</datalist></label>
         ${circoli.length ? `<div class="chips circoli-chips">${circoli.slice(0, 4).map((c) => `<button type="button" class="chip" data-circolo="${esc(c)}">${esc(c)}</button>`).join("")}</div>` : ""}
-        ${giri && giri.length ? `<label class="campo">Giro<select id="giro"><option value="">Nessuno</option>${giri.map((g) => `<option value="${g.id}" data-tipo="${g.tipo || "giro"}" data-nome="${esc(g.nome)}"${(base && base.giro ? base.giro.id === g.id : !pm && g.tipo === "circolo") ? " selected" : ""}>${esc(g.nome)}${g.tipo === "circolo" ? " (classifica del circolo)" : ""}</option>`).join("")}</select></label>
+        ${giri && giri.length ? `<label class="campo">Giro<select id="giro"><option value="">Nessuno</option>${giri.map((g) => `<option value="${g.id}" data-tipo="${g.tipo || "giro"}" data-nome="${esc(g.nome)}"${(base && base.giro ? base.giro.id === g.id : !pm && circDef && g.id === circDef.id) ? " selected" : ""}>${esc(g.nome)}${g.tipo === "circolo" ? " (classifica del circolo)" : ""}</option>`).join("")}</select></label>
         ${giri.some((g) => g.tipo === "circolo") ? `<p class="nota">Per la classifica del circolo la partita deve essere collegata al circolo e confermata da un avversario.</p>` : ""}` : ""}
       </div>
       ${pm ? `<a class="btn vuoto" href="#/p/${pm.codice}">Annulla, lascia com'era</a>` : `<a class="btn vuoto" href="#/">Annulla</a>`}
@@ -994,10 +1005,11 @@
         ${tastiCondividi(testo, C.APP_URL, false, "Condividi il pronostico")}</div>`;
     }
     disegnaCampo();
-    vista.addEventListener("click", (e) => { const c = e.target.closest("[data-circolo]"); if (c) { $("#circolo").value = c.dataset.circolo; vibra(); } });
+    vista.addEventListener("click", (e) => { const c = e.target.closest("[data-circolo]"); if (c) { $("#circolo").value = c.dataset.circolo; $("#circolo").dispatchEvent(new Event("change")); vibra(); } });
     // scelto un circolo: se il campo "Circolo" è vuoto lo riempio col suo nome
     const nomeDaCircolo = () => { const o = $("#giro") && $("#giro").selectedOptions[0]; if (o && o.dataset.tipo === "circolo" && !$("#circolo").value.trim()) $("#circolo").value = o.dataset.nome; };
     if ($("#giro")) { $("#giro").addEventListener("change", nomeDaCircolo); nomeDaCircolo(); }
+    if ($("#giro")) $("#circolo").addEventListener("change", () => { const v = $("#circolo").value.trim().toLowerCase(), g = mieiCircoli.find((x) => x.nome.toLowerCase() === v); if (g) $("#giro").value = g.id; });
     $("#quando").onclick = (e) => {
       const b = e.target.closest("[data-q]"); if (!b) return;
       $$("#quando button").forEach((x) => x.setAttribute("aria-pressed", x === b));
@@ -1266,9 +1278,11 @@
     await window.caricaFontCard();
     const img = (src, cross) => new Promise((r) => { if (!src) return r(null); const im = new Image(); if (cross) im.crossOrigin = "anonymous"; im.onload = () => r(im); im.onerror = () => r(null); im.src = src; });
     const logo = await img("img/icona-192.png");
+    let logoC = null;
+    if (p.giro && p.giro.id) { try { const m = await rpc("circolo_marchio", { p_giro: p.giro.id }); if (m && m.logo) logoC = await img(m.logo, true); } catch (e) {} }
     const foto = {}; await Promise.all(p.posti.map(async (x) => { foto[x.id] = await img(x.foto, true); }));
     const pr = p.pronostico, pv = pr && pr.colpaccio ? (p.vincitore === "A" ? pr.a : pr.b) : null;
-    const cv = window.disegnaCard(p, { logo, foto, colpaccio: pv, liv: p.livMio, gruppo: FOTO_PARTITA[p.codice] });
+    const cv = window.disegnaCard(p, { logo, logoC, foto, colpaccio: pv, liv: p.livMio, gruppo: FOTO_PARTITA[p.codice] });
     const blob = await new Promise((r) => cv.toBlob(r, "image/png"));
     const file = new File([blob], "tabellino-" + p.codice + ".png", { type: "image/png" });
     if (await versoSocial(blob, file, social, () => xpCondivisione(xpCod, social))) return;
@@ -1632,7 +1646,6 @@
 
   // ---------- circoli (pilota) ----------
   // Un circolo è un giro speciale: si entra dal QR in reception (#/c/slug/fonte), anche senza installare niente.
-  const STORE = { ios: "https://apps.apple.com/app/id6848328024", android: "https://play.google.com/store/apps/details?id=it.quintoincampo.tabellino", attivi: false };
   const linkCircolo = (slug, fonte) => C.APP_URL + "?c=" + slug + (fonte ? "&f=" + fonte : "");
   const inizialiCircolo = (n) => iniziali(String(n || "").split(/\s+/).filter((w) => w.length > 3 || /^[A-Z0-9]/.test(w)).join(" ") || n);
   const logoCircolo = (c, cl) => (c.logo ? `<img class="c-logo ${cl || ""}" src="${esc(c.logo)}" alt="">` : `<span class="c-logo ${cl || ""}" aria-hidden="true">${esc(inizialiCircolo(c.nome))}</span>`);
@@ -1654,7 +1667,7 @@
       } catch (er) { memo.set("entra_circolo", null); avviso(errore(er), true); }
     };
     // tornato dal login dopo aver già toccato "Entra": entra subito
-    if (IO && IO.profilo && !c.dentro && !c.altro && memo.get("entra_circolo") === slug) return entra();
+    if (IO && IO.profilo && !c.dentro && memo.get("entra_circolo") === slug) return entra();
     vista.innerHTML = `
       <section class="c-ingresso">
         ${logoCircolo(c, "grande")}
@@ -1665,10 +1678,9 @@
         ${c.membri ? `<p class="c-membri"><b>${c.membri}</b> ${c.membri === 1 ? "giocatore già in classifica" : "giocatori già in classifica"}</p>` : `<p class="c-membri">La classifica è appena partita: entra per primo</p>`}
       </section>
       ${c.dentro ? `<a class="btn" href="#/circolo/${c.id}">Vai alla classifica</a>`
-        : c.altro ? `<div class="scheda"><p>Sei già nella classifica di <b>${esc(c.altro)}</b>. Per ora si può essere in un solo circolo: esci da lì (dalla sua pagina) per entrare qui.</p></div>`
         : `<div class="scheda c-patto"><p><b>Come funziona</b></p>
             <p>Segni le partite che giochi qui, un avversario le conferma e salgono i punti. Ogni mese una classifica nuova.</p>
-            <p class="c-consenso">Entrando, il tuo <b>nome</b>, la tua <b>foto</b> e i <b>risultati delle partite del circolo</b> compaiono nella classifica pubblica del circolo, visibile agli altri iscritti e al gestore. La tua email e il tuo telefono non li vede nessuno. Puoi uscire quando vuoi.</p></div>
+            <p class="c-consenso">Entrando, il tuo <b>nome</b>, la tua <b>foto</b> e i <b>risultati delle partite del circolo</b> compaiono nella classifica pubblica del circolo, visibile agli altri iscritti, al gestore e sullo schermo del circolo. La tua email e il tuo telefono non li vede nessuno. Puoi uscire quando vuoi.</p></div>
           <button class="btn" id="entra-c">${IO && IO.profilo ? "Entra nella classifica" : "Entra nella classifica: bastano 30 secondi"}</button>
           ${IO ? "" : `<p class="nota centro">Ti chiediamo solo come ti chiami e come entrare (Google, Apple o email). Niente da installare.</p>`}`}
       <a class="btn vuoto" href="#/">${IO ? "Torna a Tabellino" : "Cos'è Tabellino?"}</a>`;
@@ -1681,28 +1693,34 @@
   const periodoCircolo = {};
   async function vCircolo(id) {
     const per = periodoCircolo[id] || meseChiave(new Date());
-    const d = await rpc("circolo_dettaglio", { p_circolo: id, p_mese: pMese(per) });
+    const [d, x] = await Promise.all([rpc("circolo_dettaglio", { p_circolo: id, p_mese: pMese(per) }), rpc("circolo_extra", { p_circolo: id }).catch(() => null)]);
     const cl = d.classifica, mia = cl.findIndex((r) => r.id === d.mio), io = cl[mia];
     const proponi = memo.get("proponi_app") && !NATIVA && !INSTALLATA;
     const msg = `Entra nella classifica di ${d.nome} su Tabellino: segni le partite e scali la classifica del circolo 👉`;
     vista.innerHTML = `
       <p class="contesto"><a href="#/amici">‹ Amici</a></p>
       <section class="c-testa">${logoCircolo(d)}<div><p class="c-occhio">Circolo</p><h1>${esc(d.nome)}</h1><p class="nota">${d.citta ? esc(d.citta) + " · " : ""}${d.membri} ${d.membri === 1 ? "iscritto" : "iscritti"}</p></div></section>
-      ${d.gestore ? `<a class="wr-invito" href="#/circolo/${id}/gestione"><span>${ic("chart")}</span><div><b>Pagina del gestore</b><small>Iscritti, partite, report del pilota, QR da stampare</small></div><i>${ic("arrow")}</i></a>` : ""}
+      ${d.gestore ? `<a class="wr-invito" href="#/circolo/${id}/gestione"><span>${ic("chart")}</span><div><b>Pagina del gestore</b><small>Campi liberi, tornei, clienti, QR e schermo TV</small></div><i>${ic("arrow")}</i></a>` : ""}
       ${proponi ? `<div class="scheda chiara c-app"><p><b>Sei dentro!</b> Con l'app ti avvisiamo quando un avversario conferma e quando sali in classifica.</p>
-        ${STORE.attivi ? `<div class="riga"><a class="btn piccolo" href="${STORE.ios}">App Store</a><a class="btn piccolo" href="${STORE.android}">Google Play</a></div>` : `<a class="btn piccolo" href="#/installa">Metti Tabellino sulla Home</a>`}
+        ${STORE_MIO ? btnStore("piccolo") : `<a class="btn piccolo" href="#/installa">Metti Tabellino sulla Home</a>`}
         <button type="button" class="btn vuoto piccolo" id="no-app">Più tardi</button></div>` : ""}
       ${io ? `<div class="scheda c-mia"><div><span class="c-pos">${mia + 1}°</span><span class="nota">su ${cl.length} ${etichettaPer(per)}</span></div><div><b>${fmtPunti(io.punti)}</b><span class="nota">punti</span></div>
         <button type="button" class="btn piccolo" id="c-carta">Condividi</button></div>`
         : `<div class="scheda"><p>Non sei ancora in classifica ${etichettaPer(per)}: segna una partita giocata qui e falla confermare da un avversario.</p><a class="btn" href="#/nuova">${ic("plus")} Segna una partita</a></div>`}
+      ${extraCircoloHTML(id, x, d.gestore)}
       <div class="scheda">${sceltaPeriodo(per, d.mesi)}</div>
       <h2>Classifica ${etichettaPer(per)}</h2>
       <div class="lista classifica c-classifica">${cl.length ? cl.map((r, i) => `<a class="voce${r.id === d.mio ? " io" : ""}" href="#/profilo/${r.id}"><span class="c-n">${i + 1}</span>${avatar(r.nome, r.foto, "mini")}<span class="nome"><b>${esc(r.nome)}</b><small>${r.partite} ${r.partite === 1 ? "partita" : "partite"} · ${r.vinte} ${r.vinte === 1 ? "vinta" : "vinte"}${r.bonus ? ` · ${r.bonus} ${r.bonus === 1 ? "impresa" : "imprese"}` : ""}</small></span><span class="c-punti">${fmtPunti(r.punti)}<small>pt</small></span></a>`).join("") : `<p class="vuoto-msg">Nessuna partita confermata ${etichettaPer(per)}.</p>`}</div>
       ${REGOLE_PUNTI}
       ${d.ultime.length ? `<h2>Ultime partite del circolo</h2><div class="lista">${d.ultime.map((u) => `<a class="voce" href="#/p/${u.codice}"><div><b>${esc(u.a)} vs ${esc(u.b)}</b><small>${dataIt(u.data)} · ${punti(u.set)}</small></div><span>›</span></a>`).join("")}</div>` : ""}
       ${tastiCondividi(msg, linkCircolo(d.slug, "invito"), false, "Invita al circolo")}
+      ${avvisiCircoloHTML(x, d.gestore)}
       ${d.gestore && !cl.some((r) => r.id === d.mio) ? "" : `<button class="btn rosso" id="esci-c">Esci dal circolo</button>`}`;
     $("#periodo").onchange = (e) => { periodoCircolo[id] = e.target.value; mostra(); };
+    if ($("#c-avvisi")) $("#c-avvisi").onchange = async (e) => {
+      try { await rpc("circolo_silenzia", { p_circolo: id, p_muto: !e.target.checked }); avviso(e.target.checked ? "Avvisi del circolo attivi" : "Avvisi del circolo spenti: resti in classifica"); }
+      catch (er) { e.target.checked = !e.target.checked; avviso(errore(er), true); }
+    };
     if ($("#no-app")) $("#no-app").onclick = () => { memo.set("proponi_app", null); $(".c-app").remove(); };
     if ($("#c-carta")) $("#c-carta").onclick = () => condividiClassifica(d, per).catch((er) => avviso(errore(er), true));
     if ($("#esci-c")) $("#esci-c").onclick = async () => {
@@ -1751,47 +1769,6 @@
   };
   const csv = (righe) => "\ufeff" + righe.map((r) => r.map((x) => `"${String(x ?? "").replace(/"/g, '""')}"`).join(";")).join("\r\n");
 
-  async function vCircoloGestione(id) {
-    const [g, d] = await Promise.all([rpc("circolo_gestione", { p_circolo: id }), rpc("circolo_dettaglio", { p_circolo: id, p_mese: pMese(meseChiave(new Date())) })]);
-    const giorni = Math.max(1, Math.round((Date.now() - new Date(g.creato)) / 864e5));
-    const fonti = Object.entries(g.per_fonte || {}).sort((a, b) => b[1] - a[1]);
-    const maxS = Math.max(1, ...g.settimane.map((s) => s.partite));
-    const report = `Pilota Tabellino · ${g.nome} · ${giorni} ${giorni === 1 ? "giorno" : "giorni"}\n` +
-      `Iscritti: ${g.iscritti} (dal QR: ${g.iscritti_qr}, ultimi 7 giorni: ${g.iscritti_7g})\n` +
-      `Membri attivi (30 giorni): ${g.attivi_30g}\nGiocatori tornati a giocare (2+ giorni di partite): ${g.tornati}\n` +
-      `Partite segnate: ${g.partite} (confermate: ${g.partite_confermate}, in attesa: ${g.partite_attesa})`;
-    vista.innerHTML = `
-      <p class="contesto"><a href="#/circolo/${id}">‹ ${esc(g.nome)}</a></p>
-      <p class="c-occhio">Pagina del gestore</p><h1>${esc(g.nome)}</h1>
-      <p class="sotto">Pilota attivo da ${giorni} ${giorni === 1 ? "giorno" : "giorni"}. Qui vedi solo nomi e numeri: email e telefoni dei giocatori non li vede nessuno.</p>
-      <div class="numeri c-numeri">
-        <div><b>${g.iscritti}</b><span>Iscritti</span></div><div><b>${g.iscritti_qr}</b><span>Dal QR</span></div><div><b>${g.iscritti_7g}</b><span>Ultimi 7 giorni</span></div>
-        <div><b>${g.attivi_30g}</b><span>Attivi (30 gg)</span></div><div><b>${g.tornati}</b><span>Tornati a giocare</span></div><div><b>${g.partite}</b><span>Partite segnate</span></div>
-      </div>
-      <p class="nota">Partite confermate: ${g.partite_confermate} · in attesa di conferma: ${g.partite_attesa}. «Tornati a giocare» = iscritti con partite in almeno 2 giorni diversi.</p>
-      ${g.settimane.length ? `<div class="scheda"><h2>Partite per settimana</h2><div class="c-barre">${g.settimane.map((s) => `<div title="${s.partite} partite, ${s.giocatori} giocatori"><i style="height:${Math.round((s.partite / maxS) * 100)}%"></i><b>${s.partite}</b><span>${dataIt(s.da).replace(/^\w+ /, "")}</span></div>`).join("")}</div></div>` : ""}
-      ${fonti.length ? `<div class="scheda"><h2>Da dove arrivano</h2><div class="lista">${fonti.map(([f, n]) => `<div class="voce"><b>${esc(f)}</b><span>${n}</span></div>`).join("")}</div></div>` : ""}
-      <div class="scheda"><h2>Report del pilota</h2><pre class="c-report">${esc(report)}</pre>
-        <div class="riga"><button type="button" class="btn piccolo" id="copia-report">Copia il report</button><button type="button" class="btn vuoto piccolo" id="csv">Scarica CSV</button></div>
-        <p class="nota">Il CSV contiene la classifica del mese e l'elenco iscritti: solo nomi, punti e partite.</p></div>
-      <div class="scheda"><h2>QR per la reception</h2><p class="nota">Stampalo e mettilo al bancone o nello spogliatoio: chi lo inquadra entra in classifica in 30 secondi, senza installare niente.</p>
-        <div class="c-qr" id="c-qr"></div>
-        <div class="riga"><button type="button" class="btn piccolo" id="cartello">Scarica il cartello da stampare</button><button type="button" class="btn vuoto piccolo" id="copia-link">Copia il link</button></div></div>
-      <div class="scheda"><h2>Iscritti</h2><div class="lista">${g.membri.map((m) => `<div class="voce"><span class="nome"><b>${esc(m.nome)}</b><small>dal ${dataIt(m.entrato.slice(0, 10))} · ${esc(m.fonte)}</small></span><span>${m.partite}</span></div>`).join("") || `<p class="vuoto-msg">Ancora nessuno: metti il QR in reception.</p>`}</div></div>`;
-    disegnaQR(linkCircolo(g.slug, "qr"), 520).then((cv) => { cv.setAttribute("aria-label", "QR del circolo"); $("#c-qr").appendChild(cv); }).catch(() => { $("#c-qr").textContent = "QR non disponibile: controlla la connessione."; });
-    $("#copia-report").onclick = async () => { try { await navigator.clipboard.writeText(report); avviso("Report copiato"); } catch (e) { avviso("Non riesco a copiare", true); } };
-    $("#copia-link").onclick = async () => { try { await navigator.clipboard.writeText(linkCircolo(g.slug, "qr")); avviso("Link copiato"); } catch (e) { avviso("Non riesco a copiare", true); } };
-    $("#csv").onclick = () => {
-      const righe = [["Classifica " + meseNome(meseChiave(new Date()))], ["Posizione", "Nome", "Punti", "Partite", "Vinte", "Pari", "Perse"],
-        ...d.classifica.map((r, i) => [i + 1, r.nome, fmtPunti(r.punti), r.partite, r.vinte, r.pari, r.perse]), [],
-        ["Iscritti"], ["Nome", "Iscritto il", "Da dove", "Partite confermate"], ...g.membri.map((m) => [m.nome, m.entrato.slice(0, 10), m.fonte, m.partite])];
-      scaricaFile(new Blob([csv(righe)], { type: "text/csv" }), `tabellino-${g.slug}.csv`);
-    };
-    $("#cartello").onclick = async () => {
-      try { avviso("Preparo il cartello…"); const cv = await cartelloQR(d, "qr"); const blob = await new Promise((r) => cv.toBlob(r, "image/png")); scaricaFile(blob, `qr-${g.slug}.png`); } catch (er) { avviso(errore(er), true); }
-    };
-  }
-
   // amministratori: crea un circolo in 2 minuti (nome, logo, gestore) e prendi subito link e QR
   const slugDa = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
   async function caricaLogo(file, slug) {
@@ -1835,6 +1812,767 @@
     };
   }
 
+  // =====================================================================================
+  // ---------- CIRCOLI PRO: campi liberi, tornei, clienti, messaggi, schermo TV ----------
+  // =====================================================================================
+  // pannello che sale dal basso con dentro un modulo; torna { el, chiudi }
+  function foglio(html, cls) {
+    const f = document.createElement("div"); f.className = "foglio foglio-modulo " + (cls || ""); f.setAttribute("role", "dialog"); f.setAttribute("aria-modal", "true");
+    f.innerHTML = `<div class="foglio-box">${html}</div>`;
+    document.body.appendChild(f); document.body.classList.add("foglio-aperto");
+    const chiudi = () => { f.remove(); if (!$(".foglio:not([hidden])")) document.body.classList.remove("foglio-aperto"); };
+    f.addEventListener("click", (e) => { if (e.target === f || e.target.closest("[data-chiudi]")) chiudi(); });
+    f.addEventListener("keydown", (e) => { if (e.key === "Escape") chiudi(); });
+    return { el: f, chiudi };
+  }
+  let TIMER = null; // aggiornamento automatico (tornei in diretta, schermo TV)
+  const fermaTimer = () => { if (TIMER) { clearInterval(TIMER); TIMER = null; } };
+  const linkTorneo = (cod) => C.APP_URL + "?t=" + cod;
+  const linkTV = (cod) => C.APP_URL + "?tv=" + cod;
+  const FASCE_LIV = [
+    { k: "pri", n: "Principiante", min: null, max: 900 }, { k: "int", n: "Intermedio", min: 900, max: 1100 },
+    { k: "buo", n: "Buono", min: 1100, max: 1250 }, { k: "ava", n: "Avanzato", min: 1250, max: 1400 }, { k: "for", n: "Fortissimo", min: 1400, max: null },
+  ];
+  const LIV_FASCIA = { pri: 850, int: 1000, buo: 1175, ava: 1325, for: 1475 }; // livello usato quando il gestore sceglie una fascia
+  const fasciaDi = (l) => (l == null ? null : FASCE_LIV.find((f) => (f.min == null || l >= f.min) && (f.max == null || l < f.max)));
+  // ordine delle teste di serie: quello deciso dal gestore, altrimenti per livello (chi non ha livello conta come medio)
+  const ordineIscr = (t, lista = t.iscritti) => { const man = lista.some((i) => i.seme != null); return [...lista].sort((a, b) => man ? (a.seme ?? 999) - (b.seme ?? 999) : (b.livello ?? 1000) - (a.livello ?? 1000)); };
+  const fasceChips = (id, sel) => `<div class="chips" id="${id}">${FASCE_LIV.map((f) => `<button type="button" class="chip num" data-fk="${f.k}" aria-pressed="${f.k === sel}">${f.n}</button>`).join("")}</div>`;
+  const fasciaTesto = (min, max) => {
+    if (min == null && max == null) return "Tutti i livelli";
+    const da = FASCE_LIV.find((f) => f.min === min), a = FASCE_LIV.find((f) => f.max === max);
+    if (da && a && da === a) return da.n;
+    return (da ? da.n : "da " + min) + " – " + (a ? a.n : "fino a " + max);
+  };
+  const oraDi = (ts) => new Date(ts).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+  const FORMATI = {
+    gironi: { n: "Gironi + tabellone", d: "Coppie fisse. Prima i gironi (tutti contro tutti), poi le migliori nel tabellone fino alla finale.", punti: "Game per partita", pDef: 6, iscr: "Coppie" },
+    americano: { n: "Americano", d: "Ci si iscrive da soli. A ogni turno cambi compagno e avversari; ogni punto che fai conta per la tua classifica.", punti: "Punti per partita", pDef: 21, iscr: "Giocatori" },
+    mexicano: { n: "Mexicano", d: "Come l'americano, ma dal 2° turno giocano insieme i giocatori vicini in classifica: partite sempre equilibrate.", punti: "Punti per partita", pDef: 21, iscr: "Giocatori" },
+  };
+  const statoTorneo = (t) => t.stato === "iscrizioni" ? `<span class="t-stato iscr">Iscrizioni aperte</span>` : t.stato === "in_corso" ? `<span class="t-stato live"><i></i>In diretta</span>` : `<span class="t-stato fine">Finito</span>`;
+  const quandoTorneo = (t) => dataIt(t.data, true) + (t.ora ? " · ore " + t.ora : "");
+
+  // ---------- pagina del circolo: campi liberi e tornei per gli iscritti ----------
+  function campoCard(c, conCircolo) {
+    const liberi = c.posti - c.chi.length;
+    return `<a class="cl-card${c.io ? " mio" : ""}${c.stato !== "aperto" ? " " + c.stato : ""}" href="#/campo/${c.id}">
+      <div class="cl-ora"><b>${esc(oraDi(c.quando))}</b><span>${esc(c.quando_it.replace(/ alle .*/, ""))}</span></div>
+      <div class="cl-txt"><b>${c.stato === "annullato" ? "Annullato" : c.stato === "completo" ? "Completo" : liberi === 1 ? "Manca 1 giocatore" : `Mancano ${liberi} giocatori`}</b>
+        <small>${[c.campo, fasciaTesto(c.liv_min, c.liv_max), conCircolo || ""].filter(Boolean).map(esc).join(" · ")}</small>
+        ${c.chi.length ? `<span class="cl-chi">${c.chi.map((x) => avatar(x.nome, x.foto, "mini")).join("")}</span>` : ""}</div>
+      ${c.io ? `<span class="cl-tag">Ci sei</span>` : c.stato === "aperto" ? `<span class="cl-tag vai">Ci sono</span>` : ""}</a>`;
+  }
+  function torneoCard(t) {
+    return `<a class="t-card" href="#/torneo/${t.codice}"><span class="t-ico">${ic("trophy")}</span>
+      <div><b>${esc(t.nome)}</b><small>${esc(FORMATI[t.formato].n)} · ${esc(quandoTorneo(t))}</small>
+      <small>${t.stato === "finito" ? (t.vincitori ? "Vincono " + esc(t.vincitori) : "Finito") : `${t.iscritti}/${t.max_iscritti} ${FORMATI[t.formato].iscr.toLowerCase()}`}</small></div>${statoTorneo(t)}</a>`;
+  }
+  function extraCircoloHTML(id, x, gestore) {
+    if (!x) return "";
+    const campi = x.campi.filter((c) => c.stato !== "annullato");
+    return `${campi.length ? `<h2>Campi liberi</h2><p class="nota">Il circolo cerca giocatori: tocca e prendi il posto.</p><div class="cl-lista">${campi.map((c) => campoCard(c)).join("")}</div>` : ""}
+      ${x.tornei.length ? `<h2>Tornei</h2><div class="t-lista">${x.tornei.map(torneoCard).join("")}</div>` : ""}`;
+  }
+  function avvisiCircoloHTML(x, gestore) {
+    if (!x || gestore) return "";
+    return `<label class="interruttore c-avvisi"><span><b>Avvisi del circolo</b><small>Campi liberi, tornei e messaggi del gestore</small></span><input type="checkbox" id="c-avvisi"${x.muto ? "" : " checked"}><i></i></label>`;
+  }
+
+  // ---------- campo libero: pagina singola ----------
+  async function vCampo(id) {
+    const c = await rpc("campo_dettaglio", { p_campo: id });
+    const liberi = c.posti - c.chi.length, passato = new Date(c.quando) < new Date();
+    const fuoriFascia = c.mio_livello != null && ((c.liv_min != null && c.mio_livello < c.liv_min) || (c.liv_max != null && c.mio_livello >= c.liv_max));
+    vista.innerHTML = `
+      <p class="contesto"><a href="#/circolo/${c.circolo}">‹ ${esc(c.nome_circolo)}</a></p>
+      <section class="cl-eroe">
+        ${logoCircolo({ nome: c.nome_circolo, logo: c.logo })}
+        <p class="c-occhio">Campo libero</p>
+        <h1>${esc(c.quando_it.charAt(0).toUpperCase() + c.quando_it.slice(1))}</h1>
+        <p class="sotto">${[c.campo, c.durata + " minuti", fasciaTesto(c.liv_min, c.liv_max)].filter(Boolean).map(esc).join(" · ")}</p>
+        ${c.nota ? `<p class="cl-nota">«${esc(c.nota)}»</p>` : ""}
+      </section>
+      <div class="scheda cl-posti">
+        <div class="cl-slot">${Array.from({ length: c.posti }, (_, i) => c.chi[i] ? `<div class="pieno">${avatar(c.chi[i].nome, c.chi[i].foto)}<b>${esc(c.chi[i].nome)}</b></div>` : `<div class="vuoto"><span>?</span><b>Posto libero</b></div>`).join("")}</div>
+        <p class="nota centro">${c.stato === "annullato" ? "Il circolo ha annullato questo campo." : c.stato === "completo" ? "Completo: ci vediamo in campo!" : liberi === 1 ? "Manca 1 giocatore" : `Mancano ${liberi} giocatori`}${c.avvisati && c.gestore ? ` · avvisati ${c.avvisati} iscritti` : ""}</p>
+      </div>
+      ${c.gestore ? "" : c.io ? `<button class="btn vuoto" id="cl-lascio"${passato ? " disabled" : ""}>Non posso più: lascio il posto</button>`
+        : c.stato === "aperto" && !passato ? `${fuoriFascia ? `<p class="nota centro">Il circolo cerca un livello diverso dal tuo, ma puoi rispondere lo stesso.</p>` : ""}<button class="btn" id="cl-ci-sono">${ic("check")} Ci sono!</button>` : ""}
+      ${c.gestore && c.stato !== "annullato" && !passato ? `<button class="btn rosso" id="cl-annulla">Annulla il campo</button>` : ""}
+      <a class="btn vuoto" href="#/circolo/${c.circolo}">Vai al circolo</a>`;
+    if ($("#cl-ci-sono")) $("#cl-ci-sono").onclick = async (e) => {
+      e.target.disabled = true;
+      try { const r = await rpc("campo_ci_sono", { p_campo: id }); vibra(30); avviso(r.stato === "completo" ? "Fatto: il campo è completo!" : "Posto preso! Il circolo è avvisato"); mostra(); } catch (er) { avviso(errore(er), true); mostra(); }
+    };
+    if ($("#cl-lascio")) $("#cl-lascio").onclick = async () => {
+      if (!(await chiedi({ titolo: "Lasci il posto?", testo: "Il circolo viene avvisato e il posto torna libero per gli altri.", ok: "Lascio il posto", pericolo: true }))) return;
+      try { await rpc("campo_lascio", { p_campo: id }); avviso("Posto lasciato"); mostra(); } catch (er) { avviso(errore(er), true); }
+    };
+    if ($("#cl-annulla")) $("#cl-annulla").onclick = async () => {
+      if (!(await chiedi({ titolo: "Annullare il campo?", testo: c.chi.length ? "Chi ha preso il posto riceve subito un avviso." : "Nessuno ha ancora preso il posto.", ok: "Annulla il campo", annulla: "Indietro", pericolo: true }))) return;
+      try { await rpc("campo_annulla", { p_campo: id }); avviso("Campo annullato"); vai("#/circolo/" + c.circolo + "/gestione/campi"); } catch (er) { avviso(errore(er), true); }
+    };
+  }
+
+  // ---------- PAGINA DEL GESTORE (a schede) ----------
+  const SCHEDE_G = [["oggi", "Numeri"], ["campi", "Campi"], ["tornei", "Tornei"], ["clienti", "Clienti"], ["pagina", "Pagina"]];
+  async function vCircoloGestione(id, scheda) {
+    scheda = SCHEDE_G.some((s) => s[0] === scheda) ? scheda : "oggi";
+    const d = await rpc("circolo_dettaglio", { p_circolo: id, p_mese: pMese(meseChiave(new Date())) });
+    if (!d.gestore) { vista.innerHTML = `<p class="vuoto-msg">Questa pagina è solo per il gestore del circolo.</p>`; return; }
+    vista.innerHTML = `
+      <p class="contesto"><a href="#/circolo/${id}">‹ ${esc(d.nome)}</a></p>
+      <section class="c-testa">${logoCircolo(d)}<div><p class="c-occhio">Pagina del gestore</p><h1>${esc(d.nome)}</h1></div></section>
+      <div class="segmenti g-schede" role="tablist">${SCHEDE_G.map(([k, n]) => `<a role="tab" href="#/circolo/${id}/gestione/${k}" aria-selected="${k === scheda}">${n}</a>`).join("")}</div>
+      <div id="g-corpo" class="g-corpo"><p class="carico">Carico…</p></div>`;
+    const corpo = $("#g-corpo");
+    if (scheda === "oggi") return gNumeri(id, d, corpo);
+    if (scheda === "campi") return gCampi(id, d, corpo);
+    if (scheda === "tornei") return gTornei(id, d, corpo);
+    if (scheda === "clienti") return gClienti(id, d, corpo);
+    return gPagina(id, d, corpo);
+  }
+
+  async function gNumeri(id, d, corpo) {
+    const g = await rpc("circolo_gestione", { p_circolo: id });
+    const giorni = Math.max(1, Math.round((Date.now() - new Date(g.creato)) / 864e5));
+    const fonti = Object.entries(g.per_fonte || {}).sort((a, b) => b[1] - a[1]);
+    const maxS = Math.max(1, ...g.settimane.map((s) => s.partite));
+    const report = `Tabellino · ${g.nome} · ${giorni} ${giorni === 1 ? "giorno" : "giorni"}\n` +
+      `Iscritti: ${g.iscritti} (dal QR: ${g.iscritti_qr}, ultimi 7 giorni: ${g.iscritti_7g})\n` +
+      `Membri attivi (30 giorni): ${g.attivi_30g}\nGiocatori tornati a giocare (2+ giorni di partite): ${g.tornati}\n` +
+      `Partite segnate: ${g.partite} (confermate: ${g.partite_confermate}, in attesa: ${g.partite_attesa})`;
+    corpo.innerHTML = `
+      <p class="sotto">Attivo da ${giorni} ${giorni === 1 ? "giorno" : "giorni"}. Qui vedi solo nomi e numeri: email e telefoni dei giocatori non li vede nessuno.</p>
+      <div class="numeri c-numeri">
+        <div><b>${g.iscritti}</b><span>Iscritti</span></div><div><b>${g.iscritti_qr}</b><span>Dal QR</span></div><div><b>${g.iscritti_7g}</b><span>Ultimi 7 giorni</span></div>
+        <div><b>${g.attivi_30g}</b><span>Attivi (30 gg)</span></div><div><b>${g.tornati}</b><span>Tornati a giocare</span></div><div><b>${g.partite}</b><span>Partite segnate</span></div>
+      </div>
+      <p class="nota">Partite confermate: ${g.partite_confermate} · in attesa di conferma: ${g.partite_attesa}. «Tornati a giocare» = iscritti con partite in almeno 2 giorni diversi.</p>
+      ${g.settimane.length ? `<div class="scheda"><h2>Partite per settimana</h2><div class="c-barre">${g.settimane.map((s) => `<div title="${s.partite} partite, ${s.giocatori} giocatori"><i style="height:${Math.round((s.partite / maxS) * 100)}%"></i><b>${s.partite}</b><span>${dataIt(s.da).replace(/^\w+ /, "")}</span></div>`).join("")}</div></div>` : ""}
+      ${fonti.length ? `<div class="scheda"><h2>Da dove arrivano</h2><div class="lista">${fonti.map(([f, n]) => `<div class="voce"><b>${esc(f)}</b><span>${n}</span></div>`).join("")}</div></div>` : ""}
+      <h2>Classifica di ${meseNome(meseChiave(new Date()))}</h2>
+      <div class="lista classifica c-classifica">${d.classifica.slice(0, 5).map((r, i) => `<a class="voce" href="#/profilo/${r.id}"><span class="c-n">${i + 1}</span>${avatar(r.nome, r.foto, "mini")}<span class="nome"><b>${esc(r.nome)}</b><small>${r.partite} partite · ${r.vinte} vinte</small></span><span class="c-punti">${fmtPunti(r.punti)}<small>pt</small></span></a>`).join("") || `<p class="vuoto-msg">Nessuna partita confermata questo mese.</p>`}</div>
+      <a class="btn vuoto piccolo" href="#/circolo/${id}">Classifica completa</a>
+      <div class="scheda"><h2>Report</h2><pre class="c-report">${esc(report)}</pre>
+        <div class="riga"><button type="button" class="btn piccolo" id="copia-report">Copia il report</button><button type="button" class="btn vuoto piccolo" id="csv">Scarica CSV</button></div>
+        <p class="nota">Il CSV contiene la classifica del mese e l'elenco iscritti: solo nomi, punti e partite.</p></div>`;
+    $("#copia-report").onclick = async () => { try { await navigator.clipboard.writeText(report); avviso("Report copiato"); } catch (e) { avviso("Non riesco a copiare", true); } };
+    $("#csv").onclick = () => {
+      const righe = [["Classifica " + meseNome(meseChiave(new Date()))], ["Posizione", "Nome", "Punti", "Partite", "Vinte", "Pari", "Perse"],
+        ...d.classifica.map((r, i) => [i + 1, r.nome, fmtPunti(r.punti), r.partite, r.vinte, r.pari, r.perse]), [],
+        ["Iscritti"], ["Nome", "Iscritto il", "Da dove", "Partite confermate"], ...g.membri.map((m) => [m.nome, m.entrato.slice(0, 10), m.fonte, m.partite])];
+      scaricaFile(new Blob([csv(righe)], { type: "text/csv" }), `tabellino-${g.slug}.csv`);
+    };
+  }
+
+  // --- campi liberi (gestore)
+  async function gCampi(id, d, corpo) {
+    const x = await rpc("circolo_extra", { p_circolo: id });
+    const prossimi = x.campi.filter((c) => c.stato !== "annullato");
+    corpo.innerHTML = `
+      <div class="scheda chiara g-spiega"><p><b>Ci manca il quarto?</b> Hai un campo vuoto o una partita a cui manca qualcuno? Pubblicalo: avvisiamo subito sul telefono gli iscritti del livello giusto e il primo che tocca «Ci sono» prende il posto.</p>
+        <button class="btn" id="nuovo-campo">${ic("plus")} Pubblica un campo libero</button></div>
+      <h2>In programma</h2>
+      <div class="cl-lista">${prossimi.map((c) => campoCard(c)).join("") || `<p class="vuoto-msg">Nessun campo libero in programma.</p>`}</div>
+      ${x.campi.some((c) => c.stato === "annullato") ? `<p class="nota">Annullati: ${x.campi.filter((c) => c.stato === "annullato").map((c) => esc(c.quando_it)).join(", ")}</p>` : ""}`;
+    $("#nuovo-campo").onclick = () => moduloCampo(id);
+  }
+  function moduloCampo(id) {
+    const ora = new Date(); ora.setMinutes(0, 0, 0); ora.setHours(ora.getHours() + 2);
+    const { el, chiudi } = foglio(`
+      <div class="riga fra"><h2>Campo libero</h2><button type="button" class="foglio-x" data-chiudi aria-label="Chiudi">✕</button></div>
+      <form id="f-campo" class="modulo">
+        <div class="campo"><span class="et">Quando</span><div class="chips" id="cl-giorno">${["Oggi", "Domani", "Dopodomani"].map((n, i) => `<button type="button" class="chip" data-g="${i}" aria-pressed="${i === 0}">${n}</button>`).join("")}</div></div>
+        <div class="riga due"><label class="campo">Ora<input type="time" name="ora" required value="${String(ora.getHours()).padStart(2, "0")}:00" step="900"></label>
+          <label class="campo">Durata<select name="durata"><option value="60">1 ora</option><option value="90" selected>1 ora e mezza</option><option value="120">2 ore</option></select></label></div>
+        <label class="campo">Campo (facoltativo)<input type="text" name="campo" maxlength="30" placeholder="Es. Campo 3"></label>
+        <div class="campo"><span class="et">Quanti giocatori cerchi</span><div class="chips" id="cl-posti">${[1, 2, 3, 4].map((n) => `<button type="button" class="chip num" data-n="${n}" aria-pressed="${n === 1}">${n}</button>`).join("")}</div></div>
+        <div class="campo"><span class="et">Livello (tocca uno o più; nessuno = tutti)</span><div class="chips" id="cl-liv">${FASCE_LIV.map((f) => `<button type="button" class="chip num" data-k="${f.k}" aria-pressed="false">${f.n}</button>`).join("")}</div></div>
+        <label class="campo">Nota (facoltativa)<input type="text" name="nota" maxlength="140" placeholder="Es. Partita amichevole, palline nuove"></label>
+        <p class="nota" id="cl-anteprima"></p>
+        <button class="btn">${ic("bell")} Pubblica e avvisa</button>
+      </form>`);
+    let giorno = 0, posti = 1; const liv = new Set();
+    const anteprima = () => { const f = [...liv].map((k) => FASCE_LIV.find((x) => x.k === k)); const min = f.length ? Math.min(...f.map((x) => x.min ?? -1)) : null, max = f.length ? Math.max(...f.map((x) => x.max ?? 99999)) : null;
+      $("#cl-anteprima", el).textContent = `Avvisiamo gli iscritti: ${fasciaTesto(min === -1 ? null : min, max === 99999 ? null : max)}. Chi ha silenziato il circolo non riceve nulla.`; return [min === -1 ? null : min, max === 99999 ? null : max]; };
+    anteprima();
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest(".chip"); if (!b) return;
+      if (b.dataset.g != null) { giorno = +b.dataset.g; $$("#cl-giorno .chip", el).forEach((c) => c.setAttribute("aria-pressed", c === b)); }
+      if (b.dataset.n) { posti = +b.dataset.n; $$("#cl-posti .chip", el).forEach((c) => c.setAttribute("aria-pressed", c === b)); }
+      if (b.dataset.k) { liv.has(b.dataset.k) ? liv.delete(b.dataset.k) : liv.add(b.dataset.k); b.setAttribute("aria-pressed", liv.has(b.dataset.k)); anteprima(); }
+      vibra();
+    });
+    $("#f-campo", el).onsubmit = async (e) => {
+      e.preventDefault(); const f = e.target, bt = $("button.btn", f); bt.disabled = true;
+      const [h, m] = f.ora.value.split(":").map(Number); const q = new Date(); q.setDate(q.getDate() + giorno); q.setHours(h, m, 0, 0);
+      const [min, max] = anteprima();
+      try {
+        const r = await rpc("campo_libero_crea", { p_circolo: id, p_quando: q.toISOString(), p_posti: posti, p_campo: f.campo.value, p_liv_min: min, p_liv_max: max, p_nota: f.nota.value, p_durata: +f.durata.value });
+        chiudi(); vibra(30); avviso(r.avvisati ? `Pubblicato: avvisati ${r.avvisati} giocatori` : "Pubblicato (nessun iscritto da avvisare in quella fascia)"); mostra();
+      } catch (er) { avviso(errore(er), true); bt.disabled = false; }
+    };
+  }
+
+  // --- tornei (gestore)
+  async function gTornei(id, d, corpo) {
+    const x = await rpc("circolo_extra", { p_circolo: id });
+    corpo.innerHTML = `
+      <div class="scheda chiara g-spiega"><p><b>Il torneo si organizza da qui.</b> Iscrizioni dal QR, gironi e turni fatti in automatico, risultati in diretta sui telefoni e sullo schermo del circolo.</p>
+        <button class="btn" id="nuovo-torneo">${ic("trophy")} Crea un torneo</button></div>
+      <h2>I tuoi tornei</h2>
+      <div class="t-lista">${x.tornei.map(torneoCard).join("") || `<p class="vuoto-msg">Nessun torneo ancora.</p>`}</div>`;
+    $("#nuovo-torneo").onclick = () => moduloTorneo(id);
+  }
+  function moduloTorneo(id, t) {
+    const nuovo = !t; t = t || { formato: "gironi", campi: 2, max_iscritti: 8, qualificate: 2, iscrizioni_aperte: true, data: oggi(), ora: "15:00" };
+    const { el, chiudi } = foglio(`
+      <div class="riga fra"><h2>${nuovo ? "Nuovo torneo" : "Modifica torneo"}</h2><button type="button" class="foglio-x" data-chiudi aria-label="Chiudi">✕</button></div>
+      <form id="f-torneo" class="modulo">
+        <label class="campo">Nome<input type="text" name="nome" required maxlength="60" placeholder="Es. Torneo di Natale" value="${esc(t.nome || "")}"></label>
+        ${nuovo ? `<div class="campo"><span class="et">Formula</span><div class="t-formule">${Object.entries(FORMATI).map(([k, f]) => `<button type="button" class="t-formula" data-f="${k}" aria-pressed="${k === t.formato}"><b>${f.n}</b><small>${f.d}</small></button>`).join("")}</div></div>` : ""}
+        <div class="riga due"><label class="campo">Giorno<input type="date" name="data" required value="${esc(t.data)}"></label><label class="campo">Ora<input type="time" name="ora" value="${esc(t.ora || "")}"></label></div>
+        <div class="riga due"><label class="campo">Campi a disposizione<input type="number" inputmode="numeric" name="campi" min="1" max="12" required value="${t.campi}"></label>
+          <label class="campo"><span id="et-max">${FORMATI[t.formato].iscr} massimo</span><input type="number" inputmode="numeric" name="max" min="4" max="64" required value="${t.max_iscritti}"></label></div>
+        <div class="riga due"><label class="campo"><span id="et-punti">${FORMATI[t.formato].punti}</span><input type="number" inputmode="numeric" name="punti" min="1" max="99" required value="${t.punti_partita || FORMATI[t.formato].pDef}"></label>
+          <label class="campo" id="campo-qual"${t.formato === "gironi" ? "" : " hidden"}>Passano per girone<select name="qual">${[1, 2, 3, 4].map((n) => `<option${n === t.qualificate ? " selected" : ""}>${n}</option>`).join("")}</select></label></div>
+        <p class="nota" id="t-aiuto"></p>
+        <label class="campo">Quota (facoltativa)<input type="text" name="quota" maxlength="60" placeholder="Es. 20 € a coppia" value="${esc(t.quota || "")}"></label>
+        <label class="campo">Premi (facoltativi)<input type="text" name="premi" maxlength="140" placeholder="Es. Pale ai vincitori, cena per tutti" value="${esc(t.premi || "")}"></label>
+        <label class="interruttore"><span><b>Iscrizioni dall'app</b><small>I giocatori si iscrivono da soli dal link o dal QR</small></span><input type="checkbox" name="aperte"${t.iscrizioni_aperte ? " checked" : ""}><i></i></label>
+        <label class="interruttore"><span><b>Conta per il livello</b><small>Le partite tra giocatori su Tabellino cambiano il loro livello, come le partite normali</small></span><input type="checkbox" name="conta"${t.conta_livello !== false ? " checked" : ""}><i></i></label>
+        ${nuovo ? `<label class="interruttore"><span><b>Avvisa gli iscritti del circolo</b><small>Arriva una notifica: «Nuovo torneo, iscriviti»</small></span><input type="checkbox" name="avvisa" checked><i></i></label>` : ""}
+        <button class="btn">${nuovo ? "Crea il torneo" : "Salva"}</button>
+      </form>`);
+    let formato = t.formato;
+    const aiuto = () => {
+      const f = el.querySelector("form"), n = +f.max.value || 0, c = +f.campi.value || 1;
+      $("#et-max", el).textContent = FORMATI[formato].iscr + " massimo"; $("#et-punti", el).textContent = FORMATI[formato].punti;
+      $("#campo-qual", el).hidden = formato !== "gironi";
+      $("#t-aiuto", el).textContent = formato === "gironi"
+        ? `Con ${n} coppie: ${n <= 5 ? "un girone unico" : Math.ceil(n / 4) + " gironi da 3-4 coppie"}. Partita a ${f.punti.value} game (tie-break sul pari).`
+        : `Con ${n} giocatori e ${c} ${c === 1 ? "campo" : "campi"}: ${Math.min(c, Math.floor(n / 4))} partite per turno${n % 4 || n > c * 4 ? ", a ogni turno qualcuno riposa a rotazione" : ""}. Ogni partita a ${f.punti.value} punti.`;
+    };
+    aiuto();
+    el.addEventListener("input", aiuto);
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest(".t-formula"); if (!b) return;
+      formato = b.dataset.f; $$(".t-formula", el).forEach((x) => x.setAttribute("aria-pressed", x === b));
+      const f = el.querySelector("form"); f.punti.value = FORMATI[formato].pDef; f.max.value = formato === "gironi" ? 8 : 8; aiuto(); vibra();
+    });
+    $("#f-torneo", el).onsubmit = async (e) => {
+      e.preventDefault(); const f = e.target, bt = $("button.btn", f); bt.disabled = true;
+      const p = { nome: f.nome.value.trim(), formato, data: f.data.value, ora: f.ora.value, campi: +f.campi.value, max_iscritti: +f.max.value, punti_partita: +f.punti.value,
+        qualificate: +f.qual.value, quota: f.quota.value, premi: f.premi.value, iscrizioni_aperte: f.aperte.checked, conta_livello: f.conta.checked, avvisa: f.avvisa ? f.avvisa.checked : false };
+      try {
+        if (nuovo) { const cod = await rpc("torneo_crea", { p_circolo: id, p }); chiudi(); avviso("Torneo creato"); vai("#/torneo/" + cod); }
+        else { delete p.formato; await rpc("torneo_modifica", { p_torneo: t.id, p }); chiudi(); avviso("Salvato"); mostra(); }
+      } catch (er) { avviso(errore(er), true); bt.disabled = false; }
+    };
+  }
+
+  // --- clienti (gestore)
+  const GRUPPI = { spariti: ["Da riportare in campo", "Hanno giocato qui, ma non tornano da più di 3 settimane"], mai: ["Mai giocato", "Iscritti da qualche giorno, nessuna partita qui"], nuovo: ["Appena arrivati", "Iscritti negli ultimi 3 giorni"], attivi: ["Attivi", "Hanno giocato qui nelle ultime 3 settimane"] };
+  const MODELLI = {
+    spariti: ["Ci manchi in campo! Questa settimana hai una partita a metà prezzo: rispondi in reception o scrivici.", "Ti teniamo un posto: giovedì sera americano per tutti i livelli. Ci sei?"],
+    mai: ["Benvenuto! Prenota la tua prima partita e segnala su Tabellino: sali subito in classifica.", "Non trovi con chi giocare? Ti mettiamo noi in una partita del tuo livello: scrivici."],
+    tutti: ["Questo mese premiamo i primi 3 della classifica del circolo. Segnate le partite!", "Sabato torneo con aperitivo: iscrizioni aperte nell'app."],
+  };
+  async function gClienti(id, d, corpo) {
+    const r = await rpc("circolo_clienti", { p_circolo: id });
+    const per = {}; Object.keys(GRUPPI).forEach((k) => (per[k] = r.clienti.filter((c) => c.gruppo === k)));
+    const giorniDa = (dt) => Math.round((Date.now() - new Date(dt + "T12:00:00")) / 864e5);
+    const riga = (c) => `<a class="voce" href="#/profilo/${c.id}">${avatar(c.nome, c.foto, "mini")}<span class="nome"><b>${esc(c.nome)}${c.muto ? ` <small class="muto">avvisi spenti</small>` : ""}</b>
+      <small>${c.ultima ? `ultima partita qui ${giorniDa(c.ultima) === 0 ? "oggi" : giorniDa(c.ultima) === 1 ? "ieri" : giorniDa(c.ultima) + " giorni fa"} · ${c.partite} in tutto` : `iscritto dal ${dataIt(c.entrato.slice(0, 10))} · ${esc(c.fonte)}`}${c.ultimo_msg ? ` · scritto il ${dataIt(c.ultimo_msg.slice(0, 10))}` : ""}</small></span></a>`;
+    corpo.innerHTML = `
+      <div class="numeri g-gruppi">
+        <div class="${per.spariti.length ? "allarme" : ""}"><b>${per.spariti.length}</b><span>Da riportare</span></div><div><b>${per.mai.length}</b><span>Mai giocato</span></div><div><b>${per.attivi.length}</b><span>Attivi</span></div>
+      </div>
+      <p class="nota">Contano solo le partite collegate al tuo circolo. Un cliente che torna vale più di qualsiasi pubblicità.</p>
+      ${["spariti", "mai", "nuovo", "attivi"].filter((k) => per[k].length).map((k) => `
+        <div class="g-gruppo"><div class="riga fra"><div><h2>${GRUPPI[k][0]} <span class="conta">${per[k].length}</span></h2><p class="nota">${GRUPPI[k][1]}</p></div>
+          ${k === "spariti" || k === "mai" ? `<button type="button" class="btn piccolo" data-scrivi="${k}">${ic("chat")} Scrivi a tutti</button>` : ""}</div>
+          <div class="lista">${per[k].map(riga).join("")}</div></div>`).join("") || `<p class="vuoto-msg">Ancora nessun iscritto: metti il QR in reception.</p>`}
+      <div class="scheda"><div class="riga fra"><h2>Messaggio a tutti gli iscritti</h2></div>
+        <p class="nota">Arriva come notifica nell'app (e sul telefono a chi le ha attivate). Massimo 2 a settimana, e la stessa persona non riceve più di un messaggio ogni 48 ore: così nessuno silenzia il circolo.</p>
+        <button type="button" class="btn vuoto" data-scrivi="tutti">${ic("bell")} Scrivi a tutti (${r.a_tutti_7g}/2 questa settimana)</button></div>
+      ${r.messaggi.length ? `<h2>Messaggi inviati</h2><div class="lista">${r.messaggi.map((m) => `<div class="voce"><span class="nome"><b>${esc(m.testo)}</b><small>${dataIt(m.creato.slice(0, 10))} · ${m.gruppo === "tutti" ? "a tutti" : m.gruppo === "spariti" ? "a chi non torna" : m.gruppo === "mai" ? "a chi non ha mai giocato" : "scelti"} · arrivato a ${m.destinatari}</small></span></div>`).join("")}</div>` : ""}`;
+    corpo.addEventListener("click", (e) => { const b = e.target.closest("[data-scrivi]"); if (b) scriviClienti(id, b.dataset.scrivi, b.dataset.scrivi === "tutti" ? r.clienti.length : per[b.dataset.scrivi].length); });
+  }
+  function scriviClienti(id, gruppo, n) {
+    const mod = MODELLI[gruppo] || MODELLI.tutti;
+    const { el, chiudi } = foglio(`
+      <div class="riga fra"><h2>${gruppo === "tutti" ? "A tutti gli iscritti" : gruppo === "spariti" ? "A chi non torna" : "A chi non ha mai giocato"}</h2><button type="button" class="foglio-x" data-chiudi aria-label="Chiudi">✕</button></div>
+      <p class="foglio-testo">Arriva a ${n} ${n === 1 ? "persona" : "persone"} (tranne chi ha spento gli avvisi del circolo). Il nome del circolo compare davanti al messaggio.</p>
+      <div class="chips g-modelli">${mod.map((m, i) => `<button type="button" class="chip num" data-m="${i}">Esempio ${i + 1}</button>`).join("")}</div>
+      <textarea rows="4" maxlength="300" id="msg-testo" placeholder="Scrivi il messaggio (massimo 300 caratteri)"></textarea>
+      <p class="nota" id="msg-conta">0/300</p>
+      <div class="foglio-azioni"><button type="button" class="btn" id="msg-invia">${ic("bell")} Invia</button></div>`);
+    const ta = $("#msg-testo", el), conta = () => ($("#msg-conta", el).textContent = ta.value.length + "/300");
+    ta.oninput = conta;
+    el.addEventListener("click", (e) => { const b = e.target.closest("[data-m]"); if (b) { ta.value = mod[+b.dataset.m]; conta(); ta.focus(); } });
+    $("#msg-invia", el).onclick = async (e) => {
+      if (ta.value.trim().length < 3) return ta.focus();
+      e.target.disabled = true;
+      try {
+        const r = await rpc("circolo_messaggio", { p_circolo: id, p_testo: ta.value, p_gruppo: gruppo, p_scelti: null });
+        chiudi(); avviso(`Inviato a ${r.inviati} ${r.inviati === 1 ? "persona" : "persone"}${r.saltati ? ` (${r.saltati} già sentiti nelle ultime 48 ore)` : ""}`); mostra();
+      } catch (er) { avviso(errore(er), true); e.target.disabled = false; }
+    };
+  }
+
+  // --- pagina, QR e schermo TV (gestore)
+  async function gPagina(id, d, corpo) {
+    corpo.innerHTML = `
+      <form class="scheda modulo" id="f-pagina"><h2>La pagina del circolo</h2>
+        <label class="campo">Nome<input type="text" name="nome" required maxlength="50" value="${esc(d.nome)}"></label>
+        <label class="campo">Città<input type="text" name="citta" maxlength="60" value="${esc(d.citta || "")}"></label>
+        <label class="campo">Descrizione<textarea name="descrizione" maxlength="300" rows="3" placeholder="Una riga sul circolo: campi, orari, cosa vi rende speciali">${esc(d.descrizione || "")}</textarea></label>
+        <div class="riga">${logoCircolo(d)}<label class="campo" style="flex:1">Logo nuovo (facoltativo)<input name="logo" type="file" accept="image/*"></label></div>
+        <button class="btn">Salva</button></form>
+      <div class="scheda"><h2>QR per la reception</h2><p class="nota">Stampalo e mettilo al bancone o nello spogliatoio: chi lo inquadra entra in classifica in 30 secondi, senza installare niente.</p>
+        <div class="c-qr" id="c-qr"></div>
+        <div class="riga"><button type="button" class="btn piccolo" id="cartello">Scarica il cartello da stampare</button><button type="button" class="btn vuoto piccolo" id="copia-link">Copia il link</button></div></div>
+      <div class="scheda"><h2>${ic("play")} Schermo TV del circolo</h2>
+        <p class="nota">Apri questo link sul televisore della reception (o su un tablet): mostra a rotazione la classifica del mese, i campi liberi e il torneo in diretta, e si aggiorna da solo. Si vedono solo nomi e punti.</p>
+        <p class="g-link" id="tv-link">…</p>
+        <div class="riga"><a class="btn piccolo" id="tv-apri" target="_blank" rel="noopener">Apri lo schermo</a><button type="button" class="btn vuoto piccolo" id="tv-copia">Copia il link</button></div></div>`;
+    disegnaQR(linkCircolo(d.slug, "qr"), 520).then((cv) => { cv.setAttribute("aria-label", "QR del circolo"); $("#c-qr").appendChild(cv); }).catch(() => { $("#c-qr").textContent = "QR non disponibile: controlla la connessione."; });
+    $("#copia-link").onclick = async () => { try { await navigator.clipboard.writeText(linkCircolo(d.slug, "qr")); avviso("Link copiato"); } catch (e) { avviso("Non riesco a copiare", true); } };
+    $("#cartello").onclick = async () => {
+      try { avviso("Preparo il cartello…"); const cv = await cartelloQR(d, "qr"); const blob = await new Promise((r) => cv.toBlob(r, "image/png")); scaricaFile(blob, `qr-${d.slug}.png`); } catch (er) { avviso(errore(er), true); }
+    };
+    rpc("circolo_tv_codice", { p_circolo: id }).then((c) => { const l = linkTV(c); $("#tv-link").textContent = l; $("#tv-apri").href = l;
+      $("#tv-copia").onclick = async () => { try { await navigator.clipboard.writeText(l); avviso("Link copiato"); } catch (e) { avviso("Non riesco a copiare", true); } }; }).catch((er) => { $("#tv-link").textContent = errore(er); });
+    $("#f-pagina").onsubmit = async (e) => {
+      e.preventDefault(); const f = e.target, bt = $("button.btn", f); bt.disabled = true;
+      try {
+        const logo = f.logo.files[0] ? await caricaLogo(f.logo.files[0], d.slug) : null;
+        await rpc("circolo_modifica", { p_circolo: id, p_nome: f.nome.value, p_citta: f.citta.value, p_descrizione: f.descrizione.value, p_logo: logo });
+        avviso("Pagina aggiornata"); mostra();
+      } catch (er) { avviso(errore(er), true); bt.disabled = false; }
+    };
+  }
+
+  // =====================================================================================
+  // ---------- TORNEO ----------
+  // =====================================================================================
+  const FASI_KO = ["ottavi", "quarti", "semi", "finale"];
+  const NOME_FASE = { girone: "Girone", turno: "Turno", ottavi: "Ottavi", quarti: "Quarti", semi: "Semifinali", finale: "Finale" };
+  const faseDaN = (n) => (n >= 8 ? "ottavi" : n >= 4 ? "quarti" : n >= 2 ? "semi" : "finale");
+  const mescola = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const nomeIscr = (i) => (i ? (i.nome2 ? i.nome1 + " / " + i.nome2 : i.nome1) : "—");
+  const latoNomi = (t, p, k) => [p[k + "1"], p[k + "2"]].filter(Boolean).map((x) => nomeIscr(t._i[x])).join(" / ");
+
+  function classificaGirone(t, g) {
+    const sq = t.iscritti.filter((i) => i.girone === g).map((i) => ({ id: i.id, g: 0, v: 0, p: 0, gf: 0, gs: 0 }));
+    const m = Object.fromEntries(sq.map((s) => [s.id, s]));
+    const finite = t.partite.filter((p) => p.fase === "girone" && p.girone === g && p.stato === "finita");
+    finite.forEach((p) => {
+      const a = m[p.a1], b = m[p.b1]; if (!a || !b) return;
+      a.g++; b.g++; a.gf += p.pa; a.gs += p.pb; b.gf += p.pb; b.gs += p.pa;
+      if (p.pa > p.pb) { a.v++; b.p++; } else { b.v++; a.p++; }
+    });
+    const diretto = (x, y) => { const p = finite.find((q) => (q.a1 === x.id && q.b1 === y.id) || (q.a1 === y.id && q.b1 === x.id)); if (!p) return 0; const vx = p.a1 === x.id ? p.pa > p.pb : p.pb > p.pa; return vx ? -1 : 1; };
+    return sq.sort((x, y) => y.v - x.v || (y.gf - y.gs) - (x.gf - x.gs) || y.gf - x.gf || diretto(x, y));
+  }
+  function classificaSingoli(t) {
+    const m = {}; t.iscritti.forEach((i) => (m[i.id] = { id: i.id, g: 0, v: 0, pf: 0, ps: 0 }));
+    t.partite.filter((p) => p.fase === "turno" && p.stato === "finita").forEach((p) => {
+      [["a", p.pa, p.pb], ["b", p.pb, p.pa]].forEach(([k, f, s]) => [p[k + "1"], p[k + "2"]].forEach((id) => { const r = m[id]; if (!r) return; r.g++; r.pf += f; r.ps += s; if (f > s) r.v++; }));
+    });
+    return Object.values(m).sort((x, y) => y.pf - x.pf || (y.pf - y.ps) - (x.pf - x.ps) || y.v - x.v || x.g - y.g);
+  }
+  // gironi equilibrati (a serpentina per livello) + tutti contro tutti (metodo del cerchio)
+  function creaGironi(t) {
+    const sq = ordineIscr(t, mescola(t.iscritti));
+    const n = sq.length, G = n <= 5 ? 1 : Math.ceil(n / 4), L = "ABCDEFGHIJKLMNOP", gironi = {};
+    sq.forEach((s, i) => { const r = Math.floor(i / G), c = r % 2 ? G - 1 - (i % G) : i % G; gironi[s.id] = L[c]; });
+    const partite = [];
+    for (let gi = 0; gi < G; gi++) {
+      const ids = sq.filter((s) => gironi[s.id] === L[gi]).map((s) => s.id);
+      if (ids.length % 2) ids.push(null);
+      const k = ids.length;
+      for (let r = 0; r < k - 1; r++) {
+        for (let j = 0; j < k / 2; j++) { const a = ids[j], b = ids[k - 1 - j]; if (a && b) partite.push({ fase: "girone", girone: L[gi], turno: r + 1, a1: a, b1: b }); }
+        ids.splice(1, 0, ids.pop());
+      }
+    }
+    partite.sort((x, y) => x.turno - y.turno || x.girone.localeCompare(y.girone));
+    partite.forEach((p, i) => { p.ordine = i + 1; p.campo = (i % t.campi) + 1; });
+    return { gironi, partite };
+  }
+  const seeding = (S) => { let o = [1]; while (o.length < S) { const n = o.length * 2 + 1; o = o.flatMap((x) => [x, n - x]); } return o; };
+  function creaTabellone(t) {
+    const gir = [...new Set(t.iscritti.map((i) => i.girone).filter(Boolean))].sort(), semi = [];
+    const media = (s) => [s.v / Math.max(1, s.g), (s.gf - s.gs) / Math.max(1, s.g)];
+    for (let pos = 0; pos < t.qualificate; pos++) {
+      const fascia = gir.map((g) => classificaGirone(t, g)[pos]).filter(Boolean);
+      fascia.sort((a, b) => media(b)[0] - media(a)[0] || media(b)[1] - media(a)[1]);
+      semi.push(...fascia.map((s) => s.id));
+    }
+    if (semi.length < 2) return [];
+    let S = 2; while (S < semi.length) S *= 2;
+    const o = seeding(S), fase = faseDaN(S / 2), partite = [];
+    for (let j = 0; j < S / 2; j++) {
+      const a = semi[o[2 * j] - 1] || null, b = semi[o[2 * j + 1] - 1] || null;
+      partite.push(Object.assign({ fase, turno: 1, ordine: j + 1, campo: (j % t.campi) + 1, a1: a, b1: b }, b ? {} : { stato: "finita", pa: 1, pb: 0 }));
+    }
+    return partite;
+  }
+  function prossimoTabellone(t) {
+    const ko = t.partite.filter((p) => FASI_KO.includes(p.fase));
+    const ultima = FASI_KO.filter((f) => ko.some((p) => p.fase === f)).pop();
+    if (!ultima || ultima === "finale") return null;
+    const giro = ko.filter((p) => p.fase === ultima).sort((a, b) => a.ordine - b.ordine);
+    if (giro.some((p) => p.stato !== "finita")) return null;
+    const vinc = giro.map((p) => (!p.b1 || p.pa > p.pb ? p.a1 : p.b1)), fase = faseDaN(vinc.length / 2), out = [];
+    for (let j = 0; j < vinc.length / 2; j++) out.push({ fase, turno: 1, ordine: j + 1, campo: (j % t.campi) + 1, a1: vinc[2 * j], b1: vinc[2 * j + 1] });
+    return out;
+  }
+  // americano: chi ha giocato meno entra in campo; compagni e avversari il più possibile nuovi
+  // mexicano: dal 2° turno 1°+4° contro 2°+3° nella classifica del momento
+  function prossimoTurno(t) {
+    const tutti = t.iscritti.map((i) => i.id), fatte = t.partite.filter((p) => p.fase === "turno");
+    const turno = fatte.length ? Math.max(...fatte.map((p) => p.turno)) + 1 : 1;
+    const campi = Math.min(t.campi, Math.floor(tutti.length / 4));
+    const giocate = {}, comp = {}, avv = {}, k = (a, b) => (a < b ? a + "|" + b : b + "|" + a);
+    tutti.forEach((g) => (giocate[g] = 0));
+    fatte.forEach((p) => {
+      const A = [p.a1, p.a2], B = [p.b1, p.b2];
+      [...A, ...B].forEach((g) => (giocate[g] = (giocate[g] || 0) + 1));
+      comp[k(...A)] = (comp[k(...A)] || 0) + 1; comp[k(...B)] = (comp[k(...B)] || 0) + 1;
+      A.forEach((x) => B.forEach((y) => (avv[k(x, y)] = (avv[k(x, y)] || 0) + 1)));
+    });
+    const inCampo = mescola(tutti).sort((a, b) => giocate[a] - giocate[b]).slice(0, campi * 4);
+    if (t.formato === "mexicano") {
+      const ord = turno === 1 ? [...inCampo].sort((a, b) => (t._i[b].livello || 1000) - (t._i[a].livello || 1000)) : classificaSingoli(t).map((r) => r.id).filter((id) => inCampo.includes(id));
+      return Array.from({ length: campi }, (_, j) => { const q = ord.slice(j * 4, j * 4 + 4); return { fase: "turno", turno, ordine: j + 1, campo: j + 1, a1: q[0], a2: q[3], b1: q[1], b2: q[2] }; });
+    }
+    let meglio = null, punti = Infinity;
+    for (let n = 0; n < 600 && punti > 0; n++) {
+      const s = mescola(inCampo); let sc = 0; const m = [];
+      for (let j = 0; j < campi; j++) {
+        const [a1, a2, b1, b2] = s.slice(j * 4, j * 4 + 4);
+        sc += 10 * ((comp[k(a1, a2)] || 0) + (comp[k(b1, b2)] || 0)) + [a1, a2].reduce((z, x) => z + [b1, b2].reduce((w, y) => w + (avv[k(x, y)] || 0), 0), 0);
+        m.push({ a1, a2, b1, b2 });
+      }
+      if (sc < punti) { punti = sc; meglio = m; }
+    }
+    return meglio.map((x, j) => Object.assign({ fase: "turno", turno, ordine: j + 1, campo: j + 1 }, x));
+  }
+  function vincitoriTorneo(t) {
+    if (t.formato !== "gironi") { const c = classificaSingoli(t)[0]; return c ? nomeIscr(t._i[c.id]) : ""; }
+    const f = t.partite.find((p) => p.fase === "finale" && p.stato === "finita");
+    if (f) return nomeIscr(t._i[!f.b1 || f.pa > f.pb ? f.a1 : f.b1]);
+    const gir = [...new Set(t.iscritti.map((i) => i.girone).filter(Boolean))];
+    if (gir.length === 1) { const c = classificaGirone(t, gir[0])[0]; return c ? nomeIscr(t._i[c.id]) : ""; }
+    return "";
+  }
+
+  function partitaHTML(t, p, puo) {
+    const fin = p.stato === "finita", live = p.stato === "in_corso", va = fin && (!p.b1 || p.pa > p.pb), vb = fin && p.b1 && p.pb > p.pa;
+    const et = p.fase === "girone" ? "Girone " + p.girone : p.fase === "turno" ? "Turno " + p.turno : NOME_FASE[p.fase];
+    if (!p.b1) return `<div class="tp bye"><div class="tp-testa"><span>${esc(et)}</span></div><div class="tp-riga w"><span>${esc(latoNomi(t, p, "a"))}</span><b>passa il turno</b></div></div>`;
+    return `<${puo ? `button type="button" data-partita="${p.id}"` : "div"} class="tp${live ? " live" : ""}${fin ? " fin" : ""}">
+      <div class="tp-testa"><span>${esc(et)}${p.campo ? " · Campo " + p.campo : ""}</span>${live ? `<em class="t-stato live"><i></i>In corso</em>` : fin ? `<em>Finita</em>` : puo ? `<em class="tp-segna">${ic("pencil")} Segna</em>` : ""}</div>
+      <div class="tp-riga${va ? " w" : ""}"><span>${esc(latoNomi(t, p, "a"))}</span><b>${p.pa ?? "–"}</b></div>
+      <div class="tp-riga${vb ? " w" : ""}"><span>${esc(latoNomi(t, p, "b"))}</span><b>${p.pb ?? "–"}</b></div></${puo ? "button" : "div"}>`;
+  }
+  function gironiHTML(t) {
+    const gir = [...new Set(t.iscritti.map((i) => i.girone).filter(Boolean))].sort();
+    return gir.map((g) => `<div class="scheda t-girone"><h2>Girone ${g}</h2><table class="t-tab"><thead><tr><th></th><th>Coppia</th><th>G</th><th>V</th><th>+/−</th></tr></thead><tbody>
+      ${classificaGirone(t, g).map((s, i) => `<tr class="${i < t.qualificate ? "passa" : ""}${t.miei.includes(s.id) ? " io" : ""}"><td>${i + 1}</td><td>${esc(nomeIscr(t._i[s.id]))}</td><td>${s.g}</td><td><b>${s.v}</b></td><td>${s.gf - s.gs > 0 ? "+" : ""}${s.gf - s.gs}</td></tr>`).join("")}
+      </tbody></table></div>`).join("") + `<p class="nota">In verde chi passa al tabellone. Pari vittorie: conta la differenza game, poi i game fatti, poi lo scontro diretto.</p>`;
+  }
+  function singoliHTML(t) {
+    return `<div class="lista t-singoli">${classificaSingoli(t).map((r, i) => `<div class="voce${t.miei.includes(r.id) ? " io" : ""}"><span class="c-n">${i + 1}</span><span class="nome"><b>${esc(nomeIscr(t._i[r.id]))}</b><small>${r.g} partite · ${r.v} vinte · ${r.pf - r.ps > 0 ? "+" : ""}${r.pf - r.ps}</small></span><span class="c-punti">${r.pf}<small>pt</small></span></div>`).join("")}</div>
+      <p class="nota">Ogni punto fatto in partita va in classifica a te. Pari punti: conta la differenza, poi le vittorie.</p>`;
+  }
+  function tabelloneHTML(t, puo) {
+    const ko = t.partite.filter((p) => FASI_KO.includes(p.fase));
+    if (!ko.length) return `<p class="vuoto-msg">Il tabellone parte quando finiscono i gironi: passano le prime ${t.qualificate} di ogni girone.</p>`;
+    return FASI_KO.filter((f) => ko.some((p) => p.fase === f)).map((f) => `<h2>${NOME_FASE[f]}</h2><div class="tp-lista">${ko.filter((p) => p.fase === f).sort((a, b) => a.ordine - b.ordine).map((p) => partitaHTML(t, p, puo(p))).join("")}</div>`).join("");
+  }
+
+  const schedaTorneo = {};
+  let clickPartita = () => {};
+  async function vTorneo(cod, tv) {
+    const t = await rpc("torneo_vedi", { p_codice: cod });
+    t._i = Object.fromEntries(t.iscritti.map((i) => [i.id, i]));
+    if (tv) return tvTorneo(t);
+    const ges = t.gestore, miei = new Set(t.miei);
+    const puo = (p) => t.stato === "in_corso" && p.b1 && (ges || [p.a1, p.a2, p.b1, p.b2].some((x) => miei.has(x)));
+    const gironi = t.formato === "gironi";
+    const schede = t.stato === "iscrizioni" ? [] : gironi ? [["diretta", "Diretta"], ["gironi", "Gironi"], ["tabellone", "Tabellone"]] : [["diretta", "Diretta"], ["classifica", "Classifica"], ["turni", "Turni"]];
+    let sch = schedaTorneo[cod] && schede.some((s) => s[0] === schedaTorneo[cod]) ? schedaTorneo[cod] : (schede[0] || [""])[0];
+    if (t.stato === "finito" && !schedaTorneo[cod]) sch = gironi ? (t.partite.some((p) => p.fase === "finale") ? "tabellone" : "gironi") : "classifica";
+    const inCorso = t.partite.filter((p) => p.stato === "in_corso"), prossime = t.partite.filter((p) => p.stato === "da_giocare" && p.b1).sort((a, b) => FASI_KO.indexOf(a.fase) - FASI_KO.indexOf(b.fase) || a.turno - b.turno || a.ordine - b.ordine);
+    const finite = t.partite.filter((p) => p.stato === "finita" && p.b1).sort((a, b) => new Date(b.aggiornata) - new Date(a.aggiornata));
+    const n = t.iscritti.length, pieno = n >= t.max_iscritti;
+    const io = t.iscritti.find((i) => miei.has(i.id));
+    // azioni del gestore quando il torneo è in corso
+    let azione = "";
+    if (ges && t.stato === "in_corso") {
+      if (gironi) {
+        const gir = t.partite.filter((p) => p.fase === "girone"), ko = t.partite.filter((p) => FASI_KO.includes(p.fase));
+        if (!ko.length && gir.length && gir.every((p) => p.stato === "finita")) azione = `<button class="btn" id="t-tabellone">${ic("trophy")} Gironi finiti: crea il tabellone</button>`;
+        else if (prossimoTabellone(t)) azione = `<button class="btn" id="t-avanza">${ic("arrow")} Crea ${NOME_FASE[prossimoTabellone(t)[0].fase].toLowerCase()}</button>`;
+        else if (ko.some((p) => p.fase === "finale" && p.stato === "finita")) azione = `<button class="btn verde" id="t-chiudi">${ic("crown")} Finale finita: chiudi il torneo</button>`;
+      } else {
+        const fatte = t.partite.filter((p) => p.fase === "turno"), ultimo = fatte.length ? Math.max(...fatte.map((p) => p.turno)) : 0;
+        const finito = fatte.filter((p) => p.turno === ultimo).every((p) => p.stato === "finita");
+        azione = finito ? `<button class="btn" id="t-turno">${ic("rotate")} Genera il turno ${ultimo + 1}</button><button class="btn vuoto" id="t-chiudi">${ic("crown")} Chiudi il torneo e premia</button>`
+          : `<p class="nota centro">Turno ${ultimo} in corso: quando tutte le partite sono finite potrai generare il turno ${ultimo + 1}.</p>`
+            + (fatte.filter((p) => p.turno === ultimo).every((p) => p.stato === "da_giocare") ? `<button class="btn vuoto piccolo" id="t-rifai">Rifai il turno ${ultimo} (non è ancora iniziato)</button>` : "");
+      }
+    }
+    vista.innerHTML = `
+      ${t.membro || ges ? `<p class="contesto"><a href="#/circolo/${t.circolo.id}${ges ? "/gestione/tornei" : ""}">‹ ${esc(t.circolo.nome)}</a></p>` : ""}
+      <section class="t-eroe">
+        <div class="t-eroe-testa">${logoCircolo(t.circolo, "mini")}<span class="t-circ">${esc(t.circolo.nome)}</span>${statoTorneo(t)}</div>
+        <h1>${esc(t.nome)}</h1>
+        <p class="t-info">${esc(FORMATI[t.formato].n)} · ${esc(quandoTorneo(t))}</p>
+        ${t.vincitori ? `<p class="t-vince">${ic("crown")} Vincono <b>${esc(t.vincitori)}</b></p>` : ""}
+        ${t.premi || t.quota ? `<p class="t-premi">${t.premi ? `${ic("gift")} ${esc(t.premi)}` : ""}${t.premi && t.quota ? " · " : ""}${t.quota ? esc(t.quota) : ""}</p>` : ""}
+      </section>
+      ${azione}
+      ${t.stato === "iscrizioni" ? iscrizioniHTML(t, ges, io, n, pieno) : `
+        <div class="segmenti t-schede" role="tablist">${schede.map(([k, nn]) => `<button type="button" role="tab" data-sch="${k}" aria-selected="${k === sch}">${nn}${k === "diretta" && inCorso.length ? ` <i class="pallino"></i>` : ""}</button>`).join("")}</div>
+        <div class="t-corpo">${
+          sch === "diretta" ? `${io && t.stato === "in_corso" ? `<p class="nota">Stai giocando: tocca la tua partita per segnare il punteggio, anche mentre giochi.</p>` : ""}
+            ${inCorso.length ? `<h2>In campo ora</h2><div class="tp-lista">${inCorso.map((p) => partitaHTML(t, p, puo(p))).join("")}</div>` : ""}
+            ${prossime.length ? `<h2>Prossime</h2><div class="tp-lista">${prossime.slice(0, ges ? 40 : 8).map((p) => partitaHTML(t, p, puo(p))).join("")}</div>` : ""}
+            ${finite.length ? `<h2>Ultimi risultati</h2><div class="tp-lista">${finite.slice(0, 6).map((p) => partitaHTML(t, p, puo(p))).join("")}</div>` : ""}
+            ${!inCorso.length && !prossime.length && !finite.length ? `<p class="vuoto-msg">Ancora nessuna partita.</p>` : ""}`
+          : sch === "gironi" ? gironiHTML(t)
+          : sch === "tabellone" ? tabelloneHTML(t, puo)
+          : sch === "classifica" ? singoliHTML(t)
+          : [...new Set(t.partite.map((p) => p.turno))].sort((a, b) => b - a).map((k) => { const ps = t.partite.filter((p) => p.turno === k); const ri = t.iscritti.filter((i) => !ps.some((p) => [p.a1, p.a2, p.b1, p.b2].includes(i.id)));
+              return `<h2>Turno ${k}</h2><div class="tp-lista">${ps.map((p) => partitaHTML(t, p, puo(p))).join("")}</div>${ri.length ? `<p class="nota">Riposano: ${ri.map((i) => esc(i.nome1)).join(", ")}</p>` : ""}`; }).join("")
+        }</div>`}
+      <div class="scheda t-segui"><h2>Segui in diretta</h2>
+        <p class="nota">Il link apre il torneo su qualsiasi telefono, anche senza app: tabellone e risultati si aggiornano da soli.</p>
+        <div class="riga">${tastiCondividi(`${t.nome} · ${t.circolo.nome}: segui il torneo in diretta 👉`, linkTorneo(t.codice), false, "Condividi il link")}</div>
+        ${ges ? `<div class="riga"><a class="btn vuoto piccolo" href="#/torneo/${t.codice}/tv" id="t-tv">${ic("play")} Schermo TV del torneo</a><button type="button" class="btn vuoto piccolo" id="t-qr">QR del torneo</button>${t.stato !== "finito" ? `<button type="button" class="btn vuoto piccolo" id="t-modifica">${ic("pencil")} Modifica</button>` : ""}</div>` : ""}
+      </div>
+      ${ges && t.stato === "iscrizioni" ? `<button class="btn rosso" id="t-annulla">Annulla il torneo</button>` : ""}`;
+
+    // --- eventi
+    $$("[data-sch]").forEach((b) => (b.onclick = () => { schedaTorneo[cod] = b.dataset.sch; mostra(); }));
+    vista.removeEventListener("click", clickPartita);
+    clickPartita = (e) => { const b = e.target.closest("[data-partita]"); if (b && location.hash.startsWith("#/torneo/")) segnaRisultato(t, t.partite.find((p) => p.id === b.dataset.partita)); };
+    vista.addEventListener("click", clickPartita);
+    const conferma = async (titolo, testo, ok) => chiedi({ titolo, testo, ok });
+    const invia = async (fn, args, msg) => { try { await rpc(fn, args); vibra(30); avviso(msg); mostra(); } catch (er) { avviso(errore(er), true); } };
+    if ($("#t-tabellone")) $("#t-tabellone").onclick = async () => {
+      const ps = creaTabellone(t); if (!ps.length) return avviso("Servono almeno 2 coppie qualificate", true);
+      if (await conferma("Creiamo il tabellone?", `${ps.filter((p) => p.b1).length} partite di ${NOME_FASE[ps[0].fase].toLowerCase()}:<br>${ps.map((p) => p.b1 ? `${esc(latoNomi(t, p, "a"))} – ${esc(latoNomi(t, p, "b"))}` : `${esc(latoNomi(t, p, "a"))} passa il turno`).join("<br>")}`, "Crea il tabellone"))
+        invia("torneo_aggiungi", { p_torneo: t.id, p_partite: ps }, "Tabellone creato: i giocatori sono avvisati");
+    };
+    if ($("#t-avanza")) $("#t-avanza").onclick = async () => {
+      const ps = prossimoTabellone(t);
+      if (await conferma(`${NOME_FASE[ps[0].fase]}`, ps.map((p) => `${esc(latoNomi(t, p, "a"))} – ${esc(latoNomi(t, p, "b"))}`).join("<br>"), "Crea"))
+        invia("torneo_aggiungi", { p_torneo: t.id, p_partite: ps }, `${NOME_FASE[ps[0].fase]}: giocatori avvisati`);
+    };
+    if ($("#t-turno")) $("#t-turno").onclick = async () => {
+      const ps = prossimoTurno(t); if (!ps.length) return avviso("Servono almeno 4 giocatori", true);
+      const ri = t.iscritti.filter((i) => !ps.some((p) => [p.a1, p.a2, p.b1, p.b2].includes(i.id)));
+      if (await conferma(`Turno ${ps[0].turno}`, ps.map((p) => `<b>Campo ${p.campo}</b>: ${esc(latoNomi(t, p, "a"))} – ${esc(latoNomi(t, p, "b"))}`).join("<br>") + (ri.length ? `<br>Riposano: ${ri.map((i) => esc(i.nome1)).join(", ")}` : ""), "Via al turno"))
+        invia("torneo_aggiungi", { p_torneo: t.id, p_partite: ps }, `Turno ${ps[0].turno} partito: i giocatori sono avvisati`);
+    };
+    if ($("#t-rifai")) $("#t-rifai").onclick = async () => {
+      const ultimo = Math.max(...t.partite.filter((p) => p.fase === "turno").map((p) => p.turno));
+      if (await chiedi({ titolo: `Rifare il turno ${ultimo}?`, testo: "Le sue partite spariscono e puoi generarlo di nuovo.", ok: "Rifai il turno", pericolo: true })) invia("torneo_togli_turno", { p_torneo: t.id, p_fase: "turno", p_turno: ultimo }, "Turno tolto: generalo di nuovo");
+    };
+    if ($("#t-chiudi")) $("#t-chiudi").onclick = async () => {
+      const v = vincitoriTorneo(t);
+      const scelto = await chiedi({ titolo: "Chiudere il torneo?", testo: `I giocatori ricevono la classifica finale.${v ? ` Vincono: <b>${esc(v)}</b>` : ""}`, ok: "Chiudi il torneo" });
+      if (scelto) invia("torneo_chiudi", { p_torneo: t.id, p_vincitori: v }, "Torneo chiuso: complimenti!");
+    };
+    if ($("#t-annulla")) $("#t-annulla").onclick = async () => { if (await chiedi({ titolo: "Annullare il torneo?", testo: "Gli iscritti con l'app ricevono un avviso.", ok: "Annulla il torneo", annulla: "Indietro", pericolo: true })) { try { await rpc("torneo_annulla", { p_torneo: t.id }); avviso("Torneo annullato"); vai("#/circolo/" + t.circolo.id + "/gestione/tornei"); } catch (er) { avviso(errore(er), true); } } };
+    if ($("#t-modifica")) $("#t-modifica").onclick = () => moduloTorneo(t.circolo.id, t);
+    if ($("#t-qr")) $("#t-qr").onclick = async () => {
+      const { el } = foglio(`<div class="riga fra"><h2>QR del torneo</h2><button type="button" class="foglio-x" data-chiudi aria-label="Chiudi">✕</button></div><p class="foglio-testo">Mettilo sul tabellone del circolo: chi lo inquadra ${t.stato === "iscrizioni" ? "si iscrive" : "segue i risultati in diretta"}.</p><div class="c-qr" id="t-qr-img"></div><p class="g-link">${esc(linkTorneo(t.codice))}</p>`);
+      try { $("#t-qr-img", el).appendChild(await disegnaQR(linkTorneo(t.codice), 520)); } catch (e) { $("#t-qr-img", el).textContent = "QR non disponibile"; }
+    };
+    attivaIscrizioni(t, ges, io);
+    // diretta: si aggiorna da sola ogni 15 secondi (solo se nessun pannello è aperto)
+    if (t.stato === "in_corso") {
+      let ultimo = t.aggiornato;
+      TIMER = setInterval(async () => {
+        if (document.hidden || document.body.classList.contains("foglio-aperto") || !location.hash.startsWith("#/torneo/")) return;
+        try { const n2 = await rpc("torneo_vedi", { p_codice: cod }); if (n2.aggiornato !== ultimo) { ultimo = n2.aggiornato; const y = scrollY; await mostra(); scrollTo(0, y); } } catch (e) {}
+      }, 15000);
+    }
+  }
+
+  function iscrizioniHTML(t, ges, io, n, pieno) {
+    const coppie = t.formato === "gironi";
+    const listaGes = `<h2>${FORMATI[t.formato].iscr} iscritt${coppie ? "e" : "i"} <span class="conta">${n}/${t.max_iscritti}</span></h2>
+      <p class="nota">In ordine di forza: ${coppie ? "le prime finiscono in gironi diversi, come teste di serie" : "serve a fare il primo turno equilibrato"}. Tocca il livello per cambiarlo, le frecce per spostare.</p>
+      <div class="lista t-iscritti t-ges">${ordineIscr(t).map((i, k, a) => { const f = fasciaDi(i.livello); return `<div class="voce"><span class="c-n">${k + 1}</span><span class="nome"><b>${esc(nomeIscr(i))}</b>${i.registrati ? `<small>${i.registrati === 2 || !coppie ? "su Tabellino" : "1 su Tabellino"}</small>` : `<small>iscritt${coppie ? "a" : "o"} dal circolo</small>`}</span>
+        <button type="button" class="t-liv${f ? "" : " vuoto"}" data-fascia="${i.id}">${f ? f.n : "Livello?"}</button>
+        <span class="t-sposta"><button type="button" data-su="${k}" aria-label="Più su"${k ? "" : " disabled"}>▲</button><button type="button" data-giu="${k}" aria-label="Più giù"${k < a.length - 1 ? "" : " disabled"}>▼</button></span>
+        <button type="button" class="btn vuoto piccolo" data-togli="${i.id}" aria-label="Togli">✕</button></div>`; }).join("") || `<p class="vuoto-msg">Ancora nessuno: condividi il link o il QR.</p>`}</div>`;
+    const lista = `<h2>${FORMATI[t.formato].iscr} iscritt${coppie ? "e" : "i"} <span class="conta">${n}/${t.max_iscritti}</span></h2>
+      <div class="lista t-iscritti">${t.iscritti.map((i, k) => `<div class="voce${io && io.id === i.id ? " io" : ""}"><span class="c-n">${k + 1}</span><span class="nome"><b>${esc(nomeIscr(i))}</b>${i.registrati ? `<small>${i.registrati === 2 || !coppie ? "su Tabellino" : "1 su Tabellino"}</small>` : `<small>iscritt${coppie ? "a" : "o"} dal circolo</small>`}</span>
+        ${ges || (io && io.id === i.id) ? `<button type="button" class="btn vuoto piccolo" data-togli="${i.id}" aria-label="Togli">✕</button>` : ""}</div>`).join("") || `<p class="vuoto-msg">Ancora nessuno: condividi il link o il QR.</p>`}</div>`;
+    const minimo = coppie ? 3 : 4;
+    if (ges) return `
+      <form class="scheda modulo" id="t-aggiungi"><h2>Iscrivi ${coppie ? "una coppia" : "un giocatore"}</h2>
+        <p class="nota">Scrivi i nomi. Se il giocatore è iscritto al circolo, sceglilo dal suggerimento: riceverà gli avvisi delle sue partite.</p>
+        <div class="riga due"><input type="text" name="n1" list="t-nomi" maxlength="40" placeholder="${coppie ? "Giocatore 1" : "Nome e cognome"}" required>${coppie ? `<input type="text" name="n2" list="t-nomi" maxlength="40" placeholder="Giocatore 2" required>` : ""}</div>
+        <datalist id="t-nomi"></datalist>
+        <div class="campo"><span class="et">Livello ${coppie ? "della coppia " : ""}(facoltativo: per chi è su Tabellino lo calcoliamo noi)</span>${fasceChips("t-fasce")}</div>
+        <button class="btn vuoto" ${pieno ? "disabled" : ""}>${ic("plus")} ${pieno ? "Torneo pieno" : "Aggiungi"}</button></form>
+      ${listaGes}
+      <button class="btn" id="t-avvia" ${n < minimo ? "disabled" : ""}>${ic("zap")} ${n < minimo ? `Servono almeno ${minimo} ${coppie ? "coppie" : "giocatori"}` : coppie ? "Chiudi le iscrizioni e crea i gironi" : "Chiudi le iscrizioni e genera il 1° turno"}</button>`;
+    let cta = "";
+    if (io) cta = `<div class="scheda chiara"><p><b>Sei iscritto!</b> ${coppie ? `In coppia con ${esc(io.nome2 || "")}. ` : ""}Quando il torneo parte ti avvisiamo con campo e avversari.</p></div>`;
+    else if (!t.iscrizioni_aperte) cta = `<p class="nota centro">Iscrizioni in reception: chiedi al circolo.</p>`;
+    else if (pieno) cta = `<p class="nota centro">Il torneo è pieno.</p>`;
+    else if (!t.loggato) cta = `<button class="btn" id="t-entra">${ic("trophy")} Iscriviti al torneo</button><p class="nota centro">Ti chiediamo solo nome ed email (o Google/Apple). Niente da installare.</p>`;
+    else if (!t.membro) cta = `<div class="scheda c-patto"><p>Per iscriverti entri nella classifica di <b>${esc(t.circolo.nome)}</b>: il tuo nome e i risultati delle partite del circolo saranno visibili agli altri iscritti e al gestore. Puoi uscire quando vuoi.</p></div><button class="btn" id="t-entra-c">${ic("trophy")} Entra nel circolo e iscriviti</button>`;
+    else cta = `<form class="scheda modulo" id="t-mi-iscrivo"><h2>Iscriviti</h2>${coppie ? `<label class="campo">Il tuo compagno<input type="text" name="comp" list="t-nomi" maxlength="40" placeholder="Nome del compagno" required></label><datalist id="t-nomi"></datalist><p class="nota">Se è iscritto al circolo sceglilo dal suggerimento: riceverà anche lui gli avvisi.</p>` : `<p class="nota">A ogni turno cambi compagno: ti iscrivi da solo.</p>`}<button class="btn">${ic("check")} Mi iscrivo</button></form>`;
+    return `${t.note ? `<p class="sotto">${esc(t.note)}</p>` : ""}${cta}${lista}`;
+  }
+  async function attivaIscrizioni(t, ges, io) {
+    const coppie = t.formato === "gironi";
+    let nomi = [];
+    if ($("#t-nomi") && (t.membro || ges)) { try { nomi = await rpc("circolo_nomi", { p_circolo: t.circolo.id }); $("#t-nomi").innerHTML = nomi.map((x) => `<option value="${esc(x.nome)}">`).join(""); } catch (e) {} }
+    const idDi = (nome) => { const v = nome.trim().toLowerCase(), m = nomi.filter((x) => x.nome.toLowerCase() === v); return m.length === 1 ? m[0].id : null; };
+    if ($("#t-aggiungi")) $("#t-aggiungi").onsubmit = async (e) => {
+      e.preventDefault(); const f = e.target;
+      const fk = $('#t-fasce [aria-pressed="true"]'), liv = fk ? LIV_FASCIA[fk.dataset.fk] : null;
+      try { await rpc("torneo_iscrivi", { p_torneo: t.id, p_nome1: f.n1.value, p_nome2: coppie ? f.n2.value : null, p_gioc1: idDi(f.n1.value), p_gioc2: coppie ? idDi(f.n2.value) : null, p_livello: liv }); vibra(); avviso("Iscritto"); mostra(); } catch (er) { avviso(errore(er), true); }
+    };
+    if ($("#t-fasce")) $("#t-fasce").onclick = (e) => { const b = e.target.closest("[data-fk]"); if (!b) return; const on = b.getAttribute("aria-pressed") !== "true"; $$("#t-fasce [data-fk]").forEach((x) => x.setAttribute("aria-pressed", x === b && on)); vibra(); };
+    $$("[data-fascia]").forEach((b) => (b.onclick = () => {
+      const i = t.iscritti.find((x) => x.id === b.dataset.fascia), f = fasciaDi(i.livello);
+      const { el, chiudi } = foglio(`<div class="riga fra"><h2>${esc(nomeIscr(i))}</h2><button type="button" class="foglio-x" data-chiudi aria-label="Chiudi">✕</button></div>
+        <p class="foglio-testo">${i.registrati ? "Il livello viene da Tabellino. Se sai che giocano meglio o peggio, correggilo." : "Non sono su Tabellino: scegli tu quanto sono forti."} L'ordine delle teste di serie torna quello per livello.</p>
+        ${fasceChips("f-fasce", f && f.k)}`);
+      $("#f-fasce", el).onclick = async (e) => {
+        const c = e.target.closest("[data-fk]"); if (!c) return;
+        try { await rpc("torneo_livello_coppia", { p_iscritto: i.id, p_livello: LIV_FASCIA[c.dataset.fk] }); vibra(); chiudi(); avviso("Livello cambiato"); mostra(); } catch (er) { avviso(errore(er), true); }
+      };
+    }));
+    $$("[data-su],[data-giu]").forEach((b) => (b.onclick = async () => {
+      const ids = ordineIscr(t).map((i) => i.id), k = +(b.dataset.su ?? b.dataset.giu), j = b.dataset.su != null ? k - 1 : k + 1;
+      [ids[k], ids[j]] = [ids[j], ids[k]];
+      try { await rpc("torneo_ordina", { p_torneo: t.id, p_ordine: ids }); vibra(); mostra(); } catch (er) { avviso(errore(er), true); }
+    }));
+    $$("[data-togli]").forEach((b) => (b.onclick = async () => {
+      if (!(await chiedi({ titolo: "Togliere l'iscrizione?", ok: "Togli", pericolo: true }))) return;
+      try { await rpc("torneo_togli", { p_iscritto: b.dataset.togli }); avviso("Iscrizione tolta"); mostra(); } catch (er) { avviso(errore(er), true); }
+    }));
+    if ($("#t-entra")) $("#t-entra").onclick = () => { memo.set("dopo", "#/torneo/" + t.codice); memo.set("benvenuto", "1"); vai("#/"); };
+    if ($("#t-entra-c")) $("#t-entra-c").onclick = async () => { try { await rpc("entra_circolo", { p_slug: t.circolo.slug, p_fonte: "torneo" }); await carica(); avviso("Sei nel circolo: ora iscriviti"); mostra(); } catch (er) { avviso(errore(er), true); } };
+    if ($("#t-mi-iscrivo")) $("#t-mi-iscrivo").onsubmit = async (e) => {
+      e.preventDefault(); const f = e.target;
+      try { await rpc("torneo_mi_iscrivo", { p_torneo: t.id, p_compagno: coppie ? f.comp.value : null, p_compagno_id: coppie ? idDi(f.comp.value) : null }); vibra(30); avviso("Iscritto! Ti avvisiamo quando si parte"); mostra(); } catch (er) { avviso(errore(er), true); }
+    };
+    if ($("#t-avvia")) $("#t-avvia").onclick = async () => {
+      if (coppie) {
+        const { gironi, partite } = creaGironi(t), gir = [...new Set(Object.values(gironi))].sort();
+        const testo = gir.map((g) => `<b>Girone ${g}</b>: ${t.iscritti.filter((i) => gironi[i.id] === g).map((i) => esc(nomeIscr(i))).join(", ")}`).join("<br>") + `<br><br>${partite.length} partite, poi il tabellone con le prime ${t.qualificate} di ogni girone. I gironi sono fatti per livello, così sono equilibrati.`;
+        if (await chiedi({ titolo: "Si parte!", testo, ok: "Avvia il torneo" })) { try { await rpc("torneo_avvia", { p_torneo: t.id, p_gironi: gironi, p_partite: partite }); vibra(40); avviso("Torneo partito: i giocatori sono avvisati"); mostra(); } catch (er) { avviso(errore(er), true); } }
+      } else {
+        const ps = prossimoTurno(t), ri = t.iscritti.filter((i) => !ps.some((p) => [p.a1, p.a2, p.b1, p.b2].includes(i.id)));
+        if (await chiedi({ titolo: "Turno 1", testo: ps.map((p) => `<b>Campo ${p.campo}</b>: ${esc(latoNomi(t, p, "a"))} – ${esc(latoNomi(t, p, "b"))}`).join("<br>") + (ri.length ? `<br>Riposano: ${ri.map((i) => esc(i.nome1)).join(", ")}` : ""), ok: "Avvia il torneo" })) {
+          try { await rpc("torneo_avvia", { p_torneo: t.id, p_gironi: {}, p_partite: ps }); vibra(40); avviso("Torneo partito: i giocatori sono avvisati"); mostra(); } catch (er) { avviso(errore(er), true); }
+        }
+      }
+    };
+  }
+
+  // segna il punteggio: a ogni tocco, anche a partita in corso
+  function segnaRisultato(t, p) {
+    const sing = t.formato !== "gironi", max = t.punti_partita;
+    let a = p.pa ?? 0, b = p.pb ?? 0, toccatoB = p.pb != null;
+    const { el, chiudi } = foglio(`
+      <div class="riga fra"><h2>${p.fase === "girone" ? "Girone " + p.girone : p.fase === "turno" ? "Turno " + p.turno : NOME_FASE[p.fase]}${p.campo ? " · Campo " + p.campo : ""}</h2><button type="button" class="foglio-x" data-chiudi aria-label="Chiudi">✕</button></div>
+      <p class="foglio-testo">${sing ? `Partita a ${max} punti: scrivi i punti di una coppia, l'altra si completa da sola.` : `Set a ${max} game (tie-break sul ${max} pari).`}</p>
+      <div class="sr">${["a", "b"].map((k) => `<div class="sr-riga"><span>${esc(latoNomi(t, p, k))}</span><div class="sr-num"><button type="button" data-meno="${k}" aria-label="Meno">−</button><b id="sr-${k}">0</b><button type="button" data-piu="${k}" aria-label="Più">+</button></div></div>`).join("")}</div>
+      ${!sing ? `<div class="chips sr-veloci">${[[max, 0], [max, 1], [max, 2], [max, 3], [max, 4], [max + 1, max - 1], [max + 1, max]].map(([x, y]) => `<button type="button" class="chip num" data-v="${x}-${y}">${x}-${y}</button>`).join("")}<button type="button" class="chip num" data-inv>⇅ inverti</button></div>` : ""}
+      <div class="foglio-azioni"><button type="button" class="btn verde" id="sr-fine">${ic("check")} Partita finita</button><button type="button" class="btn vuoto" id="sr-live"><i class="pallino"></i> Salva: è in corso</button>
+        ${p.stato !== "da_giocare" && t.gestore ? `<button type="button" class="btn rosso piccolo" id="sr-azzera">Azzera</button>` : ""}</div>`, "foglio-sr");
+    const dis = () => { $("#sr-a", el).textContent = a; $("#sr-b", el).textContent = b; };
+    dis();
+    el.addEventListener("click", (e) => {
+      const m = e.target.closest("[data-meno]"), pi = e.target.closest("[data-piu]"), v = e.target.closest("[data-v]");
+      if (m) { if (m.dataset.meno === "a") a = Math.max(0, a - 1); else { b = Math.max(0, b - 1); toccatoB = true; } }
+      if (pi) { if (pi.dataset.piu === "a") a = Math.min(99, a + 1); else { b = Math.min(99, b + 1); toccatoB = true; } }
+      if (sing && (m || pi) && (m || pi).dataset[m ? "meno" : "piu"] === "a" && !toccatoB && max) b = Math.max(0, max - a);
+      if (v) { [a, b] = v.dataset.v.split("-").map(Number); }
+      if (e.target.closest("[data-inv]")) [a, b] = [b, a];
+      if (m || pi || v || e.target.closest("[data-inv]")) { vibra(); dis(); }
+    });
+    const salva = async (stato) => {
+      try { await rpc("torneo_risultato", { p_partita: p.id, p_pa: a, p_pb: b, p_stato: stato }); chiudi(); vibra(30); avviso(stato === "finita" ? "Risultato salvato" : stato === "in_corso" ? "Punteggio aggiornato in diretta" : "Partita azzerata"); mostra(); }
+      catch (er) { avviso(errore(er), true); }
+    };
+    $("#sr-fine", el).onclick = () => salva("finita");
+    $("#sr-live", el).onclick = () => salva("in_corso");
+    if ($("#sr-azzera", el)) $("#sr-azzera", el).onclick = () => salva("da_giocare");
+  }
+
+  // ---------- SCHERMO TV ----------
+  function tvTesta(nome, logo, sotto) {
+    return `<header class="tv-testa">${logoCircolo({ nome, logo })}<div><b>${esc(nome)}</b><span>${esc(sotto || "")}</span></div><img class="tv-marchio" src="img/marchio.png" alt=""><span class="tv-app">Tabellino</span></header>`;
+  }
+  async function tvQR(link, dove) { try { const cv = await disegnaQR(link, 300); $(dove).appendChild(cv); } catch (e) {} }
+  function tvTorneo(t) {
+    document.body.classList.add("modo-tv");
+    const gironi = t.formato === "gironi", inCorso = t.partite.filter((p) => p.stato === "in_corso"), prossime = t.partite.filter((p) => p.stato === "da_giocare" && p.b1);
+    const fin = t.partite.filter((p) => p.stato === "finita" && p.b1).sort((a, b) => new Date(b.aggiornata) - new Date(a.aggiornata)).slice(0, 4);
+    const ko = t.partite.filter((p) => FASI_KO.includes(p.fase));
+    vista.innerHTML = `<div class="tv">
+      ${tvTesta(t.circolo.nome, t.circolo.logo, t.nome + " · " + FORMATI[t.formato].n)}
+      <div class="tv-corpo">
+        <section class="tv-col">${t.stato === "iscrizioni" ? `<h2>Iscritti ${t.iscritti.length}/${t.max_iscritti}</h2><div class="tv-lista">${t.iscritti.map((i) => `<div><span>${esc(nomeIscr(i))}</span></div>`).join("")}</div>`
+          : gironi && ko.length ? `<h2>Tabellone</h2>${tabelloneHTML(t, () => false)}`
+          : gironi ? `<h2>Gironi</h2>${gironiHTML(t)}`
+          : `<h2>Classifica</h2><div class="tv-lista classifica">${classificaSingoli(t).slice(0, 12).map((r, i) => `<div><em>${i + 1}</em><span>${esc(nomeIscr(t._i[r.id]))}</span><b>${r.pf}</b></div>`).join("")}</div>`}</section>
+        <section class="tv-col">
+          ${t.vincitori ? `<div class="tv-vince">${ic("crown")}<span>Vincono</span><b>${esc(t.vincitori)}</b></div>` : ""}
+          ${inCorso.length ? `<h2><i class="pallino"></i> In campo ora</h2><div class="tp-lista">${inCorso.map((p) => partitaHTML(t, p, false)).join("")}</div>` : ""}
+          ${prossime.length ? `<h2>Prossime</h2><div class="tp-lista">${prossime.slice(0, 4).map((p) => partitaHTML(t, p, false)).join("")}</div>` : ""}
+          ${fin.length && !t.vincitori ? `<h2>Ultimi risultati</h2><div class="tp-lista">${fin.map((p) => partitaHTML(t, p, false)).join("")}</div>` : ""}
+          <div class="tv-qr"><div id="tv-qr"></div><p>${t.stato === "iscrizioni" ? "Inquadra e <b>iscriviti</b>" : "Inquadra e segui<br>il torneo sul telefono"}</p></div>
+        </section>
+      </div></div>`;
+    tvQR(linkTorneo(t.codice), "#tv-qr");
+    let ultimo = t.aggiornato;
+    TIMER = setInterval(async () => { try { const n = await rpc("torneo_vedi", { p_codice: t.codice }); if (n.aggiornato !== ultimo) mostra(); } catch (e) {} }, 15000);
+  }
+  async function vTV(codice) {
+    document.body.classList.add("modo-tv");
+    const d = await rpc("circolo_tv", { p_codice: codice });
+    const live = d.tornei.find((t) => t.stato === "in_corso");
+    let tor = null;
+    if (live) { try { tor = await rpc("torneo_vedi", { p_codice: live.codice }); tor._i = Object.fromEntries(tor.iscritti.map((i) => [i.id, i])); } catch (e) {} }
+    const pannelli = [];
+    pannelli.push(`<section class="tv-pan"><h2>Classifica di ${meseNome(d.mese)}</h2><div class="tv-lista classifica grande">${d.classifica.slice(0, 8).map((r, i) => `<div><em>${i + 1}</em><span>${esc(r.nome)}</span><small>${r.partite} partite · ${r.vinte} vinte</small><b>${fmtPunti(r.punti)}</b></div>`).join("") || `<p class="tv-vuoto">Il mese è appena iniziato: segna la prima partita!</p>`}</div></section>`);
+    if (d.campi.length) pannelli.push(`<section class="tv-pan"><h2>Cerchiamo giocatori</h2><div class="tv-campi">${d.campi.map((c) => `<div><b>${esc(c.quando_it)}</b><span>${c.liberi === 1 ? "manca 1 giocatore" : `mancano ${c.liberi} giocatori`}${c.campo ? " · " + esc(c.campo) : ""}</span><small>${esc(fasciaTesto(c.liv_min, c.liv_max))}</small></div>`).join("")}</div><p class="tv-nota">Rispondi dall'app Tabellino o in reception</p></section>`);
+    if (tor) {
+      const inCorso = tor.partite.filter((p) => p.stato === "in_corso"), prossime = tor.partite.filter((p) => p.stato === "da_giocare" && p.b1).slice(0, 4);
+      pannelli.push(`<section class="tv-pan"><h2><i class="pallino"></i> ${esc(tor.nome)}</h2><div class="tv-due"><div>${tor.formato === "gironi" ? (tor.partite.some((p) => FASI_KO.includes(p.fase)) ? tabelloneHTML(tor, () => false) : gironiHTML(tor)) : `<div class="tv-lista classifica">${classificaSingoli(tor).slice(0, 10).map((r, i) => `<div><em>${i + 1}</em><span>${esc(nomeIscr(tor._i[r.id]))}</span><b>${r.pf}</b></div>`).join("")}</div>`}</div>
+        <div>${inCorso.length ? `<h3>In campo ora</h3><div class="tp-lista">${inCorso.map((p) => partitaHTML(tor, p, false)).join("")}</div>` : ""}${prossime.length ? `<h3>Prossime</h3><div class="tp-lista">${prossime.map((p) => partitaHTML(tor, p, false)).join("")}</div>` : ""}</div></div></section>`);
+    }
+    d.tornei.filter((t) => t.stato === "iscrizioni").forEach((t) => pannelli.push(`<section class="tv-pan tv-promo"><span class="tv-occhio">Prossimo torneo</span><h2>${esc(t.nome)}</h2><p>${esc(quandoTorneo(t))}</p><p class="tv-posti">${t.max_iscritti - t.iscritti > 0 ? `Ancora ${t.max_iscritti - t.iscritti} posti` : "Completo"}</p><div class="tv-qr grande"><div id="tvq-${t.codice}"></div><p>Inquadra e <b>iscriviti</b></p></div></section>`));
+    let k = +(sessionStorage.getItem("tv_k") || 0) % pannelli.length;
+    vista.innerHTML = `<div class="tv">${tvTesta(d.nome, d.logo, d.citta ? "Padel · " + d.citta : "Padel")}<div class="tv-giro">${pannelli[k]}</div>
+      <footer class="tv-piede"><div id="tv-qr-c"></div><p><b>Entra nella classifica del circolo</b><span>Inquadra il QR: segni le partite e scali la classifica. Gratis.</span></p><div class="tv-punti">${pannelli.map((_, i) => `<i class="${i === k ? "on" : ""}"></i>`).join("")}</div></footer></div>`;
+    tvQR(linkCircolo(d.slug, "tv"), "#tv-qr-c");
+    d.tornei.filter((t) => t.stato === "iscrizioni").forEach((t) => { if ($("#tvq-" + t.codice)) tvQR(linkTorneo(t.codice), "#tvq-" + t.codice); });
+    // a rotazione ogni 15 secondi, e ogni giro ricarica i dati
+    TIMER = setInterval(() => { sessionStorage.setItem("tv_k", k + 1); mostra(); }, 15000);
+  }
+
   // ---------- aggiornamento automatico ----------
   // L'app salvata sulla Home (iPhone) quando la riapri riprende da dov'era: qui controlliamo se è uscita una versione nuova e, se sì, ricarichiamo.
   const versione = (src) => ((src || "").match(/app\.js\?v=(\d+)/) || [])[1];
@@ -1867,11 +2605,14 @@
     if (IO.giocatore.partenza_fatta) { vista.innerHTML = `<div class="scheda"><p>Il tuo livello di partenza è già stato scelto: ora lo decidono le partite.</p></div><a class="btn" href="#/">Torna alle partite</a>`; return; }
     const sc = (nome, opz) => `<div class="scelte scelte-col" data-campo="${nome}">${opz.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="false">${t}</button>`).join("")}</div>`;
     const dom = (n, testo, nome, opz, nota) => `<div class="domanda" data-dom="${nome}"><p class="dom-t"><span>${n}</span>${testo}</p>${nota ? `<p class="nota">${nota}</p>` : ""}${sc(nome, opz)}</div>`;
+    const WANSPORT = [`<option value="">Non ce l'ho</option>`].concat([["D0", "mai giocato"], ["C4", "principiante"], ["C3", "principiante / dilettante"], ["C2", "dilettante"], ["C1", "dilettante"], ["B4", "dilettante / intermedio"], ["B3", "intermedio"], ["B2", "intermedio"], ["B1", "intermedio"], ["A4", "avanzato"], ["A3", "avanzato"], ["A2", "avanzato / esperto"], ["A1", "esperto"]]
+      .map(([v, d]) => `<option value="${v}">${v} · ${d}</option>`)).join("");
     const pt = [`<option value="">Non ce l'ho</option>`].concat(Array.from({ length: 15 }, (_, i) => `<option value="${i / 2}">${String(i / 2).replace(".", ",")}</option>`)).join("");
     vista.innerHTML = `<p class="occhiello">Livello di partenza</p><h1>Come<br><em>giochi?</em></h1>
       <p class="sotto">Un minuto di domande per farti partire dal livello giusto. Rispondi sinceramente: dopo qualche partita conteranno solo i risultati, e chi si sopravvaluta scende in fretta.</p>
       <div class="scheda"><h2>Hai già un livello?</h2>
         <label class="campo">Livello Playtomic<select id="q-playtomic">${pt}</select></label>
+        <label class="campo">Livello Wansport<select id="q-wansport">${WANSPORT}</select></label>
         <label class="campo">Classifica FITP<select id="q-fitp"><option value="">Nessuna</option><option value="4.NC">4.NC</option><option value="4.6-4.4">da 4.6 a 4.4</option><option value="4.3-4.1">da 4.3 a 4.1</option><option value="3">3ª categoria</option><option value="2">2ª categoria o superiore</option></select></label>
         <p class="nota">Se ce l'hai, partiamo da lì e puoi saltare le altre domande.</p></div>
       <div id="questionario">
@@ -1892,9 +2633,9 @@
       <button class="btn" id="partenza-ok">Calcola il mio livello</button>
       <button class="btn vuoto" id="partenza-nonso">Non so rispondere: partite da 1000</button>`;
     attivaScelte(vista);
-    const conLivello = () => $("#q-playtomic").value !== "" || $("#q-fitp").value !== "";
+    const conLivello = () => $("#q-playtomic").value !== "" || $("#q-wansport").value !== "" || $("#q-fitp").value !== "";
     const aggiorna = () => { $("#questionario").hidden = conLivello(); };
-    $("#q-playtomic").onchange = aggiorna; $("#q-fitp").onchange = aggiorna;
+    $("#q-playtomic").onchange = aggiorna; $("#q-wansport").onchange = aggiorna; $("#q-fitp").onchange = aggiorna;
     const invia = async (dati) => {
       const b = $("#partenza-ok"); b.disabled = true;
       try {
@@ -1906,7 +2647,7 @@
     };
     $("#partenza-nonso").onclick = () => invia({ nonso: true });
     $("#partenza-ok").onclick = () => {
-      if (conLivello()) return invia({ playtomic: $("#q-playtomic").value, fitp: $("#q-fitp").value || null });
+      if (conLivello()) return invia({ playtomic: $("#q-playtomic").value, wansport: $("#q-wansport").value || null, fitp: $("#q-fitp").value || null });
       const dati = { colpi: {} }, mancano = [];
       $$("#questionario .scelte").forEach((g) => {
         const sel = $('button[aria-pressed="true"]', g), campo = g.dataset.campo;
@@ -1921,10 +2662,20 @@
 
   // ---------- metti l'app sulla Home ----------
   const ICO_CONDIVIDI = `<svg class="ico-ios" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M6 10H5v11h14V10h-1"/></svg>`;
+  const PASSI_HOME_IOS = `<ol class="passi">
+          <li>Tocca il tasto <b>Condividi</b> ${ICO_CONDIVIDI} nella barra di Safari<small>Sugli iPhone più recenti è dentro il tasto <b>•••</b> in basso a destra</small></li>
+          <li>Scorri e tocca <b>Aggiungi alla schermata Home</b><small>Se non lo vedi, tocca prima «Mostra altro»</small></li>
+          <li>Tocca <b>Aggiungi</b> in alto a destra</li>
+          <li>Apri Tabellino <b>dall'icona sulla Home</b>: entri già col tuo account</li></ol>`;
   async function vInstalla() {
     let corpo;
     if (INSTALLATA) {
       corpo = `<div class="scheda"><p><b>Fatto: stai già usando l'app dalla Home.</b> 🎉</p></div>${bloccoPush()}`;
+    } else if (STORE_MIO) {
+      const conHome = IOS && !IN_APP;
+      if (conHome) await assicuraPonte();
+      corpo = `<div class="scheda"><p><b>Tabellino è su ${STORE_MIO.nome}.</b> È gratis: scaricala ed entra con lo stesso account che usi qui, ritrovi partite, livello e amici.</p>${btnStore()}</div>
+        ${conHome ? `<details class="scheda"><summary><b>Preferisci non scaricarla?</b> Mettila sulla Home</summary>${PASSI_HOME_IOS}</details>` : ""}`;
     } else if (IN_APP) {
       corpo = `<div class="scheda"><p><b>Sei dentro ${/Instagram/i.test(UA) ? "Instagram" : /FBAN|FBAV/i.test(UA) ? "Facebook" : "un'altra app"}:</b> da qui non si può aggiungere alla Home.</p>
         <ol class="passi"><li>Tocca <b>•••</b> in alto a destra</li><li>Scegli <b>Apri nel browser</b> (o «Apri in Safari»)</li><li>Torna qui e segui i passaggi</li></ol>
@@ -1936,16 +2687,12 @@
     } else if (IOS) {
       // codice "ponte": l'icona sulla Home apre questo indirizzo e l'app entra da sola, senza rifare il codice via email
       await assicuraPonte();
-      corpo = `<div class="scheda"><ol class="passi">
-          <li>Tocca il tasto <b>Condividi</b> ${ICO_CONDIVIDI} nella barra di Safari<small>Sugli iPhone più recenti è dentro il tasto <b>•••</b> in basso a destra</small></li>
-          <li>Scorri e tocca <b>Aggiungi alla schermata Home</b><small>Se non lo vedi, tocca prima «Mostra altro»</small></li>
-          <li>Tocca <b>Aggiungi</b> in alto a destra</li>
-          <li>Apri Tabellino <b>dall'icona sulla Home</b>: entri già col tuo account</li></ol></div>
+      corpo = `<div class="scheda">${PASSI_HOME_IOS}</div>
         <div class="freccia-giu" aria-hidden="true">↓</div>`;
     } else {
       corpo = `<div class="scheda"><p>Tabellino è fatto per il telefono: apri <b>quintoincampo.it/app</b> dal cellulare e mettilo sulla Home.</p></div>`;
     }
-    vista.innerHTML = `<p class="occhiello">Installa</p><h1>Tabellino<br><em>sulla Home.</em></h1>
+    vista.innerHTML = `<p class="occhiello">Installa</p><h1>Tabellino<br><em>${STORE_MIO ? "sul telefono." : "sulla Home."}</em></h1>
       <p class="sotto">Si apre in un tocco come un'app, a schermo intero, ti avvisa quando un amico segna una partita con te e non ti chiede più il codice.</p>${corpo}`;
     if ($("#installa-ora")) $("#installa-ora").onclick = async () => {
       history.replaceState(null, "", location.pathname + "#/");
@@ -1976,7 +2723,7 @@
     await rpc("salva_push", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
   }
   async function attivaPush() {
-    if (!PUSH_OK) { avviso(IOS && !INSTALLATA ? "Prima metti Tabellino sulla Home, poi attiva le notifiche dall'app" : "Questo telefono non supporta le notifiche", true); return false; }
+    if (!PUSH_OK) { avviso(STORE_MIO ? "Scarica l'app da " + STORE_MIO.nome + " e attiva le notifiche da lì" : IOS && !INSTALLATA ? "Prima metti Tabellino sulla Home, poi attiva le notifiche dall'app" : "Questo telefono non supporta le notifiche", true); return false; }
     const perm = FM ? ((await FM.requestPermissions()).receive === "granted" ? "granted" : "denied") : await Notification.requestPermission();
     if (FM) PERM_NATIVO = perm;
     if (perm !== "granted") { avviso("Notifiche non attivate: puoi cambiarlo dalle impostazioni del telefono", true); return false; }
@@ -1994,7 +2741,7 @@
     avviso("Notifiche spente");
   }
   function bloccoPush() {
-    if (!PUSH_OK) return IOS && !INSTALLATA ? `<div class="scheda"><h2>Notifiche sul telefono</h2><p class="nota">Su iPhone le notifiche arrivano solo se Tabellino è sulla Home. <a href="#/installa">Mettilo sulla Home</a></p></div>` : "";
+    if (!PUSH_OK) return IOS && !INSTALLATA ? `<div class="scheda"><h2>Notifiche sul telefono</h2><p class="nota">${STORE_MIO ? `Su iPhone le notifiche arrivano con l'app. <a href="#/installa">Scaricala da ${STORE_MIO.nome}</a>` : `Su iPhone le notifiche arrivano solo se Tabellino è sulla Home. <a href="#/installa">Mettilo sulla Home</a>`}</p></div>` : "";
     const st = permessoPush();
     return `<div class="scheda" id="blocco-push"><h2>Notifiche sul telefono</h2>
       ${st === "denied" ? `<p class="nota">Le hai bloccate: per riattivarle vai nelle impostazioni del telefono → Notifiche → Tabellino.</p>`
@@ -2135,7 +2882,7 @@
         <p>Se il punteggio è sbagliato, chi gioca può toccare <b>«C'è un errore»</b>: chi l'ha creata la elimina e la rifà giusta.</p>
         <p>Per farlo iscrivere: in <b>Amici</b> tocca il tasto verde di WhatsApp accanto al suo nome (o il tasto «Invita» accanto al suo nome in una partita). Lui apre il link, entra, tocca «Sono io» e tutte le partite giocate da ospite passano sul suo profilo.</p>`],
       ["livello", "trend", "Il livello", `
-        <p>È il numero che dice <b>quanto sei forte</b>. Si parte da 1000, oppure dal livello che esce dal <b>questionario iniziale</b> (o da Playtomic / classifica FITP). Poi lo decidono solo le partite.</p>
+        <p>È il numero che dice <b>quanto sei forte</b>. Si parte da 1000, oppure dal livello che esce dal <b>questionario iniziale</b> (o da Playtomic, Wansport o classifica FITP). Poi lo decidono solo le partite.</p>
         ${tab([["<b>Fascia</b>", "<b>Livello</b>"], ["Principiante", "sotto 900"], ["Intermedio", "900 – 1099"], ["Buono", "1100 – 1249"], ["Avanzato", "1250 – 1399"], ["Fortissimo", "1400 e oltre"]])}
         <p><b>Come si muove:</b></p>
         <ul><li>vinci: sale, perdi: scende. Battere chi è più forte di te vale di più;</li>
@@ -2645,7 +3392,7 @@
       </div>
       <div class="scheda" id="bloccati" hidden><h2>Giocatori bloccati</h2><div class="lista" id="bloccati-lista"></div></div>
       ${bloccoPush()}
-      ${TEL && !INSTALLATA ? `<a class="wr-invito installa-invito" href="#/installa"><span>${ic("phone")}</span><div><b>Metti Tabellino sulla Home</b><small>Come un'app vera, senza rifare il codice</small></div><i>${ic("arrow")}</i></a>` : ""}
+      ${TEL && !INSTALLATA ? `<a class="wr-invito installa-invito" href="#/installa"><span>${ic("phone")}</span><div><b>${STORE_MIO ? "Scarica l'app da " + STORE_MIO.nome : "Metti Tabellino sulla Home"}</b><small>${STORE_MIO ? "Gratis, con le notifiche sul telefono" : "Come un'app vera, senza rifare il codice"}</small></div><i>${ic("arrow")}</i></a>` : ""}
       <p class="nota">Tabellino è un'app di <a href="https://quintoincampo.it" target="_blank" rel="noopener">Quinto in Campo</a> · versione ${esc(VERSIONE)}<br><a href="https://quintoincampo.it/supporto.html" target="_blank" rel="noopener">Supporto</a> · <a href="https://quintoincampo.it/termini.html" target="_blank" rel="noopener">Termini di servizio</a> · <a href="https://quintoincampo.it/privacy.html" target="_blank" rel="noopener">Privacy</a></p>`;
     attivaBloccoPush();
     attivaScelte(vista);
@@ -2701,7 +3448,9 @@
         if (error) setTimeout(() => avviso("Accesso con Google non riuscito: " + error.message, true), 300);
       }
     }
-    if (q.get("c")) history.replaceState(null, "", location.pathname + "#/c/" + encodeURIComponent(q.get("c")) + (q.get("f") ? "/" + encodeURIComponent(q.get("f")) : ""));
+    if (q.get("t")) history.replaceState(null, "", location.pathname + "#/torneo/" + encodeURIComponent(q.get("t")));
+    else if (q.get("tv")) history.replaceState(null, "", location.pathname + "#/tv/" + encodeURIComponent(q.get("tv")));
+    else if (q.get("c")) history.replaceState(null, "", location.pathname + "#/c/" + encodeURIComponent(q.get("c")) + (q.get("f") ? "/" + encodeURIComponent(q.get("f")) : ""));
     else if (q.get("p") || q.get("g") || q.get("a") || q.get("o")) {
       const h = q.get("p") ? "#/p/" + q.get("p") : q.get("g") ? "#/g/" + q.get("g") : q.get("a") ? "#/a/" + q.get("a") : "#/o/" + q.get("o");
       history.replaceState(null, "", location.pathname + h);
